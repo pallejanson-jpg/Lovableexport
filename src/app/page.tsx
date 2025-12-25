@@ -67,6 +67,18 @@ class ErrorBoundary extends React.Component<{children: React.ReactNode}, { hasEr
 const AppContext = React.createContext<any>(null);
 const CESIUM_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI3MzYxODRjMi0xMjRhLTQxYWQtYWE1Zi1mMjc3ZjNkOWExYjMiLCJpZCI6MjgyMTIyLCJpYXQiOjE3NDEzMzMwMzB9.Dg4SiqhsUDZNi0qRXDPRziso3xpEkyZYKom_iUGjSLM";
 
+const NORDIC_CITIES = [
+    { name: "Stockholm", lat: 59.3293, lng: 18.0686 },
+    { name: "Oslo", lat: 59.9139, lng: 10.7522 },
+    { name: "Köpenhamn", lat: 55.6761, lng: 12.5683 },
+    { name: "Helsingfors", lat: 60.1699, lng: 24.9384 },
+    { name: "Göteborg", lat: 57.7089, lng: 11.9746 },
+    { name: "Malmö", lat: 55.6049, lng: 13.0038 },
+    { name: "Bergen", lat: 60.3913, lng: 5.3221 },
+    { name: "Århus", lat: 56.1629, lng: 10.2039 },
+    { name: "Tammerfors", lat: 61.4978, lng: 23.7610 }
+];
+
 const THEMES: Record<string, Record<string, string>> = {
     dark: {
         bg: 'bg-[#0a0a0a]', bgSec: 'bg-[#111111]', border: 'border-zinc-800',
@@ -92,6 +104,17 @@ const getRandomImage = (id: string | number) => {
     if (!id) return BUILDING_IMAGES[0];
     const index = String(id).charCodeAt(0) % BUILDING_IMAGES.length;
     return BUILDING_IMAGES[index];
+};
+
+const getRandomizedCoordinates = () => {
+    const city = NORDIC_CITIES[Math.floor(Math.random() * NORDIC_CITIES.length)];
+    // Lägg till en liten slumpmässig variation (ca 0.5 grader, ~55km)
+    const latOffset = (Math.random() - 0.5) * 1.0; 
+    const lngOffset = (Math.random() - 0.5) * 1.0;
+    return {
+        lat: city.lat + latOffset,
+        lng: city.lng + lngOffset
+    };
 };
 
 const DEFAULT_APP_CONFIGS: Record<string, any> = {
@@ -797,8 +820,8 @@ const FacilityEditModal = ({ isOpen, onClose, facility, onSave }: {isOpen:boolea
     if (!isOpen) return null;
     return (
         <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4">
-            <div className="bg-zinc-900 border border-zinc-800 w-full max-w-6xl h-[85vh] rounded-2xl flex overflow-hidden shadow-2xl text-white">
-                <div className="w-1/3 p-6 border-r border-zinc-800 flex flex-col gap-6 bg-zinc-950 flex-shrink-0">
+            <div className="bg-zinc-900 border border-zinc-800 w-full max-w-6xl h-[85vh] rounded-2xl flex flex-col md:flex-row overflow-hidden shadow-2xl text-white">
+                <div className="w-full md:w-1/3 p-4 md:p-6 border-b md:border-b-0 md:border-r border-zinc-800 flex flex-col gap-6 bg-zinc-950 flex-shrink-0">
                     <h2 className="text-2xl font-bold">Property Details</h2>
                     <ScrollArea className="flex-1 -mr-4 pr-4">
                         <div className="space-y-6 pb-4">
@@ -823,26 +846,26 @@ const FacilityEditModal = ({ isOpen, onClose, facility, onSave }: {isOpen:boolea
 const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen2D, onOpen3D, onShowInsights, onOpen360 }: {facility:any, onClose:()=>void, onEdit:(facility:any)=>void, onOpenMap:()=>void, onOpenNavigator:(facility:any)=>void, onOpen2D:()=>void, onOpen3D:()=>void, onShowInsights:()=>void, onOpen360:()=>void}) => {
     return (
         <div className="absolute inset-0 z-40 bg-[#0a0a0a] flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
-            <div className="h-64 relative w-full shrink-0">
+            <div className="h-48 md:h-64 relative w-full shrink-0">
                 <img src={facility.image || getRandomImage(facility.buildingBimObjectId)} className="w-full h-full object-cover" alt="" />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] to-transparent" />
                 <div className="absolute top-4 left-4"><Button variant="ghost" className="bg-black/40 hover:bg-black/60 text-white backdrop-blur" onClick={onClose}><ArrowLeft size={20} /> Back</Button></div>
-                <div className="absolute bottom-6 left-8">
-                    <h1 className="text-4xl font-black text-white mb-2">{facility.buildingMetaDataName || facility.name}</h1>
+                <div className="absolute bottom-4 left-4 md:bottom-6 md:left-8">
+                    <h1 className="text-3xl md:text-4xl font-black text-white mb-2">{facility.buildingMetaDataName || facility.name}</h1>
                     <div className="flex items-center gap-4 text-sm text-zinc-300">
                         <span className="flex items-center gap-1"><MapPin size={14} className="text-blue-500"/> {facility.address || 'No Address'}</span>
                     </div>
                 </div>
             </div>
-            <ScrollArea className="flex-1 p-8">
+            <ScrollArea className="flex-1 p-4 md:p-8">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-7xl mx-auto">
-                    <div className="col-span-2 space-y-8">
+                    <div className="md:col-span-2 space-y-8">
                         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                             <div className="flex justify-between items-center mb-6">
                                 <h3 className="text-xl font-bold flex items-center gap-2 text-white"><Info size={20} className="text-blue-500"/> Building Information</h3>
                                 <Button variant="ghost" onClick={() => onEdit(facility)}><Edit3 size={16}/> Edit</Button>
                             </div>
-                            <div className="grid grid-cols-2 gap-y-4 gap-x-8">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-8">
                                 <div><label className="text-[10px] uppercase font-bold text-zinc-500">Name</label><p className="font-medium text-white">{facility.buildingMetaDataName || facility.name}</p></div>
                                 <div><label className="text-[10px] uppercase font-bold text-zinc-500">Address</label><p className="font-medium text-white">{facility.address || '-'}</p></div>
                                 <div><label className="text-[10px] uppercase font-bold text-zinc-500">Total Area</label><p className="font-medium text-white">{facility.area || '-'}</p></div>
@@ -938,10 +961,9 @@ function AppContent() {
         setIsLoadingData(true);
         setSyncStatus('loading');
         if (manual) setStatusMessage({ type: 'loading', text: 'Connecting to Asset+...' });
-        
+
         try {
             const config = appConfigs.asset_plus;
-            
             if (!config.url || !config.authUrl || !config.clientId || !config.username || !config.password) {
                 throw new Error("Asset+ configuration is incomplete.");
             }
@@ -957,22 +979,17 @@ function AppContent() {
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: tokenParams
             });
-
             if (!tokenResponse.ok) throw new Error(`Authentication failed: ${tokenResponse.status}`);
-
+            
             const tokenData = await tokenResponse.json();
             const accessToken = tokenData.access_token;
-            
+
             const payload = {
                 outputType: "raw",
                 apiKey: config.subscriptionKey,
-                filter: [
-                    ["objectType", "=", 2], 
-                    "or",
-                    ["objectType", "=", 3] 
-                ]
+                filter: [["objectType", "=", 2], "or", ["objectType", "=", 3]]
             };
-    
+
             const dataResponse = await fetch(`${config.url}/PublishDataServiceGetMerged`, {
                 method: 'POST',
                 headers: {
@@ -982,37 +999,46 @@ function AppContent() {
                 },
                 body: JSON.stringify(payload)
             });
-
-            if (!dataResponse.ok) {
-                throw new Error(`Data fetch failed: ${dataResponse.status}`);
-            }
-
+            if (!dataResponse.ok) throw new Error(`Data fetch failed: ${dataResponse.status}`);
+            
             const result = await dataResponse.json();
             const dataArray = result.data || [];
-            
-            if (!Array.isArray(dataArray)) {
-              throw new Error("API did not return a valid data array.");
-            }
+            if (!Array.isArray(dataArray)) throw new Error("API did not return a valid data array.");
 
             const treeStructure = buildTree(dataArray);
             setFullTree(treeStructure);
-    
-            const portfolioItems = treeStructure.filter(node => node.type === 'group').map(node => ({
-                buildingBimObjectId: node.id,
-                buildingMetaDataName: node.name,
-                image: getRandomImage(node.id),
-                address: 'Multiple Addresses',
-                area: 'N/A',
-                ivionSiteId: node.ivionSiteId || '',
-                coordinates: (node.coordinates && node.coordinates.lat && node.coordinates.lng) 
-                    ? node.coordinates 
-                    : { lat: 59.3293, lng: 18.0686 }, // Default to Stockholm
-                stats: { energy: `${Math.floor(Math.random()*500)} kWh`, area: `${node.children.length} levels` }, 
-                ...node
-            }));
+
+            const usedCoords = new Set<string>();
+            const portfolioItems = treeStructure.filter(node => node.type === 'group').map(node => {
+                let coords = (node.coordinates && node.coordinates.lat && node.coordinates.lng) ? node.coordinates : null;
+                if (!coords) {
+                     // Try to prevent collisions
+                    for (let i = 0; i < 10; i++) {
+                        coords = getRandomizedCoordinates();
+                        const coordKey = `${coords.lat.toFixed(4)},${coords.lng.toFixed(4)}`;
+                        if (!usedCoords.has(coordKey)) {
+                            usedCoords.add(coordKey);
+                            break;
+                        }
+                        if (i === 9) console.warn("Could not find unique coordinates for", node.name);
+                    }
+                }
+                
+                return {
+                    buildingBimObjectId: node.id,
+                    buildingMetaDataName: node.name,
+                    image: getRandomImage(node.id),
+                    address: 'Multiple Addresses',
+                    area: 'N/A',
+                    ivionSiteId: node.ivionSiteId || '',
+                    coordinates: coords,
+                    stats: { energy: `${Math.floor(Math.random()*500)} kWh`, area: `${node.children.length} levels` }, 
+                    ...node
+                };
+            });
             
             setFacilities(portfolioItems);
-
+            
             if (manual) {
                 setStatusMessage({ type: 'success', text: `Synced ${portfolioItems.length} buildings.` });
             }
@@ -1034,7 +1060,7 @@ function AppContent() {
     }, [appConfigs.asset_plus]);
 
 
-    useEffect(() => { updateData(false); }, []); 
+    useEffect(() => { updateData(false); }, [updateData]); 
 
     const handleSaveFacility = (data: any) => {
         setFacilities(prev => {
@@ -1088,12 +1114,17 @@ function AppContent() {
             );
         }
 
-        if (activeApp === 'home') return <div className="h-full relative overflow-hidden"><div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)', filter: 'brightness(0.3)' }} /><div className="relative h-full flex flex-col items-center justify-start text-center p-8 pt-[15vh] space-y-6"><h1 className="text-4xl md:text-7xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to<br/>My SWG</h1><p className="max-w-xl text-zinc-300 text-lg md:text-xl opacity-90">Your digital backbone for digital twin and property data</p></div></div>;
+        if (activeApp === 'home') return <div className="h-full relative overflow-hidden"><div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)', filter: 'brightness(0.3)' }} /><div className="relative h-full flex flex-col items-center justify-center text-center p-8 space-y-6"><h1 className="text-4xl md:text-7xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to<br/>My SWG</h1><p className="max-w-xl text-zinc-300 text-lg md:text-xl opacity-90">Your digital backbone for digital twin and property data</p></div></div>;
         if (activeApp === 'portfolio') {
             if (viewMode === 'map' || viewMode === '360') return <CesiumViewer facilities={facilities} onSearchAndZoom={zoomTarget} viewMode={viewMode} activeFacility={viewing360Facility} onSelectFacility={(f: any) => setSelectedFacility(f)} />;
             return (
-                <ScrollArea className="h-full p-8">
-                    <div className="flex justify-between items-center mb-8"><h2 className={`text-3xl font-bold tracking-tight ${t.text}`}>Portfolio Overview</h2><Button variant="primary" onClick={() => { setEditingFacility(null); setFacilityEditOpen(true); }}><Plus size={18} className="mr-2" /> Add Property</Button></div>
+                <ScrollArea className="h-full p-4 md:p-8">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+                        <h2 className={`text-3xl font-bold tracking-tight ${t.text}`}>Portfolio Overview</h2>
+                        <Button variant="primary" onClick={() => { setEditingFacility(null); setFacilityEditOpen(true); }} className="w-full sm:w-auto">
+                            <Plus size={18} className="mr-2" /> Add Property
+                        </Button>
+                    </div>
                     {isLoadingData ? <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-blue-500" size={48} /></div> : (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             {facilities.length > 0 ? facilities.map(f => (
@@ -1101,7 +1132,7 @@ function AppContent() {
                                     <div className="h-48 bg-zinc-800 relative"><img src={f.image || getRandomImage(f.buildingBimObjectId)} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" alt="" /><div className="absolute top-4 right-4 flex gap-2"><Button variant="ghost" className="bg-black/60 backdrop-blur text-white" onClick={(e) => { e.stopPropagation(); setEditingFacility(f); setFacilityEditOpen(true); }} title="Edit Details"><Edit3 size={16} /></Button></div><div className="absolute bottom-4 left-4 bg-black/60 backdrop-blur px-2 py-1 rounded text-[10px] font-bold text-white uppercase">{f.stats?.energy || 'N/A Energy'}</div></div>
                                     <div className="p-6"><h3 className={`text-xl font-bold mb-1 ${t.text}`}>{String(f.buildingMetaDataName || f.name)}</h3><p className={`text-[10px] font-mono mb-4 ${t.textSec}`}>{String(f.buildingBimObjectId)}</p><div className="flex justify-between items-end border-t border-zinc-800 pt-4"><div className="space-y-1"><p className="text-[10px] text-zinc-500 uppercase font-black">Address</p><p className="text-xs text-blue-500 font-bold">{f.address || 'N/A'}</p></div><Button variant="ghost" className="text-xs uppercase font-bold text-blue-600 flex items-center gap-1">View Details <ArrowUpRight size={12}/></Button></div></div>
                                 </div>
-                            )) : <div className="col-span-3 text-center text-zinc-500 p-10 font-mono">Inga byggnader hittades. Kontrollera din anslutning till Asset+.</div>}
+                            )) : <div className="col-span-1 md:col-span-2 lg:col-span-3 text-center text-zinc-500 p-10 font-mono">Inga byggnader hittades. Kontrollera din anslutning till Asset+.</div>}
                         </div>
                     )}
                 </ScrollArea>
@@ -1110,8 +1141,20 @@ function AppContent() {
         if (activeApp === 'navigation') {
             return (
                 <div className={`h-full flex flex-col ${t.bg}`}>
-                    <div className="p-6 border-b border-zinc-800 flex items-center justify-between"><div><h2 className={`text-2xl font-black italic uppercase ${t.text}`}>Building Navigator</h2><p className="text-xs text-zinc-500">Building &gt; Level &gt; Space</p></div><div className="flex gap-2"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/><input className={`${t.input} border ${t.border} rounded-full pl-9 pr-4 py-1.5 text-xs w-64 outline-none ${t.text}`} placeholder="Filter units..." value={treeSearch} onChange={e => setTreeSearch(e.target.value)} /></div><Button onClick={() => updateData(true)} variant="ghost" title="Refresh Hierarchy">{isLoadingData ? <Loader2 className="animate-spin" size={16}/> : <RefreshCw size={16}/>}</Button></div></div>
-                    <ScrollArea className="flex-1 p-6">
+                    <div className="p-4 md:p-6 border-b border-zinc-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div className="flex-shrink-0">
+                            <h2 className={`text-xl md:text-2xl font-black italic uppercase whitespace-nowrap ${t.text}`}>Building Navigator</h2>
+                            <p className="text-xs text-zinc-500">Building &gt; Level &gt; Space</p>
+                        </div>
+                        <div className="w-full sm:w-auto flex gap-2">
+                            <div className="relative flex-1 sm:flex-initial">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/>
+                                <input className={`${t.input} border ${t.border} rounded-full pl-9 pr-4 py-1.5 text-xs w-full sm:w-64 outline-none ${t.text}`} placeholder="Filter units..." value={treeSearch} onChange={e => setTreeSearch(e.target.value)} />
+                            </div>
+                            <Button onClick={() => updateData(true)} variant="ghost" title="Refresh Hierarchy">{isLoadingData ? <Loader2 className="animate-spin" size={16}/> : <RefreshCw size={16}/>}</Button>
+                        </div>
+                    </div>
+                    <ScrollArea className="flex-1 p-4 md:p-6">
                         {isLoadingData ? <div className="flex items-center justify-center h-full"><Loader2 className="animate-spin text-blue-600" size={32} /></div> : visibleTree.length > 0 ? visibleTree.map(node => (
                             <TreeNode key={node.id} node={node} theme={t} 
                                 onShowProperties={(n: any) => { setEditingFacility({ buildingMetaDataName: n.name, buildingBimObjectId: n.id, data: n.data, coordinates: n.coordinates }); setFacilityEditOpen(true); }}
@@ -1200,7 +1243,7 @@ function AppContent() {
                     <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-10 shadow-md`}>
                         <div className="flex items-center gap-3">
                             <button onClick={toggleSidebar} className="md:hidden p-2 rounded-lg hover:bg-zinc-800 text-blue-600 transition-colors"><MenuIcon size={24}/></button>
-                            <div className={`flex ${t.card} border ${t.border} rounded-xl p-1 gap-1 flex`}>
+                            <div className={`hidden sm:flex ${t.card} border ${t.border} rounded-xl p-1 gap-1`}>
                                 <Button title="Portfolio View" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={activeApp === 'portfolio' && viewMode === 'grid' ? 'primary' : 'ghost'}><LayoutGrid size={18}/></Button>
                                 <Button title="3D Digital Twin Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={activeApp === 'portfolio' && viewMode === 'map' ? 'primary' : 'ghost'}><Globe size={18}/></Button>
                                 <Button title="Building Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'}><Network size={18}/></Button>
@@ -1229,11 +1272,11 @@ function AppContent() {
                         
                         {/* Right Sidebar (Desktop: Static, Mobile: Drawer) */}
                         <aside className={`
-                            fixed inset-y-0 right-0 z-30 w-20 ${t.bgSec} border-l ${t.border} flex flex-col items-center py-6 gap-8 shadow-2xl transition-transform duration-300
+                            fixed inset-y-0 right-0 z-30 w-full sm:w-20 ${t.bgSec} border-l ${t.border} flex flex-col items-center py-6 gap-8 shadow-2xl transition-transform duration-300
                             md:static md:translate-x-0
                             ${isRightSidebarOpen ? 'translate-x-0' : 'translate-x-full'}
                         `}>
-                            <div className="md:hidden w-full flex justify-end px-2 mb-4">
+                            <div className="absolute top-4 right-4 md:hidden w-full flex justify-end px-2 mb-4">
                                 <Button variant="ghost" onClick={() => setRightSidebarOpen(false)}><XIcon size={24} /></Button>
                             </div>
                             <Button variant="ghost" title="AI Assistant" onClick={() => { setIsAiOpen(true); setRightSidebarOpen(false); }}><Bot size={24} className="text-purple-500"/></Button>
@@ -1252,3 +1295,4 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
+
