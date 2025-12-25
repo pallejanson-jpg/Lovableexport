@@ -16,7 +16,7 @@ import {
     Network, ChevronDown as ChevronDownIcon, Server, KeyRound, Bot, Table as TableIcon, DoorOpen,
     Maximize2 as Maximize2Icon, Minimize2 as Minimize2Icon, Play, FileQuestion, Users,
     Video, BoxSelect, ArrowUpRight, BarChart, View, Pencil, Save, X as XIcon, ArrowUpDown, ChevronUp,
-    MoreVertical as MoreVerticalIcon, Radar, Globe2, PieChart, TrendingDown
+    MoreVertical as MoreVerticalIcon, Radar, Globe2, PieChart, TrendingDown, Package, ShieldCheck
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Toaster } from '@/components/ui/toaster';
@@ -108,7 +108,7 @@ const getRandomImage = (id: string | number) => {
 
 const getRandomizedCoordinates = () => {
     const city = NORDIC_CITIES[Math.floor(Math.random() * NORDIC_CITIES.length)];
-    // Lägg till en liten slumpmässig variation (ca 0.5 grader, ~55km)
+    // Add a small random variation (approx 0.5 degrees, ~55km)
     const latOffset = (Math.random() - 0.5) * 1.0; 
     const lngOffset = (Math.random() - 0.5) * 1.0;
     return {
@@ -815,79 +815,247 @@ const UrlConfigModal = ({ isOpen, onClose, configs, onSave, onTestToken }: { isO
 };
 
 const FacilityEditModal = ({ isOpen, onClose, facility, onSave }: {isOpen:boolean, onClose:()=>void, facility:any, onSave:(facility:any)=>void}) => {
-    const [local, setLocal] = useState<{name:string, fmGuid: string, coordinates: {lat:number, lng:number}, properties:any, ivionSiteId:string}>({ name: '', fmGuid: '', coordinates: { lat: 0, lng: 0 }, properties: {}, ivionSiteId: '' });
-    useEffect(() => { if(facility) setLocal({ name: facility.buildingMetaDataName || '', fmGuid: facility.buildingBimObjectId || '', coordinates: facility.coordinates || {lat:0,lng:0}, properties: facility.data||{}, ivionSiteId: facility.ivionSiteId || '' }) }, [facility]);
-    if (!isOpen) return null;
+    const [localData, setLocalData] = useState<any>({});
+    
+    useEffect(() => {
+        if (facility) {
+            // Keep only non-complex values for editing
+            const editableData = Object.entries(facility).reduce((acc, [key, value]) => {
+                if (typeof value !== 'object' || value === null) {
+                    acc[key] = value;
+                }
+                return acc;
+            }, {} as any);
+            setLocalData(editableData);
+        }
+    }, [facility]);
+
+    const handleSave = () => {
+        onSave({ ...facility, ...localData });
+        onClose();
+    };
+    
+    if (!isOpen || !facility) return null;
+
     return (
-        <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4">
-            <div className="bg-zinc-900 border border-zinc-800 w-full max-w-6xl h-[85vh] rounded-2xl flex flex-col md:flex-row overflow-hidden shadow-2xl text-white">
-                <div className="w-full md:w-1/3 p-4 md:p-6 border-b md:border-b-0 md:border-r border-zinc-800 flex flex-col gap-6 bg-zinc-950 flex-shrink-0">
-                    <h2 className="text-2xl font-bold">Property Details</h2>
-                    <ScrollArea className="flex-1 -mr-4 pr-4">
-                        <div className="space-y-6 pb-4">
-                            <div className="space-y-4">
-                                <div><label className="text-xs font-bold text-zinc-500 uppercase">Name</label><input className="w-full bg-zinc-900 border border-zinc-800 rounded p-2" value={local.name} onChange={e => setLocal({...local, name: e.target.value})} /></div>
-                            </div>
-                            <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-2 space-y-2 text-xs font-mono max-h-60 overflow-y-auto">
-                                    {local.properties && Object.entries(local.properties).length > 0 ? Object.entries(local.properties).map(([k,v]) => (
-                                        (typeof v === 'string' || typeof v === 'number') && <div key={k} className="flex justify-between border-b border-zinc-800 pb-1 last:border-0"><span className="text-zinc-500 truncate mr-2 max-w-[40%]">{k}</span><span className="text-zinc-300 truncate text-right">{String(v)}</span></div>
-                                    )) : <div className="text-zinc-600 italic p-2">No extended properties available.</div>}
-                                </div>
-                        </div>
-                    </ScrollArea>
-                    <div className="mt-auto flex gap-2"><Button variant="primary" onClick={() => { onSave({...facility, ...local}); onClose(); }}>Save</Button><Button variant="ghost" onClick={onClose}>Cancel</Button></div>
+        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-zinc-900 border border-zinc-800 w-full max-w-2xl rounded-2xl flex flex-col max-h-[85vh] shadow-2xl text-white">
+                <div className="p-4 border-b border-zinc-800 flex justify-between items-center shrink-0">
+                    <h2 className="text-xl font-bold flex items-center gap-3"><Pencil size={18} className="text-blue-500"/>Redigera Egenskaper</h2>
+                    <Button onClick={onClose} variant="ghost" className="h-8 w-8 p-0"><XIcon size={20} /></Button>
                 </div>
-                <div className="flex-1 relative bg-black"><CesiumViewer facilities={[]} enablePicker={true} onLocationPick={(coords: any) => setLocal(prev => ({...prev, coordinates: coords}))} initialCoordinates={local.coordinates} /></div>
+                <ScrollArea className="flex-1 p-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {Object.entries(localData).map(([key, value]) => (
+                            <div key={key}>
+                                <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block truncate">{key}</label>
+                                <input 
+                                    className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors" 
+                                    value={value || ''}
+                                    onChange={e => setLocalData(prev => ({ ...prev, [key]: e.target.value }))}
+                                />
+                            </div>
+                        ))}
+                    </div>
+                </ScrollArea>
+                <div className="p-4 border-t border-zinc-800 flex justify-end gap-3 shrink-0">
+                    <Button onClick={onClose} variant="ghost">Avbryt</Button>
+                    <Button onClick={handleSave} variant="primary" className="gap-2"><Save size={16}/>Spara</Button>
+                </div>
             </div>
         </div>
     );
 };
 
-const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen2D, onOpen3D, onShowInsights, onOpen360 }: {facility:any, onClose:()=>void, onEdit:(facility:any)=>void, onOpenMap:()=>void, onOpenNavigator:(facility:any)=>void, onOpen2D:()=>void, onOpen3D:()=>void, onShowInsights:()=>void, onOpen360:()=>void}) => {
+
+const AssetListModal = ({ isOpen, onClose, facility, appConfigs }: {isOpen:boolean, onClose:()=>void, facility:any, appConfigs: any}) => {
+    const [assets, setAssets] = useState<any[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [editingAsset, setEditingAsset] = useState<any>(null);
+
+    const fetchAssets = useCallback(async () => {
+        if (!facility?.fmGuid) return;
+        setLoading(true);
+        setError(null);
+        try {
+            const config = appConfigs.asset_plus;
+            const tokenParams = new URLSearchParams();
+            tokenParams.append('grant_type', 'password');
+            tokenParams.append('client_id', config.clientId);
+            tokenParams.append('username', config.username);
+            tokenParams.append('password', config.password);
+
+            const tokenResponse = await fetch(config.authUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: tokenParams });
+            if (!tokenResponse.ok) throw new Error("Authentication failed.");
+            const tokenData = await tokenResponse.json();
+
+            const payload = { outputType: "raw", apiKey: config.subscriptionKey, filter: [["buildingFmGuid", "=", facility.fmGuid]] };
+            const dataResponse = await fetch(`${config.url}/PublishDataServiceGetMerged`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${tokenData.access_token}`, 'Content-Type': 'application/json', 'Ocp-Apim-Subscription-Key': config.subscriptionKey },
+                body: JSON.stringify(payload)
+            });
+            if (!dataResponse.ok) throw new Error("Failed to fetch assets.");
+            const result = await dataResponse.json();
+            setAssets(result.data || []);
+        } catch (e: any) {
+            setError(e.message);
+        } finally {
+            setLoading(false);
+        }
+    }, [facility, appConfigs]);
+
+    useEffect(() => {
+        if (isOpen) {
+            fetchAssets();
+        }
+    }, [isOpen, fetchAssets]);
+
+    const handleSaveAsset = (updatedAsset: any) => {
+        // Mock save for now
+        setAssets(prev => prev.map(a => a.fmGuid === updatedAsset.fmGuid ? updatedAsset : a));
+        setEditingAsset(null);
+        // Here you would add the API call to actually save the data back to Asset+
+    };
+
     return (
-        <div className="absolute inset-0 z-40 bg-[#0a0a0a] flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
-            <div className="h-48 md:h-64 relative w-full shrink-0">
-                <img src={facility.image || getRandomImage(facility.buildingBimObjectId)} className="w-full h-full object-cover" alt="" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] to-transparent" />
-                <div className="absolute top-4 left-4"><Button variant="ghost" className="bg-black/40 hover:bg-black/60 text-white backdrop-blur" onClick={onClose}><ArrowLeft size={20} /> Back</Button></div>
-                <div className="absolute bottom-4 left-4 md:bottom-6 md:left-8">
-                    <h1 className="text-3xl md:text-4xl font-black text-white mb-2">{facility.buildingMetaDataName || facility.name}</h1>
-                    <div className="flex items-center gap-4 text-sm text-zinc-300">
-                        <span className="flex items-center gap-1"><MapPin size={14} className="text-blue-500"/> {facility.address || 'No Address'}</span>
+        <>
+            <div className={`fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+                <div className="bg-zinc-900 border border-zinc-800 w-full max-w-4xl rounded-2xl flex flex-col max-h-[85vh] shadow-2xl text-white">
+                    <div className="p-4 border-b border-zinc-800 flex justify-between items-center shrink-0">
+                        <h2 className="text-xl font-bold flex items-center gap-3"><Package size={18} className="text-blue-500"/>Assets för {facility?.name}</h2>
+                        <Button onClick={onClose} variant="ghost" className="h-8 w-8 p-0"><XIcon size={20} /></Button>
+                    </div>
+                    <div className="flex-1 overflow-hidden">
+                    {loading ? (
+                        <div className="flex items-center justify-center h-full text-zinc-500 gap-2"><Loader2 className="animate-spin" /> Laddar assets...</div>
+                    ) : error ? (
+                        <div className="flex items-center justify-center h-full text-red-500">{error}</div>
+                    ) : (
+                        <ScrollArea className="h-full">
+                            <table className="w-full text-left text-sm">
+                                <thead className="sticky top-0 bg-zinc-950/80 backdrop-blur-sm">
+                                    <tr className="border-b border-zinc-800">
+                                        <th className="p-3 font-semibold text-zinc-400">Designation</th>
+                                        <th className="p-3 font-semibold text-zinc-400">Common Name</th>
+                                        <th className="p-3 font-semibold text-zinc-400">Type</th>
+                                        <th className="p-3"></th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-zinc-800">
+                                    {assets.map(asset => (
+                                        <tr key={asset.fmGuid} className="hover:bg-zinc-800/50">
+                                            <td className="p-3 font-mono text-xs">{asset.designation}</td>
+                                            <td className="p-3">{asset.commonName}</td>
+                                            <td className="p-3 text-zinc-500">{asset.ObjectTypeValue}</td>
+                                            <td className="p-3 text-right">
+                                                <Button variant="ghost" size="sm" onClick={() => setEditingAsset(asset)}>Redigera</Button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </ScrollArea>
+                    )}
                     </div>
                 </div>
             </div>
-            <ScrollArea className="flex-1 p-4 md:p-8">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-7xl mx-auto">
-                    <div className="md:col-span-2 space-y-8">
-                        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                            <div className="flex justify-between items-center mb-6">
-                                <h3 className="text-xl font-bold flex items-center gap-2 text-white"><Info size={20} className="text-blue-500"/> Building Information</h3>
-                                <Button variant="ghost" onClick={() => onEdit(facility)}><Edit3 size={16}/> Edit</Button>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-8">
-                                <div><label className="text-[10px] uppercase font-bold text-zinc-500">Name</label><p className="font-medium text-white">{facility.buildingMetaDataName || facility.name}</p></div>
-                                <div><label className="text-[10px] uppercase font-bold text-zinc-500">Address</label><p className="font-medium text-white">{facility.address || '-'}</p></div>
-                                <div><label className="text-[10px] uppercase font-bold text-zinc-500">Total Area</label><p className="font-medium text-white">{facility.area || '-'}</p></div>
-                                <div><label className="text-[10px] uppercase font-bold text-zinc-500">Ivion Site ID</label><p className="font-mono text-sm text-green-400">{facility.ivionSiteId || 'Not Configured'}</p></div>
-                            </div>
+            {editingAsset && (
+                 <div className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="bg-zinc-900 border border-zinc-800 w-full max-w-2xl rounded-2xl flex flex-col max-h-[85vh] shadow-2xl text-white">
+                         <div className="p-4 border-b border-zinc-800 flex justify-between items-center shrink-0">
+                            <h2 className="text-xl font-bold flex items-center gap-3"><Pencil size={18} className="text-blue-500"/>Redigera Asset</h2>
+                            <Button onClick={() => setEditingAsset(null)} variant="ghost" className="h-8 w-8 p-0"><XIcon size={20} /></Button>
                         </div>
-                    </div>
-                    <div className="space-y-6">
-                        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                            <h3 className="text-sm font-bold uppercase text-zinc-500 mb-4">Quick Actions</h3>
-                            <div className="space-y-2">
-                                <Button className="w-full justify-start gap-3 py-3" variant="primary" onClick={() => onOpenNavigator(facility)}><Network size={18}/> Open Navigator</Button>
-                                <Button className="w-full justify-start gap-3 py-3 bg-zinc-800 hover:bg-zinc-700" onClick={onOpenMap}><Globe size={18}/> Open in Map</Button>
-                                <Button className="w-full justify-start gap-3 py-3 bg-zinc-800 hover:bg-zinc-700" onClick={onOpen2D}><LayoutGrid size={18}/> Open in 2D</Button>
-                                <Button className="w-full justify-start gap-3 py-3 bg-zinc-800 hover:bg-zinc-700" onClick={onOpen3D}><Cuboid size={18}/> Open in 3D</Button>
-                                <Button className="w-full justify-start gap-3 py-3 bg-zinc-800 hover:bg-zinc-700" onClick={onOpen360}><View size={18}/> Öppna 360</Button>
-                                <Button className="w-full justify-start gap-3 py-3 bg-zinc-800 hover:bg-zinc-700" onClick={onShowInsights}><BarChart size={18}/> Show Insights</Button>
-                            </div>
+                        <ScrollArea className="flex-1 p-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {Object.entries(editingAsset).map(([key, value]) => {
+                                    // Mock read-only check. In a real app, this would come from API metadata.
+                                    const isReadOnly = key === 'fmGuid' || key === 'objectType';
+                                    return (
+                                        <div key={key}>
+                                            <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block truncate flex items-center gap-2">{key} {isReadOnly && <Lock size={10}/>}</label>
+                                            <input 
+                                                className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed" 
+                                                value={value as string || ''}
+                                                readOnly={isReadOnly}
+                                                onChange={e => !isReadOnly && setEditingAsset((prev: any) => ({ ...prev, [key]: e.target.value }))}
+                                            />
+                                        </div>
+                                    );
+                                })}
+                             </div>
+                        </ScrollArea>
+                        <div className="p-4 border-t border-zinc-800 flex justify-end gap-3 shrink-0">
+                            <Button onClick={() => setEditingAsset(null)} variant="ghost">Avbryt</Button>
+                            <Button onClick={() => handleSaveAsset(editingAsset)} variant="primary" className="gap-2"><Save size={16}/>Spara Asset</Button>
                         </div>
                     </div>
                 </div>
-            </ScrollArea>
+            )}
+        </>
+    );
+};
+
+
+const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen2D, onOpen3D, onShowInsights, onOpen360, onShowAssets }: {facility:any, onClose:()=>void, onEdit:(facility:any)=>void, onOpenMap:()=>void, onOpenNavigator:(facility:any)=>void, onOpen2D:()=>void, onOpen3D:()=>void, onShowInsights:()=>void, onOpen360:()=>void, onShowAssets:(facility:any)=>void}) => {
+    const [isSidebarOpen, setSidebarOpen] = useState(false);
+    
+    return (
+        <div className="absolute inset-0 z-40 bg-[#0a0a0a] flex flex-col md:flex-row overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
+            {/* Sidebar for Quick Actions */}
+            <div className={`fixed md:static top-0 left-0 h-full z-50 md:z-auto bg-zinc-950 border-r border-zinc-800 transition-transform duration-300 ease-in-out ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 w-64 md:w-56 flex-shrink-0 flex flex-col`}>
+                <div className="p-4 border-b border-zinc-800 flex justify-between items-center">
+                    <h3 className="text-sm font-bold uppercase text-zinc-400">Quick Actions</h3>
+                    <Button variant="ghost" onClick={() => setSidebarOpen(false)} className="md:hidden h-8 w-8 p-0"><XIcon /></Button>
+                </div>
+                <div className="p-2 space-y-2 flex-1">
+                    <Button className="w-full justify-start gap-3" variant="primary" onClick={() => onOpenNavigator(facility)}><Network size={16}/> Navigator</Button>
+                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={onOpenMap}><Globe size={16}/> Karta</Button>
+                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={() => onShowAssets(facility)}><Package size={16}/> Visa Assets</Button>
+                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={onOpen2D}><LayoutGrid size={16}/> 2D</Button>
+                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={onOpen3D}><Cuboid size={16}/> 3D</Button>
+                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={onOpen360}><View size={16}/> 360</Button>
+                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={onShowInsights}><BarChart size={16}/> Insights</Button>
+                </div>
+            </div>
+
+            {/* Main Content */}
+            <div className="flex-1 flex flex-col overflow-hidden">
+                <div className="h-40 md:h-48 relative w-full shrink-0">
+                    <img src={facility.image || getRandomImage(facility.buildingBimObjectId)} className="w-full h-full object-cover" alt="Building hero" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] to-transparent" />
+                    <div className="absolute top-4 left-4 z-10">
+                        <Button variant="ghost" className="bg-black/40 hover:bg-black/60 text-white backdrop-blur" onClick={onClose}><ArrowLeft size={20} /> Back</Button>
+                    </div>
+                     <div className="absolute top-4 right-4 z-10 md:hidden">
+                        <Button variant="ghost" className="bg-black/40 hover:bg-black/60 text-white backdrop-blur" onClick={() => setSidebarOpen(true)}><MenuIcon size={20} /></Button>
+                    </div>
+                    <div className="absolute bottom-4 left-4 md:bottom-6 md:left-8">
+                        <h1 className="text-2xl md:text-3xl font-black text-white mb-1">{facility.buildingMetaDataName || facility.name}</h1>
+                        <div className="flex items-center gap-2 text-xs text-zinc-300">
+                            <MapPin size={12} className="text-blue-500"/> 
+                            <span>{facility.address || 'No Address'}</span>
+                        </div>
+                    </div>
+                </div>
+                <ScrollArea className="flex-1 p-4 md:p-8">
+                     <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+                        <div className="flex justify-between items-center mb-6">
+                            <h3 className="text-xl font-bold flex items-center gap-2 text-white"><Info size={20} className="text-blue-500"/> Information</h3>
+                            <Button variant="ghost" onClick={() => onEdit(facility)}><Edit3 size={16}/> Redigera</Button>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6">
+                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">Namn</label><p className="font-medium text-white">{facility.buildingMetaDataName || facility.name}</p></div>
+                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">Adress</label><p className="font-medium text-white">{facility.address || '-'}</p></div>
+                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">Area</label><p className="font-medium text-white">{facility.area || '-'}</p></div>
+                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">FmGUID</label><p className="font-mono text-xs text-zinc-400">{facility.fmGuid || facility.buildingBimObjectId}</p></div>
+                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">Ivion Site ID</label><p className="font-mono text-sm text-green-400">{facility.ivionSiteId || 'Not Configured'}</p></div>
+                        </div>
+                    </div>
+                </ScrollArea>
+            </div>
         </div>
     );
 };
@@ -947,6 +1115,8 @@ function AppContent() {
     const [syncStatus, setSyncStatus] = useState('idle'); // 'idle', 'loading', 'success', 'error'
     const [statusMessage, setStatusMessage] = useState<{type: string, text: string} | null>(null);
     const [isAiOpen, setIsAiOpen] = useState(false);
+    const [isAssetsOpen, setIsAssetsOpen] = useState(false);
+    const [assetsFacility, setAssetsFacility] = useState<any>(null);
     const [globalSearch, setGlobalSearch] = useState('');
     const [zoomTarget, setZoomTarget] = useState<any>(null);
     const [appConfigs, setAppConfigs] = useState(DEFAULT_APP_CONFIGS);
@@ -1068,6 +1238,7 @@ function AppContent() {
             if (index !== -1) return prev.map((f, i) => i === index ? data : f);
             return [...prev, data];
         });
+        setSelectedFacility(data); // update selected facility as well
         setFacilityEditOpen(false);
         setStatusMessage({ type: 'success', text: 'Changes saved (Local)' });
         setTimeout(() => setStatusMessage(null), 3000);
@@ -1092,6 +1263,11 @@ function AppContent() {
     const testTokenFetch = async (config: any) => { return true; }; 
     const visibleTree = useMemo(() => { if (!treeSearch) return fullTree; return filterTree(fullTree, treeSearch); }, [fullTree, treeSearch]);
 
+    const handleShowAssets = (facility: any) => {
+        setAssetsFacility(facility);
+        setIsAssetsOpen(true);
+    };
+
     const renderContent = () => {
         // --- INSIGHTS VIEW ---
         if (activeApp === 'insights') {
@@ -1110,6 +1286,7 @@ function AppContent() {
                     onOpen3D={() => { setActiveApp('portfolio'); setViewMode('3d'); setSelectedFacility(null); }}
                     onShowInsights={() => setActiveApp('insights')}
                     onOpen360={() => { setViewing360Facility(selectedFacility); setActiveApp('portfolio'); setViewMode('360'); setSelectedFacility(null); }}
+                    onShowAssets={handleShowAssets}
                 />
             );
         }
@@ -1157,7 +1334,7 @@ function AppContent() {
                     <ScrollArea className="flex-1 p-4 md:p-6">
                         {isLoadingData ? <div className="flex items-center justify-center h-full"><Loader2 className="animate-spin text-blue-600" size={32} /></div> : visibleTree.length > 0 ? visibleTree.map(node => (
                             <TreeNode key={node.id} node={node} theme={t} 
-                                onShowProperties={(n: any) => { setEditingFacility({ buildingMetaDataName: n.name, buildingBimObjectId: n.id, data: n.data, coordinates: n.coordinates }); setFacilityEditOpen(true); }}
+                                onShowProperties={(n: any) => { setEditingFacility({ buildingMetaDataName: n.name, buildingBimObjectId: n.id, data: n.data, coordinates: n.coordinates, ...n }); setFacilityEditOpen(true); }}
                                 onShowMap={(n: any) => { if(n.coordinates) { setActiveApp('portfolio'); setViewMode('map'); setZoomTarget(n.coordinates); } }}
                             />
                         )) : <div className="text-center text-zinc-500 mt-20 font-medium italic">Ingen hierarki hittades. Kontrollera Asset+ inställningar.</div>}
@@ -1288,6 +1465,7 @@ function AppContent() {
                 <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={(c: any) => setAppConfigs(c)} onTestToken={testTokenFetch} />
                 <FacilityEditModal isOpen={isFacilityEditOpen} onClose={() => setFacilityEditOpen(false)} facility={editingFacility} onSave={handleSaveFacility} />
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} />
+                <AssetListModal isOpen={isAssetsOpen} onClose={() => setIsAssetsOpen(false)} facility={assetsFacility} appConfigs={appConfigs} />
                 {mockInsightsOpen && (<div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"><div className="bg-zinc-900 border border-zinc-800 w-full max-w-lg rounded-2xl p-6 text-white text-center"><BarChart size={48} className="mx-auto text-blue-500 mb-4"/><h2 className="text-2xl font-bold mb-2">Building Insights</h2><p className="text-zinc-400 mb-6">Energy efficiency is 12% above average this month.</p><Button onClick={() => setMockInsightsOpen(false)}>Close</Button></div></div>)}
             </div>
         </AppContext.Provider>
@@ -1295,4 +1473,3 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
-
