@@ -1,11 +1,11 @@
 'use client';
 import React, { useState } from 'react';
-import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Menu as MenuIcon, Network, Package, View, BarChart, Cuboid, X as XIcon } from 'lucide-react';
+import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Menu as MenuIcon, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus } from 'lucide-react';
 import { AppButton as Button } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { getRandomImage } from '@/lib/app-utils';
 
-const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen2D, onOpen3D, onShowInsights, onOpen360, onShowAssets }: {facility:any, onClose:()=>void, onEdit:(facility:any)=>void, onOpenMap:()=>void, onOpenNavigator:(facility:any)=>void, onOpen2D:()=>void, onOpen3D:()=>void, onShowInsights:()=>void, onOpen360:()=>void, onShowAssets:(facility:any)=>void}) => {
+const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen2D, onOpen3D, onShowInsights, onOpen360, onShowAssets, onCreateAsset }: {facility:any, onClose:()=>void, onEdit:(facility:any)=>void, onOpenMap:()=>void, onOpenNavigator:(facility:any)=>void, onOpen2D:()=>void, onOpen3D:()=>void, onShowInsights:()=>void, onOpen360:()=>void, onShowAssets:(facility:any)=>void, onCreateAsset:(facility:any)=>void}) => {
     const [isSidebarOpen, setSidebarOpen] = useState(false);
     
     return (
@@ -20,6 +20,8 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                     <Button className="w-full justify-start gap-3" variant="primary" onClick={() => onOpenNavigator(facility)}><Network size={16}/> Navigator</Button>
                     <Button className="w-full justify-start gap-3" variant="ghost" onClick={onOpenMap}><Globe size={16}/> Karta</Button>
                     <Button className="w-full justify-start gap-3" variant="ghost" onClick={() => onShowAssets(facility)}><Package size={16}/> Visa Assets</Button>
+                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={() => onCreateAsset(facility)}><Plus size={16}/> Skapa Asset</Button>
+                    <div className="h-px bg-zinc-800 my-2"></div>
                     <Button className="w-full justify-start gap-3" variant="ghost" onClick={onOpen2D}><LayoutGrid size={16}/> 2D</Button>
                     <Button className="w-full justify-start gap-3" variant="ghost" onClick={onOpen3D}><Cuboid size={16}/> 3D</Button>
                     <Button className="w-full justify-start gap-3" variant="ghost" onClick={onOpen360}><View size={16}/> 360</Button>

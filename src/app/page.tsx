@@ -32,6 +32,7 @@ import FacilityEditModal from '@/components/app/modals/FacilityEditModal';
 import AssetListModal from '@/components/app/modals/AssetListModal';
 import FacilityLandingPage from '@/components/app/landing/FacilityLandingPage';
 import AiAssistantModal from '@/components/app/modals/AiAssistantModal';
+import CreateAssetModal from '@/components/app/modals/CreateAssetModal';
 
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
 import { buildTree, filterTree, getRandomImage, getRandomizedCoordinates } from '@/lib/app-utils';
@@ -57,6 +58,7 @@ function AppContent() {
     const [statusMessage, setStatusMessage] = useState<{type: string, text: string} | null>(null);
     const [isAiOpen, setIsAiOpen] = useState(false);
     const [isAssetsOpen, setIsAssetsOpen] = useState(false);
+    const [isCreateAssetOpen, setIsCreateAssetOpen] = useState(false);
     const [assetsFacility, setAssetsFacility] = useState<any>(null);
     const [globalSearch, setGlobalSearch] = useState('');
     const [zoomTarget, setZoomTarget] = useState<any>(null);
@@ -209,6 +211,22 @@ function AppContent() {
         setIsAssetsOpen(true);
     };
 
+    const handleCreateAsset = (facility: any) => {
+        setAssetsFacility(facility);
+        setIsCreateAssetOpen(true);
+    };
+
+    const handleSaveNewAsset = async (newAssetData: any) => {
+        // Here you would implement the API call to Asset+ to create the asset
+        console.log("Saving new asset:", newAssetData);
+        // For now, just close the modal and show a success message
+        setIsCreateAssetOpen(false);
+        setStatusMessage({ type: 'success', text: 'New asset created (simulated).' });
+        setTimeout(() => setStatusMessage(null), 3000);
+        // Optionally, refetch assets
+        // await fetchAssets(); 
+    };
+
     const renderContent = () => {
         if (activeApp === 'insights') {
             return <InsightsDashboard />;
@@ -227,6 +245,7 @@ function AppContent() {
                     onShowInsights={() => setActiveApp('insights')}
                     onOpen360={() => { setViewing360Facility(selectedFacility); setActiveApp('portfolio'); setViewMode('360'); setSelectedFacility(null); }}
                     onShowAssets={handleShowAssets}
+                    onCreateAsset={handleCreateAsset}
                 />
             );
         }
@@ -359,7 +378,7 @@ function AppContent() {
                     <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-10 shadow-md`}>
                         <div className="flex items-center gap-2">
                             <button onClick={toggleSidebar} className="md:hidden p-2 rounded-lg hover:bg-zinc-800 text-zinc-400 transition-colors"><MenuIcon size={20}/></button>
-                            <div className={`hidden sm:flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
+                            <div className={`flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
                                 <Button title="Portfolio View" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={activeApp === 'portfolio' && viewMode === 'grid' ? 'primary' : 'ghost'} className="h-8 px-3 text-xs"><LayoutGrid size={16}/></Button>
                                 <Button title="3D Digital Twin Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={activeApp === 'portfolio' && viewMode === 'map' ? 'primary' : 'ghost'} className="h-8 px-3 text-xs"><Globe size={16}/></Button>
                                 <Button title="Building Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 px-3 text-xs"><Network size={16}/></Button>
@@ -403,6 +422,8 @@ function AppContent() {
                 <FacilityEditModal isOpen={isFacilityEditOpen} onClose={() => setFacilityEditOpen(false)} facility={editingFacility} onSave={handleSaveFacility} />
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} />
                 <AssetListModal isOpen={isAssetsOpen} onClose={() => setIsAssetsOpen(false)} facility={assetsFacility} appConfigs={appConfigs} />
+                <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={assetsFacility} onSave={handleSaveNewAsset} />
+
                 {mockInsightsOpen && (<div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"><div className="bg-zinc-900 border border-zinc-800 w-full max-w-lg rounded-2xl p-6 text-white text-center"><BarChart size={48} className="mx-auto text-blue-500 mb-4"/><h2 className="text-2xl font-bold mb-2">Building Insights</h2><p className="text-zinc-400 mb-6">Energy efficiency is 12% above average this month.</p><Button onClick={() => setMockInsightsOpen(false)}>Close</Button></div></div>)}
             </div>
         </AppContext.Provider>
