@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback, useContext, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
     MessageSquare, Send, Search, Sparkles, LayoutDashboard, Box, Shield, Settings, 
     User, Bell, Database, Share2, FileJson, CheckCircle2, GitBranch, 
@@ -35,7 +35,7 @@ import AiAssistantModal from '@/components/app/modals/AiAssistantModal';
 import CreateAssetModal from '@/components/app/modals/CreateAssetModal';
 
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
-import { buildTree, filterTree, getRandomImage, getRandomizedCoordinates } from '@/lib/app-utils';
+import { buildTree, filterTree, getRandomImage } from '@/lib/app-utils';
 
 const AppContext = React.createContext<any>(null);
 
@@ -119,53 +119,9 @@ function AppContent() {
             const dataArray = result.data || [];
             if (!Array.isArray(dataArray)) throw new Error("API did not return a valid data array.");
 
-            const treeStructure = buildTree(dataArray);
-            setFullTree(treeStructure);
-
-            // Calculate total area per building
-            const buildingAreas: Record<string, number> = {};
-            dataArray.forEach(item => {
-                if ((item.objectType === 3) && item.buildingFmGuid) {
-                    const area = parseFloat(item.NTA) || parseFloat(item.area) || 0;
-                    if (!buildingAreas[item.buildingFmGuid]) {
-                        buildingAreas[item.buildingFmGuid] = 0;
-                    }
-                    buildingAreas[item.buildingFmGuid] += area;
-                }
-            });
-
-            const usedCoords = new Set<string>();
-            const portfolioItems = treeStructure.filter(node => node.type === 'group').map(node => {
-                let coords = (node.coordinates && node.coordinates.lat && node.coordinates.lng) ? node.coordinates : null;
-                if (!coords) {
-                     // Try to prevent collisions
-                    for (let i = 0; i < 10; i++) {
-                        coords = getRandomizedCoordinates();
-                        const coordKey = `${coords.lat.toFixed(4)},${coords.lng.toFixed(4)}`;
-                        if (!usedCoords.has(coordKey)) {
-                            usedCoords.add(coordKey);
-                            break;
-                        }
-                        if (i === 9) console.warn("Could not find unique coordinates for", node.name);
-                    }
-                }
-                
-                const buildingId = node.fmGuid || node.buildingFmGuid;
-                const totalArea = buildingAreas[buildingId] || 0;
-
-                return {
-                    buildingBimObjectId: node.id,
-                    buildingMetaDataName: node.name,
-                    image: getRandomImage(node.id),
-                    address: 'Multiple Addresses',
-                    area: totalArea > 0 ? `${totalArea.toFixed(0)} m²` : 'N/A',
-                    ivionSiteId: node.ivionSiteId || '',
-                    coordinates: coords,
-                    stats: { energy: `${Math.floor(Math.random()*500)} kWh`, area: `${node.children.length} levels` }, 
-                    ...node
-                };
-            });
+            const { tree, facilities: portfolioItems } = buildTree(dataArray);
             
+            setFullTree(tree);
             setFacilities(portfolioItems);
             
             if (manual) {
@@ -287,7 +243,7 @@ function AppContent() {
                             {facilities.length > 0 ? facilities.map(f => (
                                 <div key={f.buildingBimObjectId || Math.random()} onClick={() => setSelectedFacility(f)} className={`${t.card} border ${t.border} rounded-2xl overflow-hidden group hover:border-blue-500/50 transition-all shadow-lg hover:shadow-blue-500/10 cursor-pointer flex flex-col`}>
                                     <div className="h-32 bg-zinc-800 relative"><img src={f.image || getRandomImage(f.buildingBimObjectId)} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" alt="" /><div className="absolute top-2 right-2 flex gap-1"><Button variant="ghost" className="h-7 w-7 p-0 bg-black/50 backdrop-blur text-white" onClick={(e) => { e.stopPropagation(); setEditingFacility(f); setFacilityEditOpen(true); }} title="Edit Details"><Edit3 size={12} /></Button></div><div className="absolute bottom-2 left-2 bg-black/60 backdrop-blur px-2 py-0.5 rounded text-[9px] font-bold text-white uppercase">{f.stats?.energy || 'N/A Energy'}</div></div>
-                                    <div className="p-3 flex flex-col flex-1"><h3 className={`text-sm font-bold mb-1 ${t.text} truncate`}>{String(f.buildingMetaDataName || f.name)}</h3><p className={`text-[10px] font-mono mb-2 ${t.textSec} truncate`}>{String(f.buildingBimObjectId)}</p><div className="flex justify-between items-end border-t border-zinc-800 pt-2 mt-auto"><div className="space-y-0"><p className="text-[10px] text-zinc-500 uppercase font-black">Area</p><p className="text-xs text-blue-500 font-bold">{f.area || 'N/A'}</p></div><Button variant="ghost" className="text-xs uppercase font-bold text-blue-600 flex items-center gap-1 h-7">View <ArrowUpRight size={12}/></Button></div></div>
+                                    <div className="p-3 flex flex-col flex-1"><h3 className={`text-sm font-bold mb-1 ${t.text} truncate`}>{String(f.buildingMetaDataName || f.name)}</h3><p className={`text-[10px] font-mono mb-2 ${t.textSec} truncate`}>{String(f.buildingBimObjectId)}</p><div className="flex justify-between items-end border-t border-zinc-800 pt-2 mt-auto"><div className="space-y-0"><p className="text-[10px] text-zinc-500 uppercase font-black">Area</p><p className="text-xs text-blue-500 font-bold">{f.area || 'N/A'}</p></div><Button onClick={(e) => { e.stopPropagation(); setSelectedFacility(f); }} variant="ghost" className="text-xs uppercase font-bold text-blue-600 flex items-center gap-1 h-7">View <ArrowUpRight size={12}/></Button></div></div>
                                 </div>
                             )) : <div className="col-span-1 md:col-span-2 lg:col-span-4 text-center text-zinc-500 p-10 font-mono text-sm">Inga byggnader hittades. Kontrollera din anslutning till Asset+.</div>}
                         </div>

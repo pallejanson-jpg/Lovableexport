@@ -8,7 +8,6 @@ export const getRandomImage = (id: string | number) => {
 
 export const getRandomizedCoordinates = () => {
     const city = NORDIC_CITIES[Math.floor(Math.random() * NORDIC_CITIES.length)];
-    // Add a small random variation (approx 0.5 degrees, ~55km)
     const latOffset = (Math.random() - 0.5) * 1.0; 
     const lngOffset = (Math.random() - 0.5) * 1.0;
     return {
@@ -18,102 +17,107 @@ export const getRandomizedCoordinates = () => {
 };
 
 export function buildTree(flatData: any[]) {
-    const groupsByName: Record<string, any> = {}; 
-    const levelsByName: Record<string, any> = {}; 
-    const orphans: any[] = [];
-    const processedIds = new Set();
+    const buildings: Record<string, any> = {};
+    const levels: Record<string, any> = {};
+    const spaces: any[] = [];
   
-    const getLevelKey = (buildingDesig: string, levelName: string) => {
-        const b = buildingDesig || "UnknownBldg";
-        const l = levelName ? levelName.trim().toLowerCase() : "unknownlevel";
-        return `${b}::${l}`;
-    };
-  
+    // 1. First pass: Identify all buildings (objectType: 2) and create nodes for them
     flatData.forEach(item => {
-      if (item.objectType === 2) {
-        if (item.fmGuid && processedIds.has(item.fmGuid)) return;
-        if (item.fmGuid) processedIds.add(item.fmGuid);
-  
-        const groupName = item.buildingCommonName || item.buildingDesignation || "Övriga byggnader";
-        
-        if (!groupsByName[groupName]) {
-          groupsByName[groupName] = {
-            id: `group-${groupName}`,
-            name: groupName,
-            type: 'group',
-            fmGuid: item.buildingFmGuid, 
+      if (item.objectType === 2 && item.buildingFmGuid) {
+        if (!buildings[item.buildingFmGuid]) {
+            const usedCoords = new Set<string>();
+            let coords = (item.coordinates && item.coordinates.lat && item.coordinates.lng) ? item.coordinates : null;
+            if (!coords) {
+                for (let i = 0; i < 10; i++) {
+                    coords = getRandomizedCoordinates();
+                    const coordKey = `${coords.lat.toFixed(4)},${coords.lng.toFixed(4)}`;
+                    if (!usedCoords.has(coordKey)) {
+                        usedCoords.add(coordKey);
+                        break;
+                    }
+                }
+            }
+
+          buildings[item.buildingFmGuid] = {
+            id: item.buildingFmGuid,
+            fmGuid: item.buildingFmGuid,
             buildingFmGuid: item.buildingFmGuid,
-            designation: item.buildingDesignation,
+            name: item.buildingCommonName || item.buildingDesignation || 'Unnamed Building',
+            type: 'group',
+            children: [],
+            coordinates: coords,
+            image: getRandomImage(item.buildingFmGuid),
+            address: 'Multiple Addresses',
+            buildingMetaDataName: item.buildingCommonName || item.buildingDesignation,
+            buildingBimObjectId: item.buildingFmGuid,
+            ...item
+          };
+        }
+      }
+    });
+
+    // Calculate total area per building from spaces
+    const buildingAreas: Record<string, number> = {};
+    flatData.forEach(item => {
+        if (item.objectType === 3 && item.buildingFmGuid) {
+            const area = parseFloat(item.NTA) || parseFloat(item.area) || 0;
+            if (!buildingAreas[item.buildingFmGuid]) {
+                buildingAreas[item.buildingFmGuid] = 0;
+            }
+            buildingAreas[item.buildingFmGuid] += area;
+        }
+    });
+
+    // Add calculated area to building objects
+    Object.keys(buildings).forEach(buildingId => {
+        buildings[buildingId].area = buildingAreas[buildingId] ? `${buildingAreas[buildingId].toFixed(0)} m²` : 'N/A';
+    });
+  
+    // 2. Second pass: Identify levels (objectType: 2) and place them under correct building
+    flatData.forEach(item => {
+      if (item.objectType === 2 && item.buildingFmGuid && buildings[item.buildingFmGuid]) {
+        // Use fmGuid of the level itself as the unique key
+        if (!levels[item.fmGuid]) {
+          const levelNode = {
+            ...item,
+            id: item.fmGuid,
+            name: item.commonName || item.designation || 'Unnamed Level',
+            type: 'level',
             children: []
           };
-        } else if (!groupsByName[groupName].fmGuid && item.buildingFmGuid) {
-            groupsByName[groupName].fmGuid = item.buildingFmGuid;
-            groupsByName[groupName].buildingFmGuid = item.buildingFmGuid;
+          levels[item.fmGuid] = levelNode;
+          buildings[item.buildingFmGuid].children.push(levelNode);
         }
-  
-        const levelName = item.commonName || item.designation;
-        const levelKey = getLevelKey(item.buildingDesignation, levelName);
-        
-        const levelNode = {
-          ...item,
-          type: 'level',
-          id: item.fmGuid || `lvl-${levelKey}-${Math.random()}`,
-          children: [] 
-        };
-  
-        levelsByName[levelKey] = levelNode;
-        groupsByName[groupName].children.push(levelNode);
       }
     });
   
+    // 3. Third pass: Identify spaces (objectType: 3) and place them under correct level
     flatData.forEach(item => {
-      if (item.objectType === 3) {
-        if (item.fmGuid && processedIds.has(item.fmGuid)) return;
-        if (item.fmGuid) processedIds.add(item.fmGuid);
-  
-        const targetLevelName = item.levelCommonName || item.levelDesignation;
-        const levelKey = getLevelKey(item.buildingDesignation, targetLevelName);
-        const parentLevel = levelsByName[levelKey];
-  
-        const spaceNode = { 
-            ...item, 
-            type: 'space',
-            id: item.fmGuid || `space-${Math.random()}`,
-            children: [] 
+      if (item.objectType === 3 && item.levelFmGuid && levels[item.levelFmGuid]) {
+        const spaceNode = {
+          ...item,
+          id: item.fmGuid,
+          name: item.commonName || item.designation || 'Unnamed Space',
+          type: 'space',
+          children: []
         };
-  
-        if (parentLevel) {
-          parentLevel.children.push(spaceNode);
-        } else {
-          orphans.push(spaceNode);
-        }
+        levels[item.levelFmGuid].children.push(spaceNode);
+      } else if (item.objectType === 3) {
+          spaces.push(item); // Keep track of orphaned spaces
       }
     });
   
-    const tree = Object.values(groupsByName).sort((a, b) => a.name.localeCompare(b.name));
-  
-    tree.forEach(group => {
-      group.children.sort((a: any, b: any) => {
-         const nameA = a.commonName || a.designation || '';
-         const nameB = b.commonName || b.designation || '';
-         return nameA.localeCompare(nameB, undefined, { numeric: true });
-      });
-  
-      group.children.forEach((level: any) => {
-        level.children.sort((a: any, b: any) => (a.designation || '').localeCompare(b.designation || '', undefined, { numeric: true }));
+    // Sort children
+    Object.values(buildings).forEach(building => {
+      building.children.sort((a: any, b: any) => (a.name || '').localeCompare(b.name || '', undefined, { numeric: true }));
+      building.children.forEach((level: any) => {
+        level.children.sort((a: any, b: any) => (a.name || '').localeCompare(b.name || '', undefined, { numeric: true }));
       });
     });
+
+    const facilityList = Object.values(buildings).sort((a,b) => a.name.localeCompare(b.name));
   
-    if (orphans.length > 0) {
-      tree.push({
-        id: 'orphans-group',
-        name: 'Oplacerade rum',
-        type: 'group-orphan',
-        children: orphans.map(o => ({ ...o, type: 'space' }))
-      });
-    }
-  
-    return tree;
+    return { tree: facilityList, facilities: facilityList };
 }
 
 export function filterTree(nodes: any[], term: string): any[] {

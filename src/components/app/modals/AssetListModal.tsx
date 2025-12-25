@@ -28,7 +28,11 @@ const AssetListModal = ({ isOpen, onClose, facility, appConfigs }: {isOpen:boole
             if (!tokenResponse.ok) throw new Error("Authentication failed.");
             const tokenData = await tokenResponse.json();
 
-            const payload = { outputType: "raw", apiKey: config.subscriptionKey, filter: [["buildingFmGuid", "=", facility.fmGuid]] };
+            const payload = { 
+                outputType: "raw", 
+                apiKey: config.subscriptionKey, 
+                filter: [["buildingFmGuid", "=", facility.fmGuid]] 
+            };
             const dataResponse = await fetch(`${config.url}/PublishDataServiceGetMerged`, {
                 method: 'POST',
                 headers: { 'Authorization': `Bearer ${tokenData.access_token}`, 'Content-Type': 'application/json', 'Ocp-Apim-Subscription-Key': config.subscriptionKey },
