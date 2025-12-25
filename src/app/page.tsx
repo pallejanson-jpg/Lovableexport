@@ -930,126 +930,105 @@ function AppContent() {
         setIsLoadingData(true);
         setSyncStatus('loading');
         if (manual) setStatusMessage({ type: 'loading', text: 'Connecting to Asset+...' });
-        
+    
         try {
             const config = appConfigs.asset_plus;
-            
-            if (!config.url || !config.authUrl || !config.clientId || !config.username) {
-                throw new Error("Saknar Asset+ konfiguration");
+            if (!config.url || !config.authUrl || !config.clientId || !config.username || !config.password) {
+                throw new Error("Asset+ configuration is incomplete.");
             }
-
-            const body = new URLSearchParams();
-            body.append('client_id', config.clientId);
-            body.append('username', config.username);
-            body.append('password', config.password);
-            body.append('grant_type', 'password');
-            body.append('scope', 'openid');
-            
-            const authRes = await fetch(config.authUrl, { method: 'POST', body });
-            if (!authRes.ok) throw new Error("Autentisering misslyckades");
-            const authData = await authRes.json();
-            const token = authData.access_token;
-            
-            const baseUrl = config.url.endsWith('/') ? config.url : config.url + '/';
-            
-            const payload: any = {
-                outputType: "raw",
-                apiKey: config.subscriptionKey
-            };
-
-            const dataRes = await fetch(`${baseUrl}PublishDataServiceGetMerged`, {
+    
+            // 1. Get Token
+            const tokenParams = new URLSearchParams();
+            tokenParams.append('grant_type', 'password');
+            tokenParams.append('client_id', config.clientId);
+            tokenParams.append('username', config.username);
+            tokenParams.append('password', config.password);
+    
+            const tokenResponse = await fetch(config.authUrl, {
                 method: 'POST',
-                headers: { 
-                    'Authorization': `Bearer ${token}`, 
-                    'Content-Type': 'application/json', 
-                    'Ocp-Apim-Subscription-Key': config.subscriptionKey 
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: tokenParams
+            });
+    
+            if (!tokenResponse.ok) {
+                throw new Error(`Authentication failed: ${tokenResponse.status}`);
+            }
+    
+            const tokenData = await tokenResponse.json();
+            const accessToken = tokenData.access_token;
+    
+            // 2. Fetch Data
+            const baseUrl = config.url.endsWith('/') ? config.url : config.url + '/';
+            const payload = {
+                outputType: "raw",
+                apiKey: config.subscriptionKey,
+                // Using a filter for object types 2 (levels) and 3 (spaces) seems more specific
+                filter: [
+                    ["objectType", "=", 2],
+                    "or",
+                    ["objectType", "=", 3]
+                ]
+            };
+    
+            const dataResponse = await fetch(`${baseUrl}PublishDataServiceGetMerged`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${accessToken}`,
+                    'Content-Type': 'application/json',
+                    'Ocp-Apim-Subscription-Key': config.subscriptionKey
                 },
                 body: JSON.stringify(payload)
             });
-            
-            if (!dataRes.ok) {
-                throw new Error(`Data fetch failed: ${dataRes.status}`);
+    
+            if (!dataResponse.ok) {
+                throw new Error(`Data fetch failed: ${dataResponse.status}`);
             }
-            const raw = await dataRes.text();
-            
-            console.log("Raw API Response:", raw);
+    
+            const result = await dataResponse.json();
+            // The API seems to wrap the data in a `data` property inside a JSON string.
+            const rawData = typeof result === 'string' ? JSON.parse(result) : result;
+            const dataArray = rawData.data || rawData.Data || [];
 
-            let parsedData;
-            try {
-                parsedData = JSON.parse(raw);
-                if (typeof parsedData === 'string') {
-                    parsedData = JSON.parse(parsedData);
-                }
-            } catch (e) {
-                console.warn("Parsing error, falling back to raw object", e);
-                parsedData = { data: [] };
+            if (!Array.isArray(dataArray)) {
+              throw new Error("API did not return a valid data array.");
             }
-
-            const data = Array.isArray(parsedData) ? parsedData : (parsedData.data || parsedData.Data || []);
-            
-            console.log("Parsed Data Array:", data);
-
-            const normalizedData = data.map(item => ({
-                ...item,
-                objectType: item.objectType || item.ObjectType,
-                bimObjectId: item.bimObjectId || item.BimObjectId,
-                designation: item.designation || item.Designation,
-                commonName: item.commonName || item.CommonName,
-                parentId: item.parentId || item.ParentId,
-                parentFmGuid: item.parentFmGuid || item.ParentFmGuid,
-                buildingFmGuid: item.buildingFmGuid || item.BuildingFmGuid,
-                levelFmGuid: item.levelFmGuid || item.LevelFmGuid,
-                coordinates: item.coordinates || item.Coordinates,
-                buildingMetaDataName: item.buildingMetaDataName || item.BuildingMetaDataName,
-                address: item.address || item.Address,
-                area: item.area || item.Area,
-            }));
-
-            const treeStructure = buildTree(normalizedData);
+    
+            const treeStructure = buildTree(dataArray);
             setFullTree(treeStructure);
-
+    
             const portfolioItems = treeStructure.filter(node => node.type === 'building').map(node => ({
                 buildingBimObjectId: node.id,
                 buildingMetaDataName: node.name,
                 image: getRandomImage(node.id),
-                coordinates: (node.coordinates && node.coordinates.lat && node.coordinates.lng) ? node.coordinates : { 
-                    lat: 55 + (Math.random() * 14), 
-                    lng: 5 + (Math.random() * 19)   
-                }, 
-                stats: { energy: `${Math.floor(Math.random()*500)} kWh`, area: `${Math.floor(Math.random()*15000)} m²` }, 
+                coordinates: (node.coordinates && node.coordinates.lat && node.coordinates.lng) 
+                    ? node.coordinates 
+                    : { lat: 55 + (Math.random() * 14), lng: 5 + (Math.random() * 19) },
+                stats: { energy: `${Math.floor(Math.random()*500)} kWh`, area: `${Math.floor(Math.random()*15000)} m²` },
                 ...node.data
             }));
             
-            setFacilities(portfolioItems); 
-            
+            setFacilities(portfolioItems);
+    
             if (manual) {
-                if (portfolioItems.length > 0) {
-                    setSyncStatus('success');
-                    setStatusMessage({ type: 'success', text: `Synkade ${portfolioItems.length} byggnader.` });
-                } else {
-                    setSyncStatus('warning'); 
-                    setStatusMessage({ type: 'warning', text: 'Anslutning OK men 0 byggnader hittades.' });
-                }
-            } else {
-                 setSyncStatus('success');
+                setStatusMessage({ type: 'success', text: `Synced ${portfolioItems.length} buildings.` });
             }
-
-        } catch (e: any) { 
+            setSyncStatus('success');
+    
+        } catch (e: any) {
             console.error("Asset+ API Fetch failed:", e);
             setSyncStatus('error');
-            setStatusMessage({ type: 'error', text: e.message || 'Kunde inte hämta data från Asset+. Kontrollera inställningar.' });
-            setFacilities([]); 
+            setStatusMessage({ type: 'error', text: e.message || 'Failed to fetch data from Asset+.' });
+            setFacilities([]);
             setFullTree([]);
-        } finally { 
-            setIsLoadingData(false); 
+        } finally {
+            setIsLoadingData(false);
             if (manual) {
-                setTimeout(() => setSyncStatus('idle'), 5000);
                 setTimeout(() => setStatusMessage(null), 5000);
-            } else {
-                setSyncStatus('idle');
             }
+             setTimeout(() => setSyncStatus('idle'), 5000);
         }
     }, [appConfigs.asset_plus]);
+
 
     useEffect(() => { updateData(false); }, []); 
 
