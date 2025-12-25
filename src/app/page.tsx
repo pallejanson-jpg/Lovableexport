@@ -116,94 +116,102 @@ const DEFAULT_APP_CONFIGS: Record<string, any> = {
 // --- 1. UTILITY FUNCTIONS ---
 
 function buildTree(flatData: any[]) {
-    if (!Array.isArray(flatData)) return [];
-    const buildings: Record<string, any> = {}; 
-    const storeys: Record<string, any> = {}; 
-    const spaces: any[] = []; 
-    const processedIds = new Set();
-    
-    // Helper to get ID regardless of case or property name variance
-    const getId = (item: any) => item.fmGuid || item.buildingBimObjectId || item.bimObjectId || item.BimObjectId || `unknown-${Math.random()}`;
+  const groupsByName: Record<string, any> = {}; 
+  const levelsByName: Record<string, any> = {}; 
+  const orphans: any[] = [];
+  const processedIds = new Set();
 
-    flatData.forEach(item => {
-        if (!item) return;
-        
-        // Normalize objectType (handle PascalCase from API and string/number types)
-        const rawType = item.objectType || item.ObjectType;
-        const objectType = rawType ? Number(rawType) : null;
-        
-        const id = getId(item);
-        
-        if (!id || processedIds.has(id)) return;
-        processedIds.add(id);
-        if (item.expired === true) return;
+  const getLevelKey = (buildingDesig: string, levelName: string) => {
+      const b = buildingDesig || "UnknownBldg";
+      const l = levelName ? levelName.trim().toLowerCase() : "unknownlevel";
+      return `${b}::${l}`;
+  };
 
-        // Common fields normalized
-        const name = String(item.designation || item.Designation || item.commonName || item.CommonName || item.buildingMetaDataName || item.BuildingMetaDataName || "Unnamed");
-        const parentId = item.parentFmGuid || item.ParentFmGuid || item.parentId || item.ParentId || item.buildingFmGuid || item.BuildingFmGuid || item.levelFmGuid || item.LevelFmGuid;
+  flatData.forEach(item => {
+    if (item.objectType === 2) {
+      if (item.fmGuid && processedIds.has(item.fmGuid)) return;
+      if (item.fmGuid) processedIds.add(item.fmGuid);
 
-        // Byggnader (Type 1) - also handle implicit Type 2s that act as roots if needed
-        if (objectType === 1 || (objectType === 2 && !parentId)) {
-            if (!buildings[id]) {
-                buildings[id] = { 
-                    id, 
-                    name: name || "Unnamed Building", 
-                    type: 'building', 
-                    data: item, 
-                    children: [], 
-                    coordinates: item.coordinates || item.Coordinates 
-                };
-            }
-        
-        // Våningar (Type 2)
-        } else if (objectType === 2) {
-             storeys[id] = { 
-                 id, 
-                 name: name || "Unnamed Level", 
-                 type: 'storey', 
-                 parentId: parentId, 
-                 data: item, 
-                 children: [] 
-             };
-        
-        // Rum (Type 3)
-        } else if (objectType === 3) {
-            spaces.push({ 
-                id, 
-                name: name || "Unnamed Space", 
-                type: 'space', 
-                parentId: parentId, 
-                data: item, 
-                children: [] 
-            });
-        }
+      const groupName = item.buildingCommonName || item.buildingDesignation || "Övriga byggnader";
+      
+      if (!groupsByName[groupName]) {
+        groupsByName[groupName] = {
+          id: `group-${groupName}`,
+          name: groupName,
+          type: 'group',
+          fmGuid: item.buildingFmGuid, 
+          buildingFmGuid: item.buildingFmGuid,
+          designation: item.buildingDesignation,
+          children: []
+        };
+      } else if (!groupsByName[groupName].fmGuid && item.buildingFmGuid) {
+          groupsByName[groupName].fmGuid = item.buildingFmGuid;
+          groupsByName[groupName].buildingFmGuid = item.buildingFmGuid;
+      }
+
+      const levelName = item.commonName || item.designation;
+      const levelKey = getLevelKey(item.buildingDesignation, levelName);
+      
+      const levelNode = {
+        ...item,
+        type: 'level',
+        id: item.fmGuid || `lvl-${levelKey}-${Math.random()}`,
+        children: [] 
+      };
+
+      levelsByName[levelKey] = levelNode;
+      groupsByName[groupName].children.push(levelNode);
+    }
+  });
+
+  flatData.forEach(item => {
+    if (item.objectType === 3) {
+      if (item.fmGuid && processedIds.has(item.fmGuid)) return;
+      if (item.fmGuid) processedIds.add(item.fmGuid);
+
+      const targetLevelName = item.levelCommonName || item.levelDesignation;
+      const levelKey = getLevelKey(item.buildingDesignation, targetLevelName);
+      const parentLevel = levelsByName[levelKey];
+
+      const spaceNode = { 
+          ...item, 
+          type: 'space',
+          id: item.fmGuid || `space-${Math.random()}`,
+          children: [] 
+      };
+
+      if (parentLevel) {
+        parentLevel.children.push(spaceNode);
+      } else {
+        orphans.push(spaceNode);
+      }
+    }
+  });
+
+  const tree = Object.values(groupsByName).sort((a, b) => a.name.localeCompare(b.name));
+
+  tree.forEach(group => {
+    group.children.sort((a: any, b: any) => {
+       const nameA = a.commonName || a.designation || '';
+       const nameB = b.commonName || b.designation || '';
+       return nameA.localeCompare(nameB, undefined, { numeric: true });
     });
 
-    // Koppla Rum till Våningar
-    spaces.forEach(space => { if (space.parentId && storeys[space.parentId]) storeys[space.parentId].children.push(space); });
-    
-    // Koppla Våningar till Byggnader
-    Object.values(storeys).forEach(storey => {
-        if (storey.parentId && buildings[storey.parentId]) {
-            buildings[storey.parentId].children.push(storey);
-        } else if (storey.data && (storey.data.buildingFmGuid || storey.data.BuildingFmGuid)) {
-            const bId = storey.data.buildingFmGuid || storey.data.BuildingFmGuid;
-            if(buildings[bId]) buildings[bId].children.push(storey);
-        }
+    group.children.forEach((level: any) => {
+      level.children.sort((a: any, b: any) => (a.designation || '').localeCompare(b.designation || '', undefined, { numeric: true }));
     });
+  });
 
-    let tree = Object.values(buildings);
-    tree.sort((a, b) => (String(a.name) || "").localeCompare(String(b.name) || "", undefined, { numeric: true }));
-    const sortChildren = (nodes: any[]) => {
-        nodes.forEach(node => {
-            if (node.children && node.children.length > 0) {
-                node.children.sort((a, b) => (String(a.name) || "").localeCompare(String(b.name) || "", undefined, { numeric: true }));
-                sortChildren(node.children);
-            }
-        });
-    };
-    sortChildren(tree);
-    return tree;
+  if (orphans.length > 0) {
+    tree.push({
+      id: 'orphans-group',
+      name: 'Oplacerade rum',
+      type: 'group-orphan',
+      children: orphans.map(o => ({ ...o, type: 'space' }))
+    });
+  }
+
+  return tree;
 }
 
 function filterTree(nodes: any[], term: string): any[] {
@@ -436,8 +444,8 @@ const TreeNode = ({ node, level = 0, theme, onShowProperties, onShowMap }: {node
     
     if (!node) return null;
     const getIcon = () => {
-        if (node.type === 'building') return <Building2 size={14} className="text-blue-500"/>;
-        if (node.type === 'storey') return <Layers size={14} className="text-green-600"/>;
+        if (node.type === 'building' || node.type === 'group') return <Building2 size={14} className="text-blue-500"/>;
+        if (node.type === 'storey' || node.type === 'level') return <Layers size={14} className="text-green-600"/>;
         if (node.type === 'space') return <DoorOpen size={14} className="text-orange-500"/>;
         return <Cuboid size={14} className="text-gray-500"/>;
     };
@@ -930,7 +938,7 @@ function AppContent() {
         setIsLoadingData(true);
         setSyncStatus('loading');
         if (manual) setStatusMessage({ type: 'loading', text: 'Connecting to Asset+...' });
-    
+
         try {
             const config = appConfigs.asset_plus;
             if (!config.url || !config.authUrl || !config.clientId || !config.username || !config.password) {
@@ -958,19 +966,17 @@ function AppContent() {
             const accessToken = tokenData.access_token;
     
             // 2. Fetch Data
-            const baseUrl = config.url.endsWith('/') ? config.url : config.url + '/';
             const payload = {
                 outputType: "raw",
                 apiKey: config.subscriptionKey,
-                // Using a filter for object types 2 (levels) and 3 (spaces) seems more specific
                 filter: [
-                    ["objectType", "=", 2],
-                    "or",
-                    ["objectType", "=", 3]
+                  ["objectType", "=", 2], 
+                  "or",
+                  ["objectType", "=", 3] 
                 ]
             };
     
-            const dataResponse = await fetch(`${baseUrl}PublishDataServiceGetMerged`, {
+            const dataResponse = await fetch(`${config.apiUrl}/PublishDataServiceGetMerged`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${accessToken}`,
@@ -985,10 +991,8 @@ function AppContent() {
             }
     
             const result = await dataResponse.json();
-            // The API seems to wrap the data in a `data` property inside a JSON string.
-            const rawData = typeof result === 'string' ? JSON.parse(result) : result;
-            const dataArray = rawData.data || rawData.Data || [];
-
+            const dataArray = result.data || [];
+            
             if (!Array.isArray(dataArray)) {
               throw new Error("API did not return a valid data array.");
             }
@@ -996,15 +1000,18 @@ function AppContent() {
             const treeStructure = buildTree(dataArray);
             setFullTree(treeStructure);
     
-            const portfolioItems = treeStructure.filter(node => node.type === 'building').map(node => ({
+             const portfolioItems = treeStructure.filter(node => node.type === 'group').map(node => ({
                 buildingBimObjectId: node.id,
                 buildingMetaDataName: node.name,
                 image: getRandomImage(node.id),
+                address: 'Multiple Addresses',
+                area: 'N/A',
+                ivionSiteId: node.ivionSiteId || '',
                 coordinates: (node.coordinates && node.coordinates.lat && node.coordinates.lng) 
                     ? node.coordinates 
-                    : { lat: 55 + (Math.random() * 14), lng: 5 + (Math.random() * 19) },
-                stats: { energy: `${Math.floor(Math.random()*500)} kWh`, area: `${Math.floor(Math.random()*15000)} m²` },
-                ...node.data
+                    : { lat: 59.3293, lng: 18.0686 }, // Default to Stockholm
+                stats: { energy: `${Math.floor(Math.random()*500)} kWh`, area: `${node.children.length} levels` }, 
+                ...node
             }));
             
             setFacilities(portfolioItems);
