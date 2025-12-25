@@ -9,7 +9,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     const [isSidebarOpen, setSidebarOpen] = useState(false);
     
     return (
-        <div className="absolute inset-0 z-40 bg-[#0a0a0a] flex flex-col md:flex-row overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
+        <div className="absolute inset-0 z-40 bg-[#0a0a0a] flex flex-col md:flex-row overflow-hidden animate-in fade-in duration-300">
             {/* Sidebar for Quick Actions */}
             <div className={`fixed md:static top-0 left-0 h-full z-50 md:z-auto bg-zinc-950 border-r border-zinc-800 transition-transform duration-300 ease-in-out ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 w-64 md:w-56 flex-shrink-0 flex flex-col`}>
                 <div className="p-4 border-b border-zinc-800 flex justify-between items-center">
@@ -27,6 +27,9 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                     <Button className="w-full justify-start gap-3" variant="ghost" onClick={onOpen360}><View size={16}/> 360</Button>
                     <Button className="w-full justify-start gap-3" variant="ghost" onClick={onShowInsights}><BarChart size={16}/> Insights</Button>
                 </div>
+                 <div className="p-2 border-t border-zinc-800">
+                    <Button className="w-full justify-start gap-3 text-sm" variant="ghost" onClick={onClose}><ArrowLeft size={16}/> Tillbaka</Button>
+                </div>
             </div>
 
             {/* Main Content */}
@@ -34,9 +37,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                 <div className="h-40 md:h-48 relative w-full shrink-0">
                     <img src={facility.image || getRandomImage(facility.buildingBimObjectId)} className="w-full h-full object-cover" alt="Building hero" />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] to-transparent" />
-                    <div className="absolute top-4 left-4 z-10">
-                        <Button variant="ghost" className="bg-black/40 hover:bg-black/60 text-white backdrop-blur" onClick={onClose}><ArrowLeft size={20} /> Back</Button>
-                    </div>
+                    
                      <div className="absolute top-4 right-4 z-10 md:hidden">
                         <Button variant="ghost" className="bg-black/40 hover:bg-black/60 text-white backdrop-blur" onClick={() => setSidebarOpen(true)}><MenuIcon size={20} /></Button>
                     </div>
@@ -54,7 +55,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                             <h3 className="text-xl font-bold flex items-center gap-2 text-white"><Info size={20} className="text-blue-500"/> Information</h3>
                             <Button variant="ghost" onClick={() => onEdit(facility)}><Edit3 size={16}/> Redigera</Button>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6 text-sm">
                             <div><label className="text-[10px] uppercase font-bold text-zinc-500">Namn</label><p className="font-medium text-white">{facility.buildingMetaDataName || facility.name}</p></div>
                             <div><label className="text-[10px] uppercase font-bold text-zinc-500">Adress</label><p className="font-medium text-white">{facility.address || '-'}</p></div>
                             <div><label className="text-[10px] uppercase font-bold text-zinc-500">Area</label><p className="font-medium text-white">{facility.area || '-'}</p></div>

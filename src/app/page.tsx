@@ -16,8 +16,7 @@ import {
     Network, ChevronDown as ChevronDownIcon, Server, KeyRound, Bot, Table as TableIcon, DoorOpen,
     Maximize2 as Maximize2Icon, Minimize2 as Minimize2Icon, Play, FileQuestion, Users,
     Video, BoxSelect, ArrowUpRight, BarChart, View, Pencil, Save, X as XIcon, ArrowUpDown, ChevronUp,
-    MoreVertical as MoreVerticalIcon, Radar, Globe2, PieChart, TrendingDown, ShieldCheck,
-    Smartphone
+    MoreVertical as MoreVerticalIcon, Radar, Globe2, PieChart, TrendingDown, Smartphone
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -121,6 +120,18 @@ function AppContent() {
             const treeStructure = buildTree(dataArray);
             setFullTree(treeStructure);
 
+            // Calculate total area per building
+            const buildingAreas: Record<string, number> = {};
+            dataArray.forEach(item => {
+                if ((item.objectType === 3) && item.buildingFmGuid) {
+                    const area = parseFloat(item.NTA) || parseFloat(item.area) || 0;
+                    if (!buildingAreas[item.buildingFmGuid]) {
+                        buildingAreas[item.buildingFmGuid] = 0;
+                    }
+                    buildingAreas[item.buildingFmGuid] += area;
+                }
+            });
+
             const usedCoords = new Set<string>();
             const portfolioItems = treeStructure.filter(node => node.type === 'group').map(node => {
                 let coords = (node.coordinates && node.coordinates.lat && node.coordinates.lng) ? node.coordinates : null;
@@ -137,12 +148,15 @@ function AppContent() {
                     }
                 }
                 
+                const buildingId = node.fmGuid || node.buildingFmGuid;
+                const totalArea = buildingAreas[buildingId] || 0;
+
                 return {
                     buildingBimObjectId: node.id,
                     buildingMetaDataName: node.name,
                     image: getRandomImage(node.id),
                     address: 'Multiple Addresses',
-                    area: 'N/A',
+                    area: totalArea > 0 ? `${totalArea.toFixed(0)} m²` : 'N/A',
                     ivionSiteId: node.ivionSiteId || '',
                     coordinates: coords,
                     stats: { energy: `${Math.floor(Math.random()*500)} kWh`, area: `${node.children.length} levels` }, 
@@ -178,7 +192,7 @@ function AppContent() {
     const handleSaveFacility = (data: any) => {
         setFacilities(prev => {
             const index = prev.findIndex(f => f.buildingBimObjectId === data.buildingBimObjectId);
-            if (index !== -1) return prev.map((f, i) => i === index ? data : f);
+            if (index !== -1) return prev.map((f, i) => i === index ? { ...f, ...data } : f);
             return [...prev, data];
         });
         setSelectedFacility(data); // update selected facility as well
@@ -256,19 +270,19 @@ function AppContent() {
             return (
                 <ScrollArea className="h-full p-4 md:p-8">
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
-                        <h2 className={`text-3xl font-bold tracking-tight ${t.text}`}>Portfolio Overview</h2>
-                        <Button variant="primary" onClick={() => { setEditingFacility({name: 'New Property'}); setFacilityEditOpen(true); }} className="w-full sm:w-auto">
-                            <Plus size={18} className="mr-2" /> Add Property
+                        <h2 className={`text-2xl font-bold tracking-tight ${t.text}`}>Portfolio Overview</h2>
+                        <Button variant="primary" onClick={() => { setEditingFacility({name: 'New Property'}); setFacilityEditOpen(true); }} className="w-full sm:w-auto text-xs">
+                            <Plus size={16} className="mr-2" /> Add Property
                         </Button>
                     </div>
                     {isLoadingData ? <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-blue-500" size={48} /></div> : (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             {facilities.length > 0 ? facilities.map(f => (
                                 <div key={f.buildingBimObjectId || Math.random()} onClick={() => setSelectedFacility(f)} className={`${t.card} border ${t.border} rounded-2xl overflow-hidden group hover:border-blue-500/50 transition-all shadow-xl cursor-pointer`}>
-                                    <div className="h-48 bg-zinc-800 relative"><img src={f.image || getRandomImage(f.buildingBimObjectId)} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" alt="" /><div className="absolute top-4 right-4 flex gap-2"><Button variant="ghost" className="bg-black/60 backdrop-blur text-white" onClick={(e) => { e.stopPropagation(); setEditingFacility(f); setFacilityEditOpen(true); }} title="Edit Details"><Edit3 size={16} /></Button></div><div className="absolute bottom-4 left-4 bg-black/60 backdrop-blur px-2 py-1 rounded text-[10px] font-bold text-white uppercase">{f.stats?.energy || 'N/A Energy'}</div></div>
-                                    <div className="p-6"><h3 className={`text-xl font-bold mb-1 ${t.text}`}>{String(f.buildingMetaDataName || f.name)}</h3><p className={`text-[10px] font-mono mb-4 ${t.textSec}`}>{String(f.buildingBimObjectId)}</p><div className="flex justify-between items-end border-t border-zinc-800 pt-4"><div className="space-y-1"><p className="text-[10px] text-zinc-500 uppercase font-black">Address</p><p className="text-xs text-blue-500 font-bold">{f.address || 'N/A'}</p></div><Button variant="ghost" className="text-xs uppercase font-bold text-blue-600 flex items-center gap-1">View Details <ArrowUpRight size={12}/></Button></div></div>
+                                    <div className="h-48 bg-zinc-800 relative"><img src={f.image || getRandomImage(f.buildingBimObjectId)} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" alt="" /><div className="absolute top-4 right-4 flex gap-2"><Button variant="ghost" className="bg-black/60 backdrop-blur text-white" onClick={(e) => { e.stopPropagation(); setEditingFacility(f); setFacilityEditOpen(true); }} title="Edit Details"><Edit3 size={14} /></Button></div><div className="absolute bottom-4 left-4 bg-black/60 backdrop-blur px-2 py-1 rounded text-[10px] font-bold text-white uppercase">{f.stats?.energy || 'N/A Energy'}</div></div>
+                                    <div className="p-4"><h3 className={`text-lg font-bold mb-1 ${t.text}`}>{String(f.buildingMetaDataName || f.name)}</h3><p className={`text-[10px] font-mono mb-3 ${t.textSec}`}>{String(f.buildingBimObjectId)}</p><div className="flex justify-between items-end border-t border-zinc-800 pt-3"><div className="space-y-1"><p className="text-[10px] text-zinc-500 uppercase font-black">Area</p><p className="text-xs text-blue-500 font-bold">{f.area || 'N/A'}</p></div><Button variant="ghost" className="text-xs uppercase font-bold text-blue-600 flex items-center gap-1">View <ArrowUpRight size={12}/></Button></div></div>
                                 </div>
-                            )) : <div className="col-span-1 md:col-span-2 lg:col-span-3 text-center text-zinc-500 p-10 font-mono">Inga byggnader hittades. Kontrollera din anslutning till Asset+.</div>}
+                            )) : <div className="col-span-1 md:col-span-2 lg:col-span-3 text-center text-zinc-500 p-10 font-mono text-sm">Inga byggnader hittades. Kontrollera din anslutning till Asset+.</div>}
                         </div>
                     )}
                 </ScrollArea>
@@ -296,7 +310,7 @@ function AppContent() {
                                 onShowProperties={(n: any) => { setEditingFacility({ buildingMetaDataName: n.name, buildingBimObjectId: n.id, data: n.data, coordinates: n.coordinates, ...n }); setFacilityEditOpen(true); }}
                                 onShowMap={(n: any) => { if(n.coordinates) { setActiveApp('portfolio'); setViewMode('map'); setZoomTarget(n.coordinates); } }}
                             />
-                        )) : <div className="text-center text-zinc-500 mt-20 font-medium italic">Ingen hierarki hittades. Kontrollera Asset+ inställningar.</div>}
+                        )) : <div className="text-center text-zinc-500 mt-20 font-medium italic text-sm">Ingen hierarki hittades. Kontrollera Asset+ inställningar.</div>}
                     </ScrollArea>
                 </div>
             );
@@ -320,7 +334,7 @@ function AppContent() {
             );
         }
 
-        return <div className="h-full flex items-center justify-center text-zinc-500 font-medium italic">Applikation "{currentAppConfig?.label || activeApp}" har ingen URL konfigurerad.</div>;
+        return <div className="h-full flex items-center justify-center text-zinc-500 font-medium italic text-sm">Applikation "{currentAppConfig?.label || activeApp}" har ingen URL konfigurerad.</div>;
     };
 
     return (
