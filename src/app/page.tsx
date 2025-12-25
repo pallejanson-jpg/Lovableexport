@@ -357,28 +357,28 @@ function AppContent() {
                 </aside>
                 <div className="flex-1 flex flex-col min-w-0 w-full relative">
                     <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-10 shadow-md`}>
-                        <div className="flex items-center gap-3">
-                            <button onClick={toggleSidebar} className="md:hidden p-2 rounded-lg hover:bg-zinc-800 text-blue-600 transition-colors"><MenuIcon size={24}/></button>
-                            <div className={`hidden sm:flex ${t.card} border ${t.border} rounded-xl p-1 gap-1`}>
-                                <Button title="Portfolio View" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={activeApp === 'portfolio' && viewMode === 'grid' ? 'primary' : 'ghost'}><LayoutGrid size={18}/></Button>
-                                <Button title="3D Digital Twin Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={activeApp === 'portfolio' && viewMode === 'map' ? 'primary' : 'ghost'}><Globe size={18}/></Button>
-                                <Button title="Building Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'}><Network size={18}/></Button>
+                        <div className="flex items-center gap-2">
+                            <button onClick={toggleSidebar} className="md:hidden p-2 rounded-lg hover:bg-zinc-800 text-zinc-400 transition-colors"><MenuIcon size={20}/></button>
+                            <div className={`hidden sm:flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
+                                <Button title="Portfolio View" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={activeApp === 'portfolio' && viewMode === 'grid' ? 'primary' : 'ghost'} className="h-8 px-3 text-xs"><LayoutGrid size={16}/></Button>
+                                <Button title="3D Digital Twin Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={activeApp === 'portfolio' && viewMode === 'map' ? 'primary' : 'ghost'} className="h-8 px-3 text-xs"><Globe size={16}/></Button>
+                                <Button title="Building Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 px-3 text-xs"><Network size={16}/></Button>
                             </div>
-                            <Button title="Sync Data" onClick={() => updateData(true)} variant="ghost" className="h-10 w-10">
-                                {syncStatus === 'loading' ? <Loader2 size={20} className="animate-spin text-blue-500" /> : 
-                                 syncStatus === 'success' ? <CheckCircle size={20} className="text-green-500" /> :
-                                 syncStatus === 'error' ? <XCircle size={20} className="text-red-500" /> :
-                                 syncStatus === 'warning' ? <AlertCircle size={20} className="text-orange-500" /> :
-                                 <RefreshCw size={20} className={t.text} />}
+                            <Button title="Sync Data" onClick={() => updateData(true)} variant="ghost" className="h-9 w-9 p-0">
+                                {syncStatus === 'loading' ? <Loader2 size={18} className="animate-spin text-blue-500" /> : 
+                                 syncStatus === 'success' ? <CheckCircle size={18} className="text-green-500" /> :
+                                 syncStatus === 'error' ? <XCircle size={18} className="text-red-500" /> :
+                                 syncStatus === 'warning' ? <AlertCircle size={18} className="text-orange-500" /> :
+                                 <RefreshCw size={18} className={t.text} />}
                             </Button>
-                            {statusMessage && <div className={`hidden md:block px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest animate-in slide-in-from-left-4 duration-300 ${statusMessage.type === 'success' ? 'bg-green-500/10 text-green-500 border border-green-500/20' : statusMessage.type === 'warning' ? 'bg-orange-500/10 text-orange-500 border border-orange-500/20' : 'bg-red-500/10 text-red-500 border border-red-500/20'}`}>{statusMessage.text}</div>}
+                            {statusMessage && <div className={`hidden md:block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider animate-in slide-in-from-left-4 duration-300 ${statusMessage.type === 'success' ? 'bg-green-500/10 text-green-500 border border-green-500/20' : statusMessage.type === 'warning' ? 'bg-orange-500/10 text-orange-500 border border-orange-500/20' : 'bg-red-500/10 text-red-500 border border-red-500/20'}`}>{statusMessage.text}</div>}
                         </div>
-                        <div className="flex items-center gap-2 sm:gap-4">
-                            <div className="relative group hidden sm:block"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/><input className={`${t.input} border ${t.border} rounded-full pl-9 pr-4 py-2 text-xs w-64 outline-none ${t.text} transition-all focus:ring-1 focus:ring-blue-600`} placeholder="Search buildings..." value={globalSearch} onChange={(e) => setGlobalSearch(e.target.value)} onKeyDown={handleSearch} /></div>
-                            <div className="relative"><button onClick={() => setUserMenuOpen(!userMenuOpen)} className={`w-10 h-10 rounded-xl ${t.card} border ${t.border} flex items-center justify-center hover:bg-zinc-800 transition-colors`}><UserIcon size={20} className={t.text} /></button>{userMenuOpen && <div className="absolute right-0 top-12 w-64 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl py-2 z-50 text-white"><div className="px-4 py-3 border-b border-zinc-800 mb-2"><p className="text-sm font-bold">Admin Session</p></div><button onClick={() => { setConfigOpen(true); setUserMenuOpen(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-zinc-800 flex items-center gap-3"><Settings size={14} /> Settings</button><button onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark'); setUserMenuOpen(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-zinc-800 flex items-center gap-3"><Moon size={14} /> Toggle Theme</button></div>}</div>
+                        <div className="flex items-center gap-2 sm:gap-3">
+                            <div className="relative group hidden sm:block"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/><input className={`${t.input} border ${t.border} rounded-full pl-9 pr-4 py-1.5 text-xs w-56 outline-none ${t.text} transition-all focus:ring-1 focus:ring-blue-600`} placeholder="Search buildings..." value={globalSearch} onChange={(e) => setGlobalSearch(e.target.value)} onKeyDown={handleSearch} /></div>
+                            <div className="relative"><button onClick={() => setUserMenuOpen(!userMenuOpen)} className={`w-9 h-9 rounded-lg ${t.card} border ${t.border} flex items-center justify-center hover:bg-zinc-800 transition-colors`}><UserIcon size={18} className={t.text} /></button>{userMenuOpen && <div className="absolute right-0 top-12 w-64 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl py-2 z-50 text-white"><div className="px-4 py-3 border-b border-zinc-800 mb-2"><p className="text-sm font-bold">Admin Session</p></div><button onClick={() => { setConfigOpen(true); setUserMenuOpen(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-zinc-800 flex items-center gap-3"><Settings size={14} /> Settings</button><button onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark'); setUserMenuOpen(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-zinc-800 flex items-center gap-3"><Moon size={14} /> Toggle Theme</button></div>}</div>
                             
                             <button onClick={() => setRightSidebarOpen(true)} className="md:hidden p-2 rounded-lg hover:bg-zinc-800 text-white transition-colors">
-                                <MoreVerticalIcon size={24}/>
+                                <MoreVerticalIcon size={20}/>
                             </button>
                         </div>
                     </header>
