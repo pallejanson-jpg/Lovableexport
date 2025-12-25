@@ -116,102 +116,102 @@ const DEFAULT_APP_CONFIGS: Record<string, any> = {
 // --- 1. UTILITY FUNCTIONS ---
 
 function buildTree(flatData: any[]) {
-  const groupsByName: Record<string, any> = {}; 
-  const levelsByName: Record<string, any> = {}; 
-  const orphans: any[] = [];
-  const processedIds = new Set();
-
-  const getLevelKey = (buildingDesig: string, levelName: string) => {
-      const b = buildingDesig || "UnknownBldg";
-      const l = levelName ? levelName.trim().toLowerCase() : "unknownlevel";
-      return `${b}::${l}`;
-  };
-
-  flatData.forEach(item => {
-    if (item.objectType === 2) {
-      if (item.fmGuid && processedIds.has(item.fmGuid)) return;
-      if (item.fmGuid) processedIds.add(item.fmGuid);
-
-      const groupName = item.buildingCommonName || item.buildingDesignation || "Övriga byggnader";
-      
-      if (!groupsByName[groupName]) {
-        groupsByName[groupName] = {
-          id: `group-${groupName}`,
-          name: groupName,
-          type: 'group',
-          fmGuid: item.buildingFmGuid, 
-          buildingFmGuid: item.buildingFmGuid,
-          designation: item.buildingDesignation,
-          children: []
-        };
-      } else if (!groupsByName[groupName].fmGuid && item.buildingFmGuid) {
-          groupsByName[groupName].fmGuid = item.buildingFmGuid;
-          groupsByName[groupName].buildingFmGuid = item.buildingFmGuid;
-      }
-
-      const levelName = item.commonName || item.designation;
-      const levelKey = getLevelKey(item.buildingDesignation, levelName);
-      
-      const levelNode = {
-        ...item,
-        type: 'level',
-        id: item.fmGuid || `lvl-${levelKey}-${Math.random()}`,
-        children: [] 
-      };
-
-      levelsByName[levelKey] = levelNode;
-      groupsByName[groupName].children.push(levelNode);
-    }
-  });
-
-  flatData.forEach(item => {
-    if (item.objectType === 3) {
-      if (item.fmGuid && processedIds.has(item.fmGuid)) return;
-      if (item.fmGuid) processedIds.add(item.fmGuid);
-
-      const targetLevelName = item.levelCommonName || item.levelDesignation;
-      const levelKey = getLevelKey(item.buildingDesignation, targetLevelName);
-      const parentLevel = levelsByName[levelKey];
-
-      const spaceNode = { 
-          ...item, 
-          type: 'space',
-          id: item.fmGuid || `space-${Math.random()}`,
+    const groupsByName: Record<string, any> = {}; 
+    const levelsByName: Record<string, any> = {}; 
+    const orphans: any[] = [];
+    const processedIds = new Set();
+  
+    const getLevelKey = (buildingDesig: string, levelName: string) => {
+        const b = buildingDesig || "UnknownBldg";
+        const l = levelName ? levelName.trim().toLowerCase() : "unknownlevel";
+        return `${b}::${l}`;
+    };
+  
+    flatData.forEach(item => {
+      if (item.objectType === 2) {
+        if (item.fmGuid && processedIds.has(item.fmGuid)) return;
+        if (item.fmGuid) processedIds.add(item.fmGuid);
+  
+        const groupName = item.buildingCommonName || item.buildingDesignation || "Övriga byggnader";
+        
+        if (!groupsByName[groupName]) {
+          groupsByName[groupName] = {
+            id: `group-${groupName}`,
+            name: groupName,
+            type: 'group',
+            fmGuid: item.buildingFmGuid, 
+            buildingFmGuid: item.buildingFmGuid,
+            designation: item.buildingDesignation,
+            children: []
+          };
+        } else if (!groupsByName[groupName].fmGuid && item.buildingFmGuid) {
+            groupsByName[groupName].fmGuid = item.buildingFmGuid;
+            groupsByName[groupName].buildingFmGuid = item.buildingFmGuid;
+        }
+  
+        const levelName = item.commonName || item.designation;
+        const levelKey = getLevelKey(item.buildingDesignation, levelName);
+        
+        const levelNode = {
+          ...item,
+          type: 'level',
+          id: item.fmGuid || `lvl-${levelKey}-${Math.random()}`,
           children: [] 
-      };
-
-      if (parentLevel) {
-        parentLevel.children.push(spaceNode);
-      } else {
-        orphans.push(spaceNode);
+        };
+  
+        levelsByName[levelKey] = levelNode;
+        groupsByName[groupName].children.push(levelNode);
       }
+    });
+  
+    flatData.forEach(item => {
+      if (item.objectType === 3) {
+        if (item.fmGuid && processedIds.has(item.fmGuid)) return;
+        if (item.fmGuid) processedIds.add(item.fmGuid);
+  
+        const targetLevelName = item.levelCommonName || item.levelDesignation;
+        const levelKey = getLevelKey(item.buildingDesignation, targetLevelName);
+        const parentLevel = levelsByName[levelKey];
+  
+        const spaceNode = { 
+            ...item, 
+            type: 'space',
+            id: item.fmGuid || `space-${Math.random()}`,
+            children: [] 
+        };
+  
+        if (parentLevel) {
+          parentLevel.children.push(spaceNode);
+        } else {
+          orphans.push(spaceNode);
+        }
+      }
+    });
+  
+    const tree = Object.values(groupsByName).sort((a, b) => a.name.localeCompare(b.name));
+  
+    tree.forEach(group => {
+      group.children.sort((a: any, b: any) => {
+         const nameA = a.commonName || a.designation || '';
+         const nameB = b.commonName || b.designation || '';
+         return nameA.localeCompare(nameB, undefined, { numeric: true });
+      });
+  
+      group.children.forEach((level: any) => {
+        level.children.sort((a: any, b: any) => (a.designation || '').localeCompare(b.designation || '', undefined, { numeric: true }));
+      });
+    });
+  
+    if (orphans.length > 0) {
+      tree.push({
+        id: 'orphans-group',
+        name: 'Oplacerade rum',
+        type: 'group-orphan',
+        children: orphans.map(o => ({ ...o, type: 'space' }))
+      });
     }
-  });
-
-  const tree = Object.values(groupsByName).sort((a, b) => a.name.localeCompare(b.name));
-
-  tree.forEach(group => {
-    group.children.sort((a: any, b: any) => {
-       const nameA = a.commonName || a.designation || '';
-       const nameB = b.commonName || b.designation || '';
-       return nameA.localeCompare(nameB, undefined, { numeric: true });
-    });
-
-    group.children.forEach((level: any) => {
-      level.children.sort((a: any, b: any) => (a.designation || '').localeCompare(b.designation || '', undefined, { numeric: true }));
-    });
-  });
-
-  if (orphans.length > 0) {
-    tree.push({
-      id: 'orphans-group',
-      name: 'Oplacerade rum',
-      type: 'group-orphan',
-      children: orphans.map(o => ({ ...o, type: 'space' }))
-    });
-  }
-
-  return tree;
+  
+    return tree;
 }
 
 function filterTree(nodes: any[], term: string): any[] {
@@ -938,45 +938,42 @@ function AppContent() {
         setIsLoadingData(true);
         setSyncStatus('loading');
         if (manual) setStatusMessage({ type: 'loading', text: 'Connecting to Asset+...' });
-
+        
         try {
             const config = appConfigs.asset_plus;
+            
             if (!config.url || !config.authUrl || !config.clientId || !config.username || !config.password) {
                 throw new Error("Asset+ configuration is incomplete.");
             }
-    
-            // 1. Get Token
+
             const tokenParams = new URLSearchParams();
             tokenParams.append('grant_type', 'password');
             tokenParams.append('client_id', config.clientId);
             tokenParams.append('username', config.username);
             tokenParams.append('password', config.password);
-    
+
             const tokenResponse = await fetch(config.authUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: tokenParams
             });
-    
-            if (!tokenResponse.ok) {
-                throw new Error(`Authentication failed: ${tokenResponse.status}`);
-            }
-    
+
+            if (!tokenResponse.ok) throw new Error(`Authentication failed: ${tokenResponse.status}`);
+
             const tokenData = await tokenResponse.json();
             const accessToken = tokenData.access_token;
-    
-            // 2. Fetch Data
+            
             const payload = {
                 outputType: "raw",
                 apiKey: config.subscriptionKey,
                 filter: [
-                  ["objectType", "=", 2], 
-                  "or",
-                  ["objectType", "=", 3] 
+                    ["objectType", "=", 2], 
+                    "or",
+                    ["objectType", "=", 3] 
                 ]
             };
     
-            const dataResponse = await fetch(`${config.apiUrl}/PublishDataServiceGetMerged`, {
+            const dataResponse = await fetch(`${config.url}/PublishDataServiceGetMerged`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${accessToken}`,
@@ -985,22 +982,22 @@ function AppContent() {
                 },
                 body: JSON.stringify(payload)
             });
-    
+
             if (!dataResponse.ok) {
                 throw new Error(`Data fetch failed: ${dataResponse.status}`);
             }
-    
+
             const result = await dataResponse.json();
             const dataArray = result.data || [];
             
             if (!Array.isArray(dataArray)) {
               throw new Error("API did not return a valid data array.");
             }
-    
+
             const treeStructure = buildTree(dataArray);
             setFullTree(treeStructure);
     
-             const portfolioItems = treeStructure.filter(node => node.type === 'group').map(node => ({
+            const portfolioItems = treeStructure.filter(node => node.type === 'group').map(node => ({
                 buildingBimObjectId: node.id,
                 buildingMetaDataName: node.name,
                 image: getRandomImage(node.id),
@@ -1015,7 +1012,7 @@ function AppContent() {
             }));
             
             setFacilities(portfolioItems);
-    
+
             if (manual) {
                 setStatusMessage({ type: 'success', text: `Synced ${portfolioItems.length} buildings.` });
             }
