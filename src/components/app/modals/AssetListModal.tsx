@@ -1,14 +1,16 @@
 'use client';
-import React, { useState, useEffect, useCallback } from 'react';
-import { Package, X as XIcon, Loader2, Save, Pencil, Lock } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Package, X as XIcon, Loader2, Save, Pencil, Lock, Search, ArrowDown, ArrowUp } from 'lucide-react';
 import { AppButton as Button } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 
 const AssetListModal = ({ isOpen, onClose, facility, appConfigs }: {isOpen:boolean, onClose:()=>void, facility:any, appConfigs: any}) => {
-    const [assets, setAssets] = useState<any[]>([]);
+    const [allAssets, setAllAssets] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [editingAsset, setEditingAsset] = useState<any>(null);
+    const [filter, setFilter] = useState('');
+    const [sort, setSort] = useState<{key: string, dir: 'asc' | 'desc'}>({key: 'commonName', dir: 'asc'});
 
     const fetchAssets = useCallback(async () => {
         if (!facility?.fmGuid) return;
@@ -34,7 +36,9 @@ const AssetListModal = ({ isOpen, onClose, facility, appConfigs }: {isOpen:boole
             });
             if (!dataResponse.ok) throw new Error("Failed to fetch assets.");
             const result = await dataResponse.json();
-            setAssets(result.data || []);
+            // Filter out spaces (objectType 3) and levels (objectType 2) to only show assets
+            const assetsOnly = (result.data || []).filter((item: any) => item.objectType !== 2 && item.objectType !== 3);
+            setAllAssets(assetsOnly);
         } catch (e: any) {
             setError(e.message);
         } finally {
@@ -50,18 +54,64 @@ const AssetListModal = ({ isOpen, onClose, facility, appConfigs }: {isOpen:boole
 
     const handleSaveAsset = (updatedAsset: any) => {
         // Mock save for now
-        setAssets(prev => prev.map(a => a.fmGuid === updatedAsset.fmGuid ? updatedAsset : a));
+        setAllAssets(prev => prev.map(a => a.fmGuid === updatedAsset.fmGuid ? updatedAsset : a));
         setEditingAsset(null);
         // Here you would add the API call to actually save the data back to Asset+
     };
+
+    const handleSort = (key: string) => {
+        if (sort.key === key) {
+            setSort({ key, dir: sort.dir === 'asc' ? 'desc' : 'asc' });
+        } else {
+            setSort({ key, dir: 'asc' });
+        }
+    };
+
+    const sortedAndFilteredAssets = useMemo(() => {
+        return allAssets
+            .filter(asset => {
+                if (!filter) return true;
+                const lowerFilter = filter.toLowerCase();
+                return (asset.commonName || '').toLowerCase().includes(lowerFilter) ||
+                       (asset.designation || '').toLowerCase().includes(lowerFilter) ||
+                       (asset.ObjectTypeValue || '').toLowerCase().includes(lowerFilter);
+            })
+            .sort((a, b) => {
+                const valA = a[sort.key] || '';
+                const valB = b[sort.key] || '';
+                if (valA < valB) return sort.dir === 'asc' ? -1 : 1;
+                if (valA > valB) return sort.dir === 'asc' ? 1 : -1;
+                return 0;
+            });
+    }, [allAssets, filter, sort]);
+    
+    const SortableHeader = ({ tKey, label }: { tKey: string; label: string }) => (
+        <th className="p-3 font-semibold text-zinc-400 cursor-pointer" onClick={() => handleSort(tKey)}>
+            <div className="flex items-center gap-2">
+                {label}
+                {sort.key === tKey && (sort.dir === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />)}
+            </div>
+        </th>
+    );
 
     return (
         <>
             <div className={`fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
                 <div className="bg-zinc-900 border border-zinc-800 w-full max-w-4xl rounded-2xl flex flex-col max-h-[85vh] shadow-2xl text-white">
                     <div className="p-4 border-b border-zinc-800 flex justify-between items-center shrink-0">
-                        <h2 className="text-xl font-bold flex items-center gap-3"><Package size={18} className="text-blue-500"/>Assets för {facility?.name}</h2>
-                        <Button onClick={onClose} variant="ghost" className="h-8 w-8 p-0"><XIcon size={20} /></Button>
+                        <h2 className="text-lg font-bold flex items-center gap-3"><Package size={18} className="text-blue-500"/>Assets för {facility?.name}</h2>
+                        <div className="flex items-center gap-2">
+                            <div className="relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/>
+                                <input 
+                                    className="bg-zinc-950 border border-zinc-700 rounded-lg pl-9 pr-3 py-1.5 text-xs w-56 outline-none focus:border-blue-500"
+                                    placeholder="Filtrera assets..."
+                                    value={filter}
+                                    onChange={(e) => setFilter(e.target.value)}
+                                />
+                            </div>
+                             <Button onClick={onClose} variant="ghost" className="h-8 w-8 p-0"><XIcon size={20} /></Button>
+                        </div>
                     </div>
                     <div className="flex-1 overflow-hidden">
                     {loading ? (
@@ -73,25 +123,28 @@ const AssetListModal = ({ isOpen, onClose, facility, appConfigs }: {isOpen:boole
                             <table className="w-full text-left text-sm">
                                 <thead className="sticky top-0 bg-zinc-950/80 backdrop-blur-sm">
                                     <tr className="border-b border-zinc-800">
-                                        <th className="p-3 font-semibold text-zinc-400">Designation</th>
-                                        <th className="p-3 font-semibold text-zinc-400">Common Name</th>
-                                        <th className="p-3 font-semibold text-zinc-400">Type</th>
+                                        <SortableHeader tKey="commonName" label="Common Name" />
+                                        <SortableHeader tKey="designation" label="Designation" />
+                                        <SortableHeader tKey="ObjectTypeValue" label="Kategori" />
                                         <th className="p-3"></th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-zinc-800">
-                                    {assets.map(asset => (
+                                    {sortedAndFilteredAssets.map(asset => (
                                         <tr key={asset.fmGuid} className="hover:bg-zinc-800/50">
-                                            <td className="p-3 font-mono text-xs">{asset.designation}</td>
-                                            <td className="p-3">{asset.commonName}</td>
+                                            <td className="p-3 font-medium">{asset.commonName || '-'}</td>
+                                            <td className="p-3 font-mono text-xs text-zinc-400">{asset.designation}</td>
                                             <td className="p-3 text-zinc-500">{asset.ObjectTypeValue}</td>
                                             <td className="p-3 text-right">
-                                                <Button variant="ghost" onClick={() => setEditingAsset(asset)}>Redigera</Button>
+                                                <Button variant="ghost" className="text-xs h-7" onClick={() => setEditingAsset(asset)}>Redigera</Button>
                                             </td>
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
+                            {sortedAndFilteredAssets.length === 0 && (
+                                <div className="text-center p-12 text-zinc-500">Inga assets hittades.</div>
+                            )}
                         </ScrollArea>
                     )}
                     </div>
@@ -101,14 +154,14 @@ const AssetListModal = ({ isOpen, onClose, facility, appConfigs }: {isOpen:boole
                  <div className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
                     <div className="bg-zinc-900 border border-zinc-800 w-full max-w-2xl rounded-2xl flex flex-col max-h-[85vh] shadow-2xl text-white">
                          <div className="p-4 border-b border-zinc-800 flex justify-between items-center shrink-0">
-                            <h2 className="text-xl font-bold flex items-center gap-3"><Pencil size={18} className="text-blue-500"/>Redigera Asset</h2>
+                            <h2 className="text-lg font-bold flex items-center gap-3"><Pencil size={18} className="text-blue-500"/>Redigera Asset</h2>
                             <Button onClick={() => setEditingAsset(null)} variant="ghost" className="h-8 w-8 p-0"><XIcon size={20} /></Button>
                         </div>
                         <ScrollArea className="flex-1 p-6">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 {Object.entries(editingAsset).map(([key, value]) => {
                                     // Mock read-only check. In a real app, this would come from API metadata.
-                                    const isReadOnly = key === 'fmGuid' || key === 'objectType';
+                                    const isReadOnly = key === 'fmGuid' || key === 'objectType' || key.toLowerCase().includes('guid');
                                     return (
                                         <div key={key}>
                                             <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block truncate flex items-center gap-2">{key} {isReadOnly && <Lock size={10}/>}</label>

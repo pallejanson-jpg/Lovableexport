@@ -16,7 +16,7 @@ import {
     Network, ChevronDown as ChevronDownIcon, Server, KeyRound, Bot, Table as TableIcon, DoorOpen,
     Maximize2 as Maximize2Icon, Minimize2 as Minimize2Icon, Play, FileQuestion, Users,
     Video, BoxSelect, ArrowUpRight, BarChart, View, Pencil, Save, X as XIcon, ArrowUpDown, ChevronUp,
-    MoreVertical as MoreVerticalIcon, Radar, Globe2, PieChart, TrendingDown, Smartphone
+    MoreVertical as MoreVerticalIcon, Radar, Globe2, PieChart, TrendingDown, Smartphone, DoorClosed
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -29,6 +29,7 @@ import CesiumViewer from '@/components/app/map/CesiumViewer';
 import UrlConfigModal from '@/components/app/modals/UrlConfigModal';
 import FacilityEditModal from '@/components/app/modals/FacilityEditModal';
 import AssetListModal from '@/components/app/modals/AssetListModal';
+import RoomListModal from '@/components/app/modals/RoomListModal';
 import FacilityLandingPage from '@/components/app/landing/FacilityLandingPage';
 import AiAssistantModal from '@/components/app/modals/AiAssistantModal';
 import CreateAssetModal from '@/components/app/modals/CreateAssetModal';
@@ -57,6 +58,7 @@ function AppContent() {
     const [statusMessage, setStatusMessage] = useState<{type: string, text: string} | null>(null);
     const [isAiOpen, setIsAiOpen] = useState(false);
     const [isAssetsOpen, setIsAssetsOpen] = useState(false);
+    const [isRoomsOpen, setIsRoomsOpen] = useState(false);
     const [isCreateAssetOpen, setIsCreateAssetOpen] = useState(false);
     const [assetsFacility, setAssetsFacility] = useState<any>(null);
     const [globalSearch, setGlobalSearch] = useState('');
@@ -224,6 +226,10 @@ function AppContent() {
         setAssetsFacility(facility);
         setIsAssetsOpen(true);
     };
+    const handleShowRooms = (facility: any) => {
+        setAssetsFacility(facility);
+        setIsRoomsOpen(true);
+    };
 
     const handleCreateAsset = (facility: any) => {
         setAssetsFacility(facility);
@@ -259,6 +265,7 @@ function AppContent() {
                     onShowInsights={() => setActiveApp('insights')}
                     onOpen360={() => { setViewing360Facility(selectedFacility); setActiveApp('portfolio'); setViewMode('360'); setSelectedFacility(null); }}
                     onShowAssets={handleShowAssets}
+                    onShowRooms={handleShowRooms}
                     onCreateAsset={handleCreateAsset}
                 />
             );
@@ -276,13 +283,13 @@ function AppContent() {
                         </Button>
                     </div>
                     {isLoadingData ? <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-blue-500" size={48} /></div> : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                             {facilities.length > 0 ? facilities.map(f => (
-                                <div key={f.buildingBimObjectId || Math.random()} onClick={() => setSelectedFacility(f)} className={`${t.card} border ${t.border} rounded-2xl overflow-hidden group hover:border-blue-500/50 transition-all shadow-xl cursor-pointer`}>
-                                    <div className="h-48 bg-zinc-800 relative"><img src={f.image || getRandomImage(f.buildingBimObjectId)} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" alt="" /><div className="absolute top-4 right-4 flex gap-2"><Button variant="ghost" className="bg-black/60 backdrop-blur text-white" onClick={(e) => { e.stopPropagation(); setEditingFacility(f); setFacilityEditOpen(true); }} title="Edit Details"><Edit3 size={14} /></Button></div><div className="absolute bottom-4 left-4 bg-black/60 backdrop-blur px-2 py-1 rounded text-[10px] font-bold text-white uppercase">{f.stats?.energy || 'N/A Energy'}</div></div>
-                                    <div className="p-4"><h3 className={`text-lg font-bold mb-1 ${t.text}`}>{String(f.buildingMetaDataName || f.name)}</h3><p className={`text-[10px] font-mono mb-3 ${t.textSec}`}>{String(f.buildingBimObjectId)}</p><div className="flex justify-between items-end border-t border-zinc-800 pt-3"><div className="space-y-1"><p className="text-[10px] text-zinc-500 uppercase font-black">Area</p><p className="text-xs text-blue-500 font-bold">{f.area || 'N/A'}</p></div><Button variant="ghost" className="text-xs uppercase font-bold text-blue-600 flex items-center gap-1">View <ArrowUpRight size={12}/></Button></div></div>
+                                <div key={f.buildingBimObjectId || Math.random()} onClick={() => setSelectedFacility(f)} className={`${t.card} border ${t.border} rounded-2xl overflow-hidden group hover:border-blue-500/50 transition-all shadow-lg hover:shadow-blue-500/10 cursor-pointer flex flex-col`}>
+                                    <div className="h-32 bg-zinc-800 relative"><img src={f.image || getRandomImage(f.buildingBimObjectId)} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" alt="" /><div className="absolute top-2 right-2 flex gap-1"><Button variant="ghost" className="h-7 w-7 p-0 bg-black/50 backdrop-blur text-white" onClick={(e) => { e.stopPropagation(); setEditingFacility(f); setFacilityEditOpen(true); }} title="Edit Details"><Edit3 size={12} /></Button></div><div className="absolute bottom-2 left-2 bg-black/60 backdrop-blur px-2 py-0.5 rounded text-[9px] font-bold text-white uppercase">{f.stats?.energy || 'N/A Energy'}</div></div>
+                                    <div className="p-3 flex flex-col flex-1"><h3 className={`text-sm font-bold mb-1 ${t.text} truncate`}>{String(f.buildingMetaDataName || f.name)}</h3><p className={`text-[10px] font-mono mb-2 ${t.textSec} truncate`}>{String(f.buildingBimObjectId)}</p><div className="flex justify-between items-end border-t border-zinc-800 pt-2 mt-auto"><div className="space-y-0"><p className="text-[10px] text-zinc-500 uppercase font-black">Area</p><p className="text-xs text-blue-500 font-bold">{f.area || 'N/A'}</p></div><Button variant="ghost" className="text-xs uppercase font-bold text-blue-600 flex items-center gap-1 h-7">View <ArrowUpRight size={12}/></Button></div></div>
                                 </div>
-                            )) : <div className="col-span-1 md:col-span-2 lg:col-span-3 text-center text-zinc-500 p-10 font-mono text-sm">Inga byggnader hittades. Kontrollera din anslutning till Asset+.</div>}
+                            )) : <div className="col-span-1 md:col-span-2 lg:col-span-4 text-center text-zinc-500 p-10 font-mono text-sm">Inga byggnader hittades. Kontrollera din anslutning till Asset+.</div>}
                         </div>
                     )}
                 </ScrollArea>
@@ -436,6 +443,7 @@ function AppContent() {
                 <FacilityEditModal isOpen={isFacilityEditOpen} onClose={() => setFacilityEditOpen(false)} facility={editingFacility} onSave={handleSaveFacility} />
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} />
                 <AssetListModal isOpen={isAssetsOpen} onClose={() => setIsAssetsOpen(false)} facility={assetsFacility} appConfigs={appConfigs} />
+                <RoomListModal isOpen={isRoomsOpen} onClose={() => setIsRoomsOpen(false)} facility={assetsFacility} appConfigs={appConfigs} />
                 <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={assetsFacility} onSave={handleSaveNewAsset} />
 
                 {mockInsightsOpen && (<div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"><div className="bg-zinc-900 border border-zinc-800 w-full max-w-lg rounded-2xl p-6 text-white text-center"><BarChart size={48} className="mx-auto text-blue-500 mb-4"/><h2 className="text-2xl font-bold mb-2">Building Insights</h2><p className="text-zinc-400 mb-6">Energy efficiency is 12% above average this month.</p><Button onClick={() => setMockInsightsOpen(false)}>Close</Button></div></div>)}

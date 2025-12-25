@@ -48,7 +48,7 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
                 } catch (err) { console.warn("Tileset load error", err); }
                 
                 viewer.camera.flyTo({
-                    destination: (window as any).Cesium.Cartesian3.fromDegrees(16.5, 62.0, 3000000), 
+                    destination: (window as any).Cesium.Cartesian3.fromDegrees(16.5, 62.0, 1500000), 
                     duration: 3
                 });
 
