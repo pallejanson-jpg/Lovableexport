@@ -16,7 +16,8 @@ import {
     Network, ChevronDown as ChevronDownIcon, Server, KeyRound, Bot, Table as TableIcon, DoorOpen,
     Maximize2 as Maximize2Icon, Minimize2 as Minimize2Icon, Play, FileQuestion, Users,
     Video, BoxSelect, ArrowUpRight, BarChart, View, Pencil, Save, X as XIcon, ArrowUpDown, ChevronUp,
-    MoreVertical as MoreVerticalIcon, Radar, Globe2, PieChart, TrendingDown, Package, ShieldCheck
+    MoreVertical as MoreVerticalIcon, Radar, Globe2, PieChart, TrendingDown, Package, ShieldCheck,
+    Smartphone
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Toaster } from '@/components/ui/toaster';
@@ -119,7 +120,7 @@ const getRandomizedCoordinates = () => {
 
 const DEFAULT_APP_CONFIGS: Record<string, any> = {
     insights: { label: 'Insights', url: '', icon: BarChart2, username: '', password: '', openMode: 'internal' },
-    fma_plus: { label: 'FMA+', url: 'https://swg-demo.bim.cloud/', icon: Building2, username: '', password: '', openMode: 'internal' },
+    fma_plus: { label: 'FMA+', url: 'https://swg-demo.bim.cloud/', icon: Building2, username: '', password: '', openMode: 'external' },
     asset_plus: { 
         label: 'Asset+', 
         url: 'https://stage-demo-asset-plus.serviceworksglobal.cloud/api/v1/AssetDB', 
@@ -741,18 +742,24 @@ const UrlConfigModal = ({ isOpen, onClose, configs, onSave, onTestToken }: { isO
                                         {/* Öppningsläge */}
                                         <div className="pt-4 border-t border-zinc-800">
                                             <label className="text-[10px] uppercase font-bold text-zinc-500 mb-2 block">Öppningsläge</label>
-                                            <div className="grid grid-cols-2 gap-2">
+                                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                                 <button 
                                                     onClick={() => handleChange(selectedApp, 'openMode', 'internal')}
-                                                    className={`p-3 rounded-lg border text-sm font-medium flex items-center justify-center gap-2 ${currentAppConfig.openMode !== 'external' ? 'bg-blue-600 border-blue-600 text-white' : 'bg-zinc-950 border-zinc-800 text-zinc-500 hover:border-zinc-700'}`}
+                                                    className={`p-3 rounded-lg border text-sm font-medium flex items-center justify-center gap-2 ${currentAppConfig.openMode === 'internal' ? 'bg-blue-600 border-blue-600 text-white' : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'}`}
                                                 >
-                                                    <LayoutDashboard size={16} /> Internt i Appen
+                                                    <LayoutDashboard size={16} /> Internt
                                                 </button>
                                                 <button 
                                                     onClick={() => handleChange(selectedApp, 'openMode', 'external')}
-                                                    className={`p-3 rounded-lg border text-sm font-medium flex items-center justify-center gap-2 ${currentAppConfig.openMode === 'external' ? 'bg-blue-600 border-blue-600 text-white' : 'bg-zinc-950 border-zinc-800 text-zinc-500 hover:border-zinc-700'}`}
+                                                    className={`p-3 rounded-lg border text-sm font-medium flex items-center justify-center gap-2 ${currentAppConfig.openMode === 'external' ? 'bg-blue-600 border-blue-600 text-white' : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'}`}
                                                 >
-                                                    <ExternalLink size={16} /> Extern Flik (Browser)
+                                                    <ExternalLink size={16} /> Extern Flik
+                                                </button>
+                                                <button 
+                                                    onClick={() => handleChange(selectedApp, 'openMode', 'mobile')}
+                                                    className={`p-3 rounded-lg border text-sm font-medium flex items-center justify-center gap-2 ${currentAppConfig.openMode === 'mobile' ? 'bg-blue-600 border-blue-600 text-white' : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'}`}
+                                                >
+                                                    <Smartphone size={16} /> Mobilapp
                                                 </button>
                                             </div>
                                         </div>
@@ -1380,7 +1387,7 @@ function AppContent() {
                 <aside className={`
                     fixed md:static inset-y-0 left-0 z-30 
                     transition-all duration-300 
-                    ${isSidebarExpanded ? 'translate-x-0 w-64' : '-translate-x-full md:translate-x-0 md:w-20'} 
+                    ${isSidebarExpanded ? 'translate-x-0 w-56' : '-translate-x-full md:translate-x-0 md:w-20'} 
                     ${t.bgSec} border-r ${t.border} flex flex-col shadow-2xl md:shadow-none
                 `}>
                     <div className="p-4 flex flex-col gap-6 items-start">
