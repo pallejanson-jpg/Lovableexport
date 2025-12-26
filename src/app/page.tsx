@@ -63,6 +63,7 @@ function AppContent() {
 
     const fetchPortfolioData = useCallback(async () => {
         setIsLoadingData(true);
+        setSyncStatus('loading');
         try {
             const buildings = await queryAssetPlus([["objectType", "=", 2]]);
             const facilitiesWithImages = buildings.map((f:any) => ({
@@ -76,12 +77,14 @@ function AppContent() {
             facilitiesWithImages.sort((a,b) => (a.name || "").localeCompare(b.name || ""));
 
             setTreeData(prev => ({...prev, facilities: facilitiesWithImages }));
+            setSyncStatus('success');
         } catch (e: any) {
              toast({
                 variant: "destructive",
                 title: "Portfölj kunde inte laddas",
                 description: e.message || 'Okänt fel vid hämtning av byggnader',
             });
+            setSyncStatus('error');
         } finally {
             setIsLoadingData(false);
         }
@@ -93,7 +96,7 @@ function AppContent() {
         if (manual) toast({ title: "Uppdaterar data...", description: "Ansluter till Asset+ API." });
 
         try {
-            const dataArray = await queryAssetPlus();
+            const dataArray = await queryAssetPlus(); // Fetch all data
 
             const normalizedData = dataArray.map((item: any) => ({
                 ...item
@@ -142,7 +145,6 @@ function AppContent() {
 
     useEffect(() => {
         fetchPortfolioData();
-        // updateData is only called manually for the tree now
     }, [fetchPortfolioData]);
 
     const handleSaveObject = async (updatedData: any) => {
@@ -151,8 +153,6 @@ function AppContent() {
             toast({ title: "Sparades!", description: `${updatedData.name || 'Objekt'} har uppdaterats.` });
             setEditingObject(null);
             await fetchPortfolioData(); // Refresh portfolio data
-            // Optionally, refresh tree data if it's considered stale
-            // await updateData(true); 
         } catch (e: any) {
             toast({ variant: "destructive", title: "Spara misslyckades", description: e.message });
         }
@@ -160,8 +160,6 @@ function AppContent() {
     
     const handleCreateAsset = async (newAssetData: any) => {
          try {
-            // Here you would call a create service method
-            // For now, we simulate success and refresh
             console.log("Creating asset (simulated):", newAssetData);
             toast({ title: "Asset skapad!", description: `${newAssetData.commonName} har lagts till (simulerat).` });
             setIsCreateAssetOpen(false);
@@ -269,15 +267,19 @@ function AppContent() {
             return (
                 <ScrollArea className="h-full p-8">
                     <div className="flex justify-between items-center mb-8"><h2 className={`text-3xl font-bold tracking-tight ${t.text}`}>Portfolio Overview</h2><AppButton variant="primary" onClick={() => { setEditingObject({}); }}><Plus size={18} className="mr-2" /> Lägg till Fastighet</AppButton></div>
-                    {isLoadingData && treeData.facilities.length === 0 ? <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-blue-500" size={48} /></div> : (
+                    {isLoadingData ? <div className="flex flex-col items-center justify-center h-64 gap-2 text-zinc-500"><Loader2 className="animate-spin text-blue-500" size={48} /><span className="font-medium">Laddar byggnader...</span></div> :
+                     syncStatus === 'error' ? <div className="col-span-full text-center text-red-500 bg-red-500/10 p-10 font-mono rounded-lg border border-red-500/20">Portfölj kunde inte laddas. Kontrollera API-inställningar.</div> :
+                     treeData.facilities.length > 0 ? (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                            {treeData.facilities.length > 0 ? treeData.facilities.map((f: any) => (
+                            {treeData.facilities.map((f: any) => (
                                 <div key={f.fmGuid || Math.random()} onClick={() => setSelectedFacility(f)} className={`${t.card} border ${t.border} rounded-2xl overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-xl cursor-pointer`}>
                                     <div className="h-40 bg-zinc-800 relative"><img src={f.image || getRandomImage(f.fmGuid)} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" alt={f.name} /><div className="absolute top-2 right-2 flex gap-1"><AppButton variant="ghost" className="bg-black/40 backdrop-blur text-white h-8 w-8 p-0" onClick={(e) => { e.stopPropagation(); setEditingObject(f); }} title="Redigera"><Edit3 size={14} /></AppButton></div></div>
                                     <div className="p-4"><h3 className={`text-lg font-bold mb-1 ${t.text}`}>{f.name}</h3><p className={`text-xs font-mono mb-3 ${t.textSec}`}>{f.fmGuid}</p><div className="flex justify-between items-end border-t border-zinc-800 pt-3"><div className="space-y-0"><p className="text-[10px] text-zinc-500 uppercase font-black">Area</p><p className="text-xs text-blue-500 font-bold">{f.area}</p></div><AppButton variant="ghost" className="text-xs uppercase font-bold text-blue-600 flex items-center gap-1 -mr-2">Visa <ArrowUpRight size={12} /></AppButton></div></div>
                                 </div>
-                            )) : <div className="col-span-full text-center text-zinc-500 p-10 font-mono">Inga byggnader hittades. Kör en manuell synkronisering.</div>}
+                            ))}
                         </div>
+                    ) : (
+                         <div className="col-span-full text-center text-zinc-500 p-10 font-mono">Inga byggnader hittades. Kör en manuell synkronisering för hela trädet.</div>
                     )}
                 </ScrollArea>
             );
@@ -387,5 +389,3 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
-
-    

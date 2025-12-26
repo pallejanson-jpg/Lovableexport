@@ -46,7 +46,8 @@ export async function queryAssetPlus(filter?: any): Promise<any> {
     };
 
     if (filter) {
-        payload.filter = filter;
+        // The filter must be wrapped in an additional array for the API
+        payload.filter = [filter];
     }
 
     const dataResponse = await fetch(`${config.url}/PublishDataServiceGetMerged`, {
@@ -144,5 +145,3 @@ export async function getBimObjectPropertyData(params: { fmGuids: string[] }): P
 
     return await response.json();
 }
-    
-    
