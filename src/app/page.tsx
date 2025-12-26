@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo, createContext, useContext } from 'react';
@@ -33,13 +34,13 @@ import RoomListModal from '@/components/app/modals/RoomListModal';
 import FacilityLandingPage from '@/components/app/landing/FacilityLandingPage';
 import AiAssistantModal from '@/components/app/modals/AiAssistantModal';
 import CreateAssetModal from '@/components/app/modals/CreateAssetModal';
-import { queryAssetPlus, updateAssetPlus, getBimObjectPropertyData } from '@/services/asset-plus-service';
+import { queryAssetPlus, updateAssetPlus } from '@/services/asset-plus-service';
 import ApiDocViewer from '@/components/app/views/ApiDocViewer';
 
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
 import { buildTree, filterTree } from '@/lib/app-utils';
 
-export const AppContext = createContext<{theme: string, facilities: any[], allData: any[]}>({ theme: 'dark', facilities: [], allData: []});
+export const AppContext = createContext<any>(null);
 
 function AppContent() {
     const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
@@ -261,7 +262,7 @@ function AppContent() {
                     {isLoadingData ? <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-blue-500" size={48} /></div> : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                             {filteredFacilities.length > 0 ? filteredFacilities.map(f => (
-                                <div key={f.buildingBimObjectId} onClick={() => setSelectedFacility(f)} className={`${t.card} border ${t.border} rounded-xl overflow-hidden group hover:border-blue-500/50 transition-all shadow-lg hover:shadow-blue-500/10 cursor-pointer flex flex-col`}>
+                                <div key={f.id} onClick={() => setSelectedFacility(f)} className={`${t.card} border ${t.border} rounded-xl overflow-hidden group hover:border-blue-500/50 transition-all shadow-lg hover:shadow-blue-500/10 cursor-pointer flex flex-col`}>
                                     <div className="h-28 bg-zinc-800 relative"><img src={f.image} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" alt="" /><div className="absolute top-2 right-2 flex gap-1"><AppButton variant="ghost" className="h-7 w-7 p-0 bg-black/50 backdrop-blur text-white" onClick={(e) => { e.stopPropagation(); handleEditObject(f); }} title="Edit Details"><Edit3 size={12} /></AppButton></div><div className="absolute bottom-2 left-2 bg-black/60 backdrop-blur px-2 py-0.5 rounded text-[9px] font-bold text-white uppercase">{f.stats?.energy || 'N/A Energy'}</div></div>
                                     <div className="p-3 flex flex-col flex-1"><h3 className={`text-xs font-bold mb-1 ${t.text} truncate`}>{String(f.name)}</h3><div className="flex justify-between items-end border-t border-zinc-800 pt-2 mt-auto"><div className="space-y-0"><p className="text-[10px] text-zinc-500 uppercase font-black">Area</p><p className="text-xs text-blue-500 font-bold">{f.area || 'N/A'}</p></div><AppButton onClick={(e) => { e.stopPropagation(); setSelectedFacility(f); }} variant="ghost" className="text-xs uppercase font-bold text-blue-600 flex items-center gap-1 h-7">View <ArrowUpRight size={12}/></AppButton></div></div>
                                 </div>
@@ -414,7 +415,7 @@ function AppContent() {
                 <ObjectEditModal isOpen={isObjectEditOpen} onClose={() => setObjectEditOpen(false)} object={editingObject} onSave={handleSaveObject} />
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} facilities={facilities} initialAssistant={aiAssistantType} />
                 <AssetListModal isOpen={isAssetsOpen} onClose={() => setIsAssetsOpen(false)} facility={assetsFacility} allData={fullData} />
-                <RoomListModal isOpen={isRoomsOpen} onClose={() => setIsRoomsOpen(false)} facility={assetsFacility} />
+                <RoomListModal isOpen={isRoomsOpen} onClose={() => setIsRoomsOpen(false)} facility={assetsFacility} allData={fullData} />
                 <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={assetsFacility} onSave={handleSaveNewAsset} />
 
                 {mockInsightsOpen && (<div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"><div className="bg-zinc-900 border border-zinc-800 w-full max-w-lg rounded-2xl p-6 text-white text-center"><BarChart size={48} className="mx-auto text-blue-500 mb-4"/><h2 className="text-2xl font-bold mb-2">Building Insights</h2><p className="text-zinc-400 mb-6">Energy efficiency is 12% above average this month.</p><AppButton onClick={() => setMockInsightsOpen(false)}>Close</AppButton></div></div>)}
@@ -431,15 +432,4 @@ export default function App() {
     ); 
 }
     
-
     
-
-    
-
-
-
-
-
-
-
-

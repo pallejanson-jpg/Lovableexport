@@ -1,67 +1,29 @@
+
 'use client';
 import React, { useState, useEffect, useCallback, useMemo, useContext } from 'react';
 import { Package, X as XIcon, Loader2, Save, Pencil, Lock, Search, ArrowDown, ArrowUp } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
-import { getBimObjectPropertyData, updateAssetPlus, queryAssetPlus } from '@/services/asset-plus-service';
+import { updateAssetPlus } from '@/services/asset-plus-service';
 import { useToast } from '@/hooks/use-toast';
 import { AppContext } from '@/app/page';
 
-const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:()=>void, facility:any}) => {
+const AssetListModal = ({ isOpen, onClose, facility, allData }: {isOpen:boolean, onClose:()=>void, facility:any, allData: any[]}) => {
     const [assets, setAssets] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
     const [editingAsset, setEditingAsset] = useState<any>(null);
     const [filter, setFilter] = useState('');
     const [sort, setSort] = useState<{key: string, dir: 'asc' | 'desc'}>({key: 'commonName', dir: 'asc'});
     const { toast } = useToast();
 
-    const fetchAssets = useCallback(async () => {
-        if (!facility) return;
-        setLoading(true);
-        setError(null);
-        try {
-            // First, get all asset objects for the building
-            const assetObjects = await queryAssetPlus([["buildingFmGuid", "=", facility.fmGuid], "and", ["objectType", "=", 4]]);
-            
-            if (!assetObjects || assetObjects.length === 0) {
-                setAssets([]);
-                return;
-            }
-
-            // Then, get the detailed properties for these assets
-            const assetFmGuids = assetObjects.map((a: any) => a.fmGuid);
-            const propertiesData = await getBimObjectPropertyData({ fmGuids: assetFmGuids });
-
-            // Create a map of properties by fmGuid
-            const propertiesMap = new Map<string, any>();
-            propertiesData.forEach((prop: any) => {
-                if (!propertiesMap.has(prop.fmGuid)) {
-                    propertiesMap.set(prop.fmGuid, { fmGuid: prop.fmGuid });
-                }
-                propertiesMap.get(prop.fmGuid)[prop.name] = prop.value;
-            });
-            
-            const combinedAssets = assetObjects.map((asset:any) => ({
-                ...asset,
-                ...propertiesMap.get(asset.fmGuid),
-            }));
-
-            setAssets(combinedAssets);
-        } catch (e: any) {
-            console.error("Failed to fetch assets", e);
-            setError(e.message || "Could not load assets.");
-            toast({ variant: 'destructive', title: 'Failed to load assets', description: e.message });
-        } finally {
+    useEffect(() => {
+        if (isOpen && facility && allData) {
+            setLoading(true);
+            const facilityAssets = allData.filter(item => item.buildingFmGuid === facility.fmGuid && item.objectType === 4);
+            setAssets(facilityAssets);
             setLoading(false);
         }
-    }, [facility, toast]);
-
-    useEffect(() => {
-        if (isOpen) {
-            fetchAssets();
-        }
-    }, [isOpen, fetchAssets]);
+    }, [isOpen, facility, allData]);
 
     const handleSaveAsset = async (updatedAsset: any) => {
         const assetToSave: any = {
@@ -77,7 +39,9 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
         try {
             await updateAssetPlus(assetToSave);
             toast({ title: "Asset Saved", description: `${assetToSave.commonName || 'Asset'} has been updated.` });
-            fetchAssets(); // Re-fetch to show updated data
+            // Re-filter data after save if needed, for now we assume local update is fine until full refresh
+            const updatedAssets = assets.map(a => a.fmGuid === updatedAsset.fmGuid ? updatedAsset : a);
+            setAssets(updatedAssets);
         } catch(e:any) {
             toast({ variant: "destructive", title: "Save Failed", description: e.message });
         } finally {
@@ -146,8 +110,6 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                     <div className="flex-1 overflow-auto">
                     {loading ? (
                         <div className="flex items-center justify-center h-full text-zinc-500 gap-2"><Loader2 className="animate-spin" /> Laddar assets...</div>
-                    ) : error ? (
-                        <div className="flex items-center justify-center h-full text-red-500">{error}</div>
                     ) : (
                         <table className="w-full text-left text-sm table-auto">
                             <thead className="sticky top-0 bg-zinc-950/80 backdrop-blur-sm">

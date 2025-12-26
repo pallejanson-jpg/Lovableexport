@@ -1,12 +1,12 @@
+
 'use client';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { DoorClosed, X as XIcon, Loader2, Save, Pencil, Lock, Search, ArrowDown, ArrowUp } from 'lucide-react';
 import { AppButton as Button } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { useToast } from '@/hooks/use-toast';
-import { queryAssetPlus } from '@/services/asset-plus-service';
 
-const RoomListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:()=>void, facility:any}) => {
+const RoomListModal = ({ isOpen, onClose, facility, allData }: {isOpen:boolean, onClose:()=>void, facility:any, allData: any[]}) => {
     const [allRooms, setAllRooms] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -15,30 +15,14 @@ const RoomListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:(
     const [sort, setSort] = useState<{key: string, dir: 'asc' | 'desc'}>({key: 'designation', dir: 'asc'});
     const { toast } = useToast();
 
-    const fetchRooms = useCallback(async () => {
-        if (!facility) return;
-        setLoading(true);
-        setError(null);
-        try {
-            const roomsData = await queryAssetPlus([
-                ["buildingFmGuid", "=", facility.fmGuid],
-                "and", 
-                ["objectType", "=", 3]
-            ]);
-            setAllRooms(roomsData || []);
-        } catch (e: any) {
-            setError(e.message || "Failed to fetch rooms.");
-            toast({ variant: "destructive", title: "Failed to load rooms", description: e.message });
-        } finally {
+    useEffect(() => {
+        if (isOpen && facility && allData) {
+            setLoading(true);
+            const facilityRooms = allData.filter(item => item.buildingFmGuid === facility.fmGuid && item.objectType === 3);
+            setAllRooms(facilityRooms);
             setLoading(false);
         }
-    }, [facility, toast]);
-
-    useEffect(() => {
-        if (isOpen) {
-            fetchRooms();
-        }
-    }, [isOpen, fetchRooms]);
+    }, [isOpen, facility, allData]);
 
     const handleSaveRoom = (updatedRoom: any) => {
         // This is a mock save as we don't have a direct update service call here yet
