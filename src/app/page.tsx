@@ -33,7 +33,8 @@ import RoomListModal from '@/components/app/modals/RoomListModal';
 import FacilityLandingPage from '@/components/app/landing/FacilityLandingPage';
 import AiAssistantModal from '@/components/app/modals/AiAssistantModal';
 import CreateAssetModal from '@/components/app/modals/CreateAssetModal';
-import { queryAssetPlus, updateAssetPlus } from '@/services/asset-plus-service';
+import { queryAssetPlus, updateAssetPlus, getBimObjectPropertyData } from '@/services/asset-plus-service';
+import ApiDocViewer from '@/components/app/views/ApiDocViewer';
 
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
 import { buildTree, filterTree } from '@/lib/app-utils';
@@ -189,6 +190,10 @@ function AppContent() {
     const renderContent = () => {
         if (activeApp === 'insights') {
             return <InsightsDashboard />;
+        }
+
+        if (activeApp === 'docs') {
+            return <ApiDocViewer />;
         }
 
         if (selectedFacility) {
@@ -396,6 +401,7 @@ function AppContent() {
                                 <AppButton variant="ghost" onClick={() => setRightSidebarOpen(false)}><XIcon size={24} /></AppButton>
                             </div>
                             <AppButton variant="ghost" title="AI Assistant" onClick={() => { setIsAiOpen(true); setAiAssistantType(null); setRightSidebarOpen(false); }}><Bot size={24} className="text-purple-500"/></AppButton>
+                            <AppButton variant="ghost" title="API Documentation" onClick={() => { setActiveApp('docs'); setRightSidebarOpen(false); }}><FileQuestion size={24} className="text-cyan-500"/></AppButton>
                             <AppButton variant="ghost" title="Support Center"><HelpCircle size={24} className="text-blue-500"/></AppButton>
                             <AppButton variant="ghost" title="Chat"><MessageSquare size={24} className="text-orange-500"/></AppButton>
                         </aside>
@@ -426,6 +432,7 @@ export default function App() {
     
 
     
+
 
 
 

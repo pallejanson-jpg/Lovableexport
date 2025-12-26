@@ -1,0 +1,397 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "AssetDB API",
+    "version": "1.0"
+  },
+  "servers": [
+    {
+      "url": "https://apim-assetdb-dev.azure-api.net/asset"
+    }
+  ],
+  "paths": {
+    "/AddObject": {
+      "post": {
+        "tags": [
+          "BimService"
+        ],
+        "operationId": "AddObject",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/bimObjectWithParent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Payload of BimObject",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/bimObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Payload of Array of ValidationFailure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/validationFailure"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No description"
+          },
+          "400": {
+            "description": "No description"
+          },
+          "500": {
+            "description": "No description"
+          }
+        }
+      }
+    },
+    "/AddObjectList": {
+      "post": {
+        "tags": [
+          "BimService"
+        ],
+        "operationId": "AddObjectList",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/bimObjectWithParentsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Payload of BimObjectWithParentsResponse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/bimObjectWithParentsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Payload of Array of ValidationFailure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/validationFailure"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No description"
+          },
+          "400": {
+            "description": "No description"
+          },
+          "500": {
+            "description": "No description"
+          }
+        }
+      }
+    },
+    "/EditObject": {
+      "put": {
+        "tags": [
+          "BimService"
+        ],
+        "operationId": "EditObject",
+        "parameters": [
+          {
+            "name": "hasFileUpload",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/bimObject"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Payload of BimObject",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/bimObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Payload of Array of ValidationFailure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/validationFailure"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No description"
+          },
+          "500": {
+            "description": "No description"
+          },
+          "403": {
+            "description": "No description"
+          },
+          "404": {
+            "description": "No description"
+          }
+        }
+      }
+    },
+    "/DeleteObject": {
+      "delete": {
+        "tags": [
+          "BimService"
+        ],
+        "operationId": "DeleteObject",
+        "parameters": [
+          {
+            "name": "objectId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No description"
+          },
+          "400": {
+            "description": "No description"
+          },
+          "500": {
+            "description": "No description"
+          },
+          "403": {
+            "description": "No description"
+          },
+          "404": {
+            "description": "No description"
+          }
+        }
+      }
+    },
+    "/GetBimObjectPropertyData": {
+      "post": {
+        "tags": [
+          "PublishedDataService"
+        ],
+        "operationId": "GetBimObjectPropertyData",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/getBimObjectPropertyData"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Payload of Array of PropertyValueBaseResponse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/propertyValueBaseResponse"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No description"
+          },
+          "400": {
+            "description": "No description"
+          },
+          "500": {
+            "description": "No description"
+          }
+        }
+      }
+    },
+    "/PublishDataServiceGetMerged": {
+      "get": {
+        "summary": "PublishDataServiceGetMerged",
+        "description": "PublishDataServiceGetMerged",
+        "operationId": "publisheddataservicegetmerged",
+        "parameters": [
+          {
+            "name": "apiKey",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "PublishDataServiceGetMerged",
+        "description": "PublishDataServiceGetMerged",
+        "operationId": "post-publisheddataservicegetmerged",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "apiKey": {
+                    "type": "string"
+                  },
+                  "filter": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Query data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "uuid": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "minLength": 36,
+        "maxLength": 36
+      },
+      "getBimObjectPropertyData": {
+        "type": "object",
+        "properties": {
+          "apiKey": {
+            "type": "string"
+          },
+          "bimObjectIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "fmGuids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "propertyValueBaseResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bimObjectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fmGuid": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "dataType": {
+            "enum": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "value": {
+            "type": "object"
+          },
+          "readOnly": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

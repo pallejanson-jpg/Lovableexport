@@ -107,3 +107,37 @@ export async function updateAssetPlus(data: any): Promise<any> {
 
     return await updateResponse.json();
 }
+
+/**
+ * Fetches property data for BIM objects using their fmGuids.
+ * @param params - An object containing fmGuids to query.
+ * @returns An array of property data for the requested objects.
+ */
+export async function getBimObjectPropertyData(params: { fmGuids: string[] }): Promise<any[]> {
+    const config = DEFAULT_APP_CONFIGS.asset_plus;
+    const accessToken = await getAssetPlusToken();
+
+    const payload = {
+        apiKey: config.subscriptionKey,
+        fmGuids: params.fmGuids,
+    };
+
+    const response = await fetch(`${config.url}/GetBimObjectPropertyData`, {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+            'Ocp-Apim-Subscription-Key': config.subscriptionKey,
+        },
+        body: JSON.stringify(payload),
+        cache: 'no-store',
+    });
+
+    if (!response.ok) {
+        const errorBody = await response.text();
+        console.error("Asset+ GetBimObjectPropertyData failed:", errorBody);
+        throw new Error(`GetBimObjectPropertyData failed: ${response.status} - ${errorBody}`);
+    }
+
+    return await response.json();
+}
