@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useContext } from 'react';
 import { 
     MessageSquare, Send, Search, Sparkles, LayoutDashboard, Box, Shield, Settings, 
     User, Bell, Database, Share2, FileJson, CheckCircle2, GitBranch, 
@@ -41,8 +41,6 @@ import { buildTree, filterTree, getRandomImage } from '@/lib/app-utils';
 const AppContext = React.createContext<any>(null);
 
 function AppContent() {
-    useEffect(() => { console.log("App mounted"); }, []);
-
     const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
     const [isRightSidebarOpen, setRightSidebarOpen] = useState(false);
     const [theme, setTheme] = useState('dark');
@@ -411,11 +409,17 @@ function AppContent() {
     );
 }
 
-export default function App() { return <ErrorBoundary><AppContext.Consumer>{(context) => <AppContent {...context} />}</AppContext.Consumer></ErrorBoundary>; }
-App.contextType = AppContext;
+export default function App() { 
+    return (
+        <ErrorBoundary>
+            <AppContent />
+        </ErrorBoundary>
+    ); 
+}
     
 
     
 
     
+
 
