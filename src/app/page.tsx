@@ -38,7 +38,7 @@ import { queryAssetPlus } from '@/services/asset-plus-service';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
 import { buildTree, filterTree, getRandomImage } from '@/lib/app-utils';
 
-const AppContext = React.createContext<any>(null);
+export const AppContext = React.createContext<any>(null);
 
 function AppContent() {
     const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
@@ -421,5 +421,6 @@ export default function App() {
     
 
     
+
 
 
