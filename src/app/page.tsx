@@ -89,15 +89,15 @@ function AppContent() {
             
             const payload = {
                 outputType: "raw",
-                filter: [
-                    [["objectType", "=", 1]],
+                filter: [[
+                    ["objectType", "=", 1],
                     "or",
-                    [["objectType", "=", 2]],
+                    ["objectType", "=", 2],
                     "or",
-                    [["objectType", "=", 3]],
+                    ["objectType", "=", 3],
                     "or",
-                    [["objectType", "=", 4]]
-                ]
+                    ["objectType", "=", 4]
+                ]]
             };
 
             const dataRes = await fetch(`${baseUrl}PublishDataServiceGetMerged`, {
