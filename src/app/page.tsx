@@ -89,7 +89,6 @@ function AppContent() {
             
             const payload = {
                 outputType: "raw",
-                apiKey: config.subscriptionKey,
                 filter: [
                     ["objectType", "=", 1],
                     "or",
@@ -421,3 +420,5 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
+
+    
