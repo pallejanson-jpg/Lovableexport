@@ -23,101 +23,94 @@ export function buildTree(flatData: any[]) {
         return { tree: [], facilities: [] };
     }
 
-    const allItems: { [key: string]: any } = {};
-    const rootItems: any[] = [];
-    const facilities: any[] = [];
+    const itemMap: { [key: string]: any } = {};
 
-    // First pass: create nodes for all items and index them by their own fmGuid
+    // 1. Process all items and create a map.
     flatData.forEach(item => {
-        const id = item.fmGuid;
-        if (id) {
-            allItems[id] = { 
-                ...item, 
+        // Use a consistent ID source, fmGuid is most reliable.
+        const id = item.fmGuid || item.buildingFmGuid || item.levelFmGuid;
+        if (!id) return; // Skip items without a valid ID
+
+        // If an item with this ID doesn't exist or the new one is more complete, add/update it.
+        if (!itemMap[id] || Object.keys(item).length > Object.keys(itemMap[id]).length) {
+            itemMap[id] = { 
+                ...item,
                 id: id,
-                children: [] 
+                children: itemMap[id]?.children || [] // Preserve children if item is being updated
             };
         }
     });
+    
+    const rootItems: any[] = [];
+    const facilities: any[] = [];
+    const processedBuildings = new Set<string>();
 
-    // Second pass: link children to parents
-    Object.values(allItems).forEach(item => {
-        let parentId;
-        
-        // This logic correctly identifies parent-child relationships
-        if (item.objectType === 3) { // A space's parent is a level
+    // 2. Link children to parents and identify root buildings.
+    Object.values(itemMap).forEach(item => {
+        let parentId: string | null = null;
+        if (item.objectType === 4 && item.spaceFmGuid) { // Asset -> Space
+            parentId = item.spaceFmGuid;
+        } else if (item.objectType === 3 && item.levelFmGuid) { // Space -> Level
             parentId = item.levelFmGuid;
-        } else if (item.objectType === 4) { // An asset's parent is a space
-             parentId = item.spaceFmGuid;
-        } else if (item.levelFmGuid && item.buildingFmGuid && item.levelFmGuid !== item.buildingFmGuid) { // A level's parent is a building
+        } else if (item.objectType === 2 && item.buildingFmGuid && item.fmGuid !== item.buildingFmGuid) { // Level -> Building
             parentId = item.buildingFmGuid;
-        } else if (item.objectType === 2 && item.fmGuid === item.buildingFmGuid) {
-            // This is a building, it's a root item
-            if (!rootItems.some(r => r.id === item.id)) {
-                 rootItems.push(item);
-            }
         }
 
-        if (parentId && allItems[parentId]) {
-            if (!allItems[parentId].children.some((child:any) => child.id === item.id)) {
-                allItems[parentId].children.push(item);
+        if (parentId && itemMap[parentId]) {
+            if (!itemMap[parentId].children.some((child:any) => child.id === item.id)) {
+                itemMap[parentId].children.push(item);
             }
-        } else if (item.objectType === 2 && !rootItems.some(r => r.id === item.id)) {
-             rootItems.push(item);
+        } else if (item.objectType === 2 && item.fmGuid === item.buildingFmGuid) {
+            // This is a root building.
+            if (!processedBuildings.has(item.id)) {
+                 rootItems.push(item);
+                 processedBuildings.add(item.id);
+            }
         }
     });
     
-    // Final assembly: process root items into the final tree
+    // 3. Final assembly of the tree and facilities list
     const tree = rootItems.map(building => {
-        building.type = 'group'; // or 'building'
         building.name = building.buildingCommonName || building.buildingDesignation || building.name || 'Unnamed Building';
-        building.id = building.buildingFmGuid || building.fmGuid;
+        building.type = 'group'; // Building
         building.image = getRandomImage(building.id);
         if (!building.coordinates?.lat) {
             building.coordinates = getRandomizedCoordinates();
         }
-        building.objectType = 2;
-
+        
         const area = flatData
             .filter(d => d.buildingFmGuid === building.id && d.objectType === 3 && (d.NTA || d.area))
             .reduce((sum, space) => sum + (parseFloat(space.NTA) || parseFloat(space.area) || 0), 0);
         building.area = area > 0 ? `${area.toFixed(0)} m²` : 'N/A';
         
-        const facilityObject = { ...building };
-        facilities.push(facilityObject);
+        // Add to facilities list for the portfolio view
+        facilities.push({ ...building });
 
-        // Populate levels from the allItems map
-        building.children = flatData
-            .filter(item => item.buildingFmGuid === building.id && item.levelFmGuid && item.levelFmGuid !== building.id)
-            .map(levelItem => allItems[levelItem.fmGuid])
-            .filter(Boolean) // Remove undefined
-            .reduce((acc: any[], current: any) => { // Remove duplicates
-                if (!acc.find((item: any) => item.id === current.id)) {
-                    acc.push(current);
-                }
-                return acc;
-            }, []);
-
-
-        building.children.sort((a: any, b: any) => (a.designation || '').localeCompare(b.designation || '', undefined, { numeric: true }));
+        // Sort levels
+        building.children.sort((a: any, b: any) => (a.designation || a.levelDesignation || '').localeCompare(b.designation || b.levelDesignation || '', undefined, { numeric: true }));
 
         building.children.forEach((level: any) => {
+             level.name = level.commonName || level.levelDesignation || level.designation;
              level.type = 'level';
-             level.name = level.commonName || level.designation;
+             // Sort spaces
              level.children.sort((a: any, b: any) => (a.designation || '').localeCompare(b.designation || '', undefined, { numeric: true }));
+             
              level.children.forEach((space:any) => {
-                space.type = 'space';
                 space.name = space.commonName || space.designation;
+                space.type = 'space';
+                // Sort assets
                 space.children.sort((a: any, b: any) => (a.designation || '').localeCompare(b.designation || '', undefined, { numeric: true }));
                 space.children.forEach((asset: any) => {
-                    asset.type = 'asset';
                     asset.name = asset.commonName || asset.designation;
+                    asset.type = 'asset';
                 });
              });
         });
 
         return building;
     });
-
+    
+    // Sort final lists alphabetically
     facilities.sort((a,b) => a.name.localeCompare(b.name));
     tree.sort((a,b) => a.name.localeCompare(b.name));
 
