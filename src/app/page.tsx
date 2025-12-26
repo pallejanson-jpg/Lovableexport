@@ -98,7 +98,7 @@ function AppContent() {
             setFacilities([]);
             setFullTree([]);
         } finally {
-            setIsLoading(false);
+            setIsLoadingData(false);
             if (manual) {
                 setTimeout(() => setStatusMessage(null), 5000);
             }
@@ -195,7 +195,7 @@ function AppContent() {
             );
         }
 
-        if (activeApp === 'home') return <div className="h-full relative overflow-hidden"><div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)', filter: 'brightness(0.3)' }} /><div className="relative h-full flex flex-col items-center justify-center text-center p-8 space-y-6"><h1 className="text-4xl md:text-7xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">My SWG</h1><p className="max-w-xl text-zinc-300 text-lg md:text-xl opacity-90">Your digital backbone for digital twin and property data</p></div></div>;
+        if (activeApp === 'home') return <div className="h-full relative overflow-hidden"><div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)', filter: 'brightness(0.3)' }} /><div className="relative h-full flex flex-col items-center justify-center text-center p-8 space-y-6"><h1 className="text-4xl md:text-7xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to my SWG</h1><p className="max-w-xl text-zinc-300 text-lg md:text-xl opacity-90">Your digital backbone for digital twin and property data</p></div></div>;
         if (activeApp === 'portfolio') {
             if (viewMode === 'map' || viewMode === '360') return <CesiumViewer facilities={facilities} onSearchAndZoom={zoomTarget} viewMode={viewMode} activeFacility={viewing360Facility} onSelectFacility={(f: any) => setSelectedFacility(f)} />;
             return (
