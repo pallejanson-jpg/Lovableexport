@@ -36,9 +36,13 @@ export function buildTree(flatData: any[]) {
         item.children = [];
         itemMap[id] = item;
 
-        // It's a building if it's objectType 2 and its fmGuid is its buildingFmGuid
-        if (item.objectType === 2 && item.fmGuid === item.buildingFmGuid) {
-            rootItems.push(item);
+        // It's a building if it's objectType 2
+        if (item.objectType === 2) {
+             // It's a root building if fmGuid matches buildingFmGuid or if buildingFmGuid is missing but it's clearly a building.
+             // This is a more robust check.
+            if (item.fmGuid === item.buildingFmGuid || !item.buildingFmGuid) {
+                 rootItems.push(item);
+            }
         }
     });
 
@@ -49,12 +53,16 @@ export function buildTree(flatData: any[]) {
             parentId = item.spaceFmGuid;
         } else if (item.objectType === 3 && item.levelFmGuid) { // Space
             parentId = item.levelFmGuid;
-        } else if (item.objectType === 2 && item.fmGuid !== item.buildingFmGuid) { // Level
+        } else if (item.objectType === 2 && item.fmGuid !== item.buildingFmGuid && item.buildingFmGuid) { // Level
+             // Ensure it's not a root building mistakenly trying to parent itself.
             parentId = item.buildingFmGuid;
         }
         
         if (parentId && itemMap[parentId]) {
-            itemMap[parentId].children.push(item);
+            // Avoid adding duplicates
+            if (!itemMap[parentId].children.some((child:any) => child.id === item.id)) {
+                itemMap[parentId].children.push(item);
+            }
         }
     });
     

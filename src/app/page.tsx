@@ -61,6 +61,32 @@ function AppContent() {
 
     const t = THEMES[theme];
 
+    const fetchPortfolioData = useCallback(async () => {
+        setIsLoadingData(true);
+        try {
+            const buildings = await queryAssetPlus([["objectType", "=", 2]]);
+            const facilitiesWithImages = buildings.map((f:any) => ({
+                ...f,
+                name: f.buildingCommonName || f.name || 'Unnamed Building',
+                image: f.image || getRandomImage(f.fmGuid),
+                 coordinates: f.coordinates?.lat ? f.coordinates : getRandomizedCoordinates(),
+                area: 'N/A' // Placeholder, will be calculated in buildTree if full data is loaded
+            }));
+            
+            facilitiesWithImages.sort((a,b) => (a.name || "").localeCompare(b.name || ""));
+
+            setTreeData(prev => ({...prev, facilities: facilitiesWithImages }));
+        } catch (e: any) {
+             toast({
+                variant: "destructive",
+                title: "Portfölj kunde inte laddas",
+                description: e.message || 'Okänt fel vid hämtning av byggnader',
+            });
+        } finally {
+            setIsLoadingData(false);
+        }
+    }, [toast]);
+
     const updateData = useCallback(async (manual = false) => {
         setIsLoadingData(true);
         setSyncStatus('loading');
@@ -115,15 +141,18 @@ function AppContent() {
 
 
     useEffect(() => {
-        updateData(false);
-    }, [updateData]);
+        fetchPortfolioData();
+        // updateData is only called manually for the tree now
+    }, [fetchPortfolioData]);
 
     const handleSaveObject = async (updatedData: any) => {
         try {
             await updateAssetPlus(updatedData);
             toast({ title: "Sparades!", description: `${updatedData.name || 'Objekt'} har uppdaterats.` });
             setEditingObject(null);
-            await updateData(true); // Refresh all data after save
+            await fetchPortfolioData(); // Refresh portfolio data
+            // Optionally, refresh tree data if it's considered stale
+            // await updateData(true); 
         } catch (e: any) {
             toast({ variant: "destructive", title: "Spara misslyckades", description: e.message });
         }
