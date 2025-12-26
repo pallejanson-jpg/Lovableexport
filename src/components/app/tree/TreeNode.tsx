@@ -46,7 +46,7 @@ const TreeNode = ({ node, level = 0, theme, onShowProperties, onShowMap }: {node
             </div>
             {isOpen && node.children && (
                 <div className="border-l border-zinc-800 ml-3">
-                    {node.children.map((child: any) => <TreeNode key={child.id || Math.random()} node={child} level={level + 1} theme={theme} onShowProperties={onShowProperties} onShowMap={onShowMap} />)}
+                    {node.children.map((child: any) => <TreeNode key={child.id} node={child} level={level + 1} theme={theme} onShowProperties={onShowProperties} onShowMap={onShowMap} />)}
                 </div>
             )}
         </div>

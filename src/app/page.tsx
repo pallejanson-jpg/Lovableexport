@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo, useContext } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
     MessageSquare, Send, Search, Sparkles, LayoutDashboard, Box, Shield, Settings, 
     User, Bell, Database, Share2, FileJson, CheckCircle2, GitBranch, 
@@ -66,7 +66,6 @@ function AppContent() {
     const [appConfigs, setAppConfigs] = useState(DEFAULT_APP_CONFIGS);
     const [facilities, setFacilities] = useState<any[]>([]); 
     const [fullTree, setFullTree] = useState<any[]>([]);
-    const [treeSearch, setTreeSearch] = useState('');
     const [mockInsightsOpen, setMockInsightsOpen] = useState(false);
 
     const t = THEMES[theme];
@@ -122,7 +121,7 @@ function AppContent() {
 
     const toggleSidebar = () => setIsSidebarExpanded(prev => !prev);
     
-    const handleSearch = (e: React.KeyboardEvent) => {
+    const handleGlobalSearch = (e: React.KeyboardEvent) => {
         if(e.key === 'Enter') {
             const term = globalSearch.toLowerCase();
             const match = facilities.find(f => (f.name || f.buildingMetaDataName || '').toLowerCase().includes(term));
@@ -137,7 +136,16 @@ function AppContent() {
         }
     };
     
-    const visibleTree = useMemo(() => { if (!treeSearch) return fullTree; return filterTree(fullTree, treeSearch); }, [fullTree, treeSearch]);
+    const filteredFacilities = useMemo(() => {
+        if (!globalSearch) return facilities;
+        const term = globalSearch.toLowerCase();
+        return facilities.filter(f => (f.name || f.buildingMetaDataName || '').toLowerCase().includes(term));
+    }, [facilities, globalSearch]);
+
+    const visibleTree = useMemo(() => {
+        if (!globalSearch) return fullTree;
+        return filterTree(fullTree, globalSearch);
+    }, [fullTree, globalSearch]);
 
     const handleShowAssets = (facility: any) => {
         setAssetsFacility(facility);
@@ -187,7 +195,7 @@ function AppContent() {
                     onClose={() => setSelectedFacility(null)} 
                     onEdit={handleEditFacility} 
                     onOpenMap={() => { setActiveApp('portfolio'); setViewMode('map'); setZoomTarget(selectedFacility.coordinates); setSelectedFacility(null); }}
-                    onOpenNavigator={(f) => { setActiveApp('navigation'); setTreeSearch(f.name); setSelectedFacility(null); }}
+                    onOpenNavigator={(f) => { setActiveApp('navigation'); setGlobalSearch(f.name); setSelectedFacility(null); }}
                     onOpen2D={() => { setActiveApp('portfolio'); setViewMode('2d'); setSelectedFacility(null); }}
                     onOpen3D={() => { setActiveApp('portfolio'); setViewMode('3d'); setSelectedFacility(null); }}
                     onShowInsights={() => setActiveApp('insights')}
@@ -230,7 +238,7 @@ function AppContent() {
         );
         
         if (activeApp === 'portfolio') {
-            if (viewMode === 'map' || viewMode === '360') return <CesiumViewer facilities={facilities} onSearchAndZoom={zoomTarget} viewMode={viewMode} activeFacility={viewing360Facility} onSelectFacility={(f: any) => setSelectedFacility(f)} />;
+            if (viewMode === 'map' || viewMode === '360') return <CesiumViewer facilities={filteredFacilities} onSearchAndZoom={zoomTarget} viewMode={viewMode} activeFacility={viewing360Facility} onSelectFacility={(f: any) => setSelectedFacility(f)} />;
             return (
                 <ScrollArea className="h-full p-4 md:p-8">
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
@@ -241,12 +249,12 @@ function AppContent() {
                     </div>
                     {isLoadingData ? <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-blue-500" size={48} /></div> : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                            {facilities.length > 0 ? facilities.map(f => (
-                                <div key={f.buildingBimObjectId || Math.random()} onClick={() => setSelectedFacility(f)} className={`${t.card} border ${t.border} rounded-xl overflow-hidden group hover:border-blue-500/50 transition-all shadow-lg hover:shadow-blue-500/10 cursor-pointer flex flex-col`}>
+                            {filteredFacilities.length > 0 ? filteredFacilities.map(f => (
+                                <div key={f.buildingBimObjectId} onClick={() => setSelectedFacility(f)} className={`${t.card} border ${t.border} rounded-xl overflow-hidden group hover:border-blue-500/50 transition-all shadow-lg hover:shadow-blue-500/10 cursor-pointer flex flex-col`}>
                                     <div className="h-28 bg-zinc-800 relative"><img src={f.image || getRandomImage(f.buildingBimObjectId)} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" alt="" /><div className="absolute top-2 right-2 flex gap-1"><AppButton variant="ghost" className="h-7 w-7 p-0 bg-black/50 backdrop-blur text-white" onClick={(e) => { e.stopPropagation(); handleEditFacility(f); }} title="Edit Details"><Edit3 size={12} /></AppButton></div><div className="absolute bottom-2 left-2 bg-black/60 backdrop-blur px-2 py-0.5 rounded text-[9px] font-bold text-white uppercase">{f.stats?.energy || 'N/A Energy'}</div></div>
                                     <div className="p-3 flex flex-col flex-1"><h3 className={`text-xs font-bold mb-1 ${t.text} truncate`}>{String(f.buildingMetaDataName || f.name)}</h3><div className="flex justify-between items-end border-t border-zinc-800 pt-2 mt-auto"><div className="space-y-0"><p className="text-[10px] text-zinc-500 uppercase font-black">Area</p><p className="text-xs text-blue-500 font-bold">{f.area || 'N/A'}</p></div><AppButton onClick={(e) => { e.stopPropagation(); setSelectedFacility(f); }} variant="ghost" className="text-xs uppercase font-bold text-blue-600 flex items-center gap-1 h-7">View <ArrowUpRight size={12}/></AppButton></div></div>
                                 </div>
-                            )) : <div className="col-span-1 md:col-span-2 lg:col-span-4 text-center text-zinc-500 p-10 font-mono text-sm">Inga byggnader hittades. Kontrollera din anslutning till Asset+.</div>}
+                            )) : <div className="col-span-1 md:col-span-2 lg:col-span-4 text-center text-zinc-500 p-10 font-mono text-sm">Inga byggnader hittades. Kontrollera din sökning eller anslutningen till Asset+.</div>}
                         </div>
                     )}
                 </ScrollArea>
@@ -255,18 +263,12 @@ function AppContent() {
         if (activeApp === 'navigation') {
             return (
                 <div className={`h-full flex flex-col ${t.bg}`}>
-                    <div className="p-4 md:p-6 border-b border-zinc-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div className="p-4 md:p-6 border-b border-zinc-800 flex items-center justify-between gap-4">
                         <div className="flex-shrink-0">
                             <h2 className="text-base font-black italic uppercase whitespace-nowrap text-white">Building Navigator</h2>
                              <p className="text-xs text-zinc-500">Building &gt; Level &gt; Space</p>
                         </div>
-                        <div className="w-full sm:w-auto flex gap-2">
-                            <div className="relative flex-1 sm:flex-initial">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/>
-                                <input className={`${t.input} border ${t.border} rounded-full pl-9 pr-4 py-1.5 text-xs w-full sm:w-64 outline-none ${t.text}`} placeholder="Filter units..." value={treeSearch} onChange={e => setTreeSearch(e.target.value)} />
-                            </div>
-                            <AppButton onClick={() => updateData(true)} variant="ghost" title="Refresh Hierarchy">{isLoadingData ? <Loader2 className="animate-spin" size={16}/> : <RefreshCw size={16}/>}</AppButton>
-                        </div>
+                        <AppButton onClick={() => updateData(true)} variant="ghost" title="Refresh Hierarchy">{isLoadingData ? <Loader2 className="animate-spin" size={16}/> : <RefreshCw size={16}/>}</AppButton>
                     </div>
                     <ScrollArea className="flex-1 p-4 md:p-6">
                         {isLoadingData ? <div className="flex items-center justify-center h-full"><Loader2 className="animate-spin text-blue-600" size={32} /></div> : visibleTree.length > 0 ? visibleTree.map(node => (
@@ -274,7 +276,7 @@ function AppContent() {
                                 onShowProperties={(n: any) => { setEditingFacility({ buildingMetaDataName: n.name, buildingBimObjectId: n.id, data: n.data, coordinates: n.coordinates, ...n }); setFacilityEditOpen(true); }}
                                 onShowMap={(n: any) => { if(n.coordinates) { setActiveApp('portfolio'); setViewMode('map'); setZoomTarget(n.coordinates); } }}
                             />
-                        )) : <div className="text-center text-zinc-500 mt-20 font-medium italic text-sm">Ingen hierarki hittades. Kontrollera Asset+ inställningar.</div>}
+                        )) : <div className="text-center text-zinc-500 mt-20 font-medium italic text-sm">Ingen hierarki hittades för din sökning.</div>}
                     </ScrollArea>
                 </div>
             );
@@ -371,7 +373,7 @@ function AppContent() {
                             {statusMessage && <div className={`hidden md:block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider animate-in slide-in-from-left-4 duration-300 ${statusMessage.type === 'success' ? 'bg-green-500/10 text-green-500 border border-green-500/20' : statusMessage.type === 'warning' ? 'bg-orange-500/10 text-orange-500 border border-orange-500/20' : 'bg-red-500/10 text-red-500 border border-red-500/20'}`}>{statusMessage.text}</div>}
                         </div>
                         <div className="flex items-center gap-2 sm:gap-3">
-                            <div className="relative group hidden sm:block"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/><input className={`${t.input} border ${t.border} rounded-full pl-9 pr-4 py-1.5 text-xs w-56 outline-none ${t.text} transition-all focus:ring-1 focus:ring-blue-600`} placeholder="Search buildings..." value={globalSearch} onChange={(e) => setGlobalSearch(e.target.value)} onKeyDown={handleSearch} /></div>
+                            <div className="relative group"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/><input className={`${t.input} border ${t.border} rounded-full pl-9 pr-4 py-1.5 text-xs w-full sm:w-56 outline-none ${t.text} transition-all focus:ring-1 focus:ring-blue-600`} placeholder="Sök byggnader..." value={globalSearch} onChange={(e) => setGlobalSearch(e.target.value)} onKeyDown={handleGlobalSearch} /></div>
                             <div className="relative"><button onClick={() => setUserMenuOpen(!userMenuOpen)} className={`w-9 h-9 rounded-lg ${t.card} border ${t.border} flex items-center justify-center hover:bg-zinc-800 transition-colors`}><UserIcon size={16} className={t.text} /></button>{userMenuOpen && <div className="absolute right-0 top-12 w-64 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl py-2 z-50 text-white"><div className="px-4 py-3 border-b border-zinc-800 mb-2"><p className="text-sm font-bold">Admin Session</p></div><button onClick={() => { setConfigOpen(true); setUserMenuOpen(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-zinc-800 flex items-center gap-3"><Settings size={14} /> Settings</button><button onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark'); setUserMenuOpen(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-zinc-800 flex items-center gap-3"><Moon size={14} /> Toggle Theme</button></div>}</div>
                             
                             <button onClick={() => setRightSidebarOpen(true)} className="md:hidden p-2 rounded-lg hover:bg-zinc-800 text-white transition-colors">
@@ -421,6 +423,7 @@ export default function App() {
     
 
     
+
 
 
 
