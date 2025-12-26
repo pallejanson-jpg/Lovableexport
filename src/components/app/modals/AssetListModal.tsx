@@ -19,7 +19,7 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
         setError(null);
         try {
             const data = await queryAssetPlus([["buildingFmGuid", "=", facility.fmGuid]]);
-            const assetsOnly = (data || []).filter((item: any) => item.objectType !== 2 && item.objectType !== 3);
+            const assetsOnly = (data || []).filter((item: any) => item.objectType !== 2);
             setAllAssets(assetsOnly);
         } catch (e: any) {
             setError(e.message);
