@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo, createContext, useContext } from 'react';
@@ -79,7 +80,8 @@ function AppContent() {
         if (manual) setStatusMessage({ type: 'loading', text: 'Connecting to Asset+...' });
 
         try {
-            const dataArray = await queryAssetPlus([["objectType", "=", 2], "or", ["objectType", "=", 3], "or", ["objectType", "=", 4]]);
+            // Corrected filter to use "in" operator
+            const dataArray = await queryAssetPlus([["objectType", "in", [2, 3, 4]]]);
             if (!Array.isArray(dataArray)) throw new Error("API did not return a valid data array.");
 
             setFullData(dataArray);
