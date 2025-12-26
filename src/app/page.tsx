@@ -91,7 +91,7 @@ function AppContent() {
             const payload = {
                 outputType: "raw",
                 apiKey: config.subscriptionKey,
-                filter: []
+                filter: [["objectType", "=", 1], "or", ["objectType", "=", 2]]
             };
 
             const dataRes = await fetch(`${baseUrl}PublishDataServiceGetMerged`, {
