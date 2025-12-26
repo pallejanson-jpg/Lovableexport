@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Package, X as XIcon, Loader2, Save, Pencil, Lock, Search, ArrowDown, ArrowUp } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
-import { getBimObjectPropertyData, updateAssetPlus } from '@/services/asset-plus-service';
+import { getBimObjectPropertyData, updateAssetPlus, queryAssetPlus } from '@/services/asset-plus-service';
 import { useToast } from '@/hooks/use-toast';
 
 const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:()=>void, facility:any}) => {
@@ -20,13 +20,33 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
         setLoading(true);
         setError(null);
         try {
-            // Using getBimObjectPropertyData as per the new understanding of the API
-            const data = await getBimObjectPropertyData({ fmGuids: [facility.fmGuid] });
-            // The logic here assumes that the returned data contains all related objects.
-            // We need to filter for what we consider an "Asset". Based on previous attempts,
-            // let's assume assets are objects that are NOT type 2 (building) or 3 (space).
-            const assets = (data || []).filter((item: any) => item.objectType !== 2 && item.objectType !== 3);
-            setAllAssets(assets);
+            // Step 1: Query for all objects of type 4 (Assets) that belong to this building.
+            const assetObjects = await queryAssetPlus([
+                ["buildingFmGuid", "=", facility.fmGuid],
+                "and",
+                ["objectType", "=", 4]
+            ]);
+
+            if (!assetObjects || assetObjects.length === 0) {
+                setAllAssets([]);
+                return;
+            }
+
+            // Step 2: Get the detailed properties for all the assets we found.
+            const assetFmGuids = assetObjects.map((a: any) => a.fmGuid);
+            const propertiesData = await getBimObjectPropertyData({ fmGuids: assetFmGuids });
+
+            // Step 3: Combine the base object data with its detailed properties.
+            const detailedAssets = assetObjects.map((asset: any) => {
+                const propsForThisAsset = propertiesData.filter((p: any) => p.bimObjectId === asset.bimObjectId);
+                return {
+                    ...asset,
+                    properties: propsForThisAsset,
+                };
+            });
+
+            setAllAssets(detailedAssets);
+            
         } catch (e: any) {
             setError(e.message || "Failed to fetch assets.");
             console.error("Failed to fetch assets:", e);
@@ -35,6 +55,7 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
         }
     }, [facility]);
 
+
     useEffect(() => {
         if (isOpen) {
             fetchAssets();
@@ -42,17 +63,16 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
     }, [isOpen, fetchAssets]);
 
     const handleSaveAsset = async (updatedAsset: any) => {
-        // The asset from this modal might be a simplified object. 
-        // When saving, we might need to send only the changed values.
-        // For now, we send the whole object if the API supports it.
-        const assetToSave = {
+        const assetToSave: any = {
             fmGuid: updatedAsset.fmGuid,
-            ...Object.fromEntries(updatedAsset.properties.map((p: any) => [p.name, p.value]))
         };
+
+        updatedAsset.properties.forEach((p: any) => {
+            assetToSave[p.name] = p.value;
+        });
 
         try {
             await updateAssetPlus(assetToSave);
-            // Refetch or update local state
             await fetchAssets();
             toast({ title: "Asset Saved", description: `${assetToSave.commonName || 'Asset'} has been updated.` });
         } catch(e:any) {
@@ -72,7 +92,7 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
 
     const getPropertyValue = (asset: any, propName: string) => {
         const prop = asset.properties?.find((p: any) => p.name === propName);
-        return prop?.value ?? '-';
+        return prop?.value ?? asset[propName] ?? '-';
     };
 
     const sortedAndFilteredAssets = useMemo(() => {
@@ -167,7 +187,7 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                         </div>
                         <ScrollArea className="flex-1 p-6">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {editingAsset.properties.map((prop: any) => {
+                                {editingAsset.properties && editingAsset.properties.map((prop: any) => {
                                     const isReadOnly = prop.readOnly || prop.name.toLowerCase().includes('guid');
                                     return (
                                         <div key={prop.id}>

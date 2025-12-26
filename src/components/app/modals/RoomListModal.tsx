@@ -4,6 +4,7 @@ import { DoorClosed, X as XIcon, Loader2, Save, Pencil, Lock, Search, ArrowDown,
 import { AppButton as Button } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { queryAssetPlus } from '@/services/asset-plus-service';
+import { useToast } from '@/hooks/use-toast';
 
 const RoomListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:()=>void, facility:any}) => {
     const [allRooms, setAllRooms] = useState<any[]>([]);
@@ -12,6 +13,7 @@ const RoomListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:(
     const [editingRoom, setEditingRoom] = useState<any>(null);
     const [filter, setFilter] = useState('');
     const [sort, setSort] = useState<{key: string, dir: 'asc' | 'desc'}>({key: 'designation', dir: 'asc'});
+    const { toast } = useToast();
 
     const fetchRooms = useCallback(async () => {
         if (!facility?.fmGuid) return;
@@ -26,10 +28,11 @@ const RoomListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:(
             setAllRooms(data || []);
         } catch (e: any) {
             setError(e.message);
+            toast({ variant: "destructive", title: "Failed to fetch rooms", description: e.message });
         } finally {
             setLoading(false);
         }
-    }, [facility]);
+    }, [facility, toast]);
 
     useEffect(() => {
         if (isOpen) {
@@ -41,6 +44,7 @@ const RoomListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:(
         // Mock save for now
         setAllRooms(prev => prev.map(a => a.fmGuid === updatedRoom.fmGuid ? updatedRoom : a));
         setEditingRoom(null);
+        toast({ title: "Room Saved", description: `${updatedRoom.commonName || 'Room'} has been updated (simulated).` });
     };
 
     const handleSort = (key: string) => {
