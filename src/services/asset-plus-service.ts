@@ -42,7 +42,8 @@ export async function queryAssetPlus(filter?: any): Promise<any> {
     const config = DEFAULT_APP_CONFIGS.asset_plus;
     const accessToken = await getAssetPlusToken();
 
-    const payload: { outputType: string; filter?: any } = {
+    const payload: { apiKey: string, outputType: string; filter?: any } = {
+        apiKey: config.subscriptionKey,
         outputType: "raw"
     };
 
