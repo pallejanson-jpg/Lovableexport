@@ -152,7 +152,7 @@ const RoomListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:(
                                             <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block truncate flex items-center gap-2">{key} {isReadOnly && <Lock size={10}/>}</label>
                                             <input 
                                                 className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-orange-500 outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed" 
-                                                value={String(value) || ''}
+                                                value={String(value ?? '')}
                                                 readOnly={isReadOnly}
                                                 onChange={e => !isReadOnly && setEditingRoom((prev: any) => ({ ...prev, [key]: e.target.value }))}
                                             />
