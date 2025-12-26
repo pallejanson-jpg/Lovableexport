@@ -88,6 +88,7 @@ export async function updateAssetPlus(data: any): Promise<any> {
         "purge": "false"
     };
 
+    // The correct endpoint for publishing data changes is PublishDataServicePost
     const updateResponse = await fetch(`${config.url}/PublishDataServicePost`, {
         method: 'POST',
         headers: {
@@ -118,7 +119,7 @@ export async function getBimObjectPropertyData(params: { fmGuids: string[] }): P
     const accessToken = await getAssetPlusToken();
 
     const payload = {
-        apiKey: config.subscriptionKey,
+        apiKey: config.subscriptionKey, // This was the missing piece
         fmGuids: params.fmGuids,
     };
 
