@@ -3,13 +3,13 @@ export const CESIUM_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI3Mz
 export const NORDIC_CITIES = [
     { name: "Stockholm", lat: 59.3293, lng: 18.0686 },
     { name: "Oslo", lat: 59.9139, lng: 10.7522 },
-    { name: "Köpenhamn", lat: 55.6761, lng: 12.5683 },
-    { name: "Helsingfors", lat: 60.1699, lng: 24.9384 },
-    { name: "Göteborg", lat: 57.7089, lng: 11.9746 },
-    { name: "Malmö", lat: 55.6049, lng: 13.0038 },
+    { name: "Copenhagen", lat: 55.6761, lng: 12.5683 },
+    { name: "Helsinki", lat: 60.1699, lng: 24.9384 },
+    { name: "Gothenburg", lat: 57.7089, lng: 11.9746 },
+    { name: "Malmo", lat: 55.6049, lng: 13.0038 },
     { name: "Bergen", lat: 60.3913, lng: 5.3221 },
-    { name: "Århus", lat: 56.1629, lng: 10.2039 },
-    { name: "Tammerfors", lat: 61.4978, lng: 23.7610 }
+    { name: "Aarhus", lat: 56.1629, lng: 10.2039 },
+    { name: "Tampere", lat: 61.4978, lng: 23.7610 }
 ];
 
 export const BUILDING_IMAGES = [

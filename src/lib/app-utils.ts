@@ -8,8 +8,8 @@ export const getRandomImage = (id: string | number) => {
 
 export const getRandomizedCoordinates = () => {
     const city = NORDIC_CITIES[Math.floor(Math.random() * NORDIC_CITIES.length)];
-    const latOffset = (Math.random() - 0.5) * 1.0; 
-    const lngOffset = (Math.random() - 0.5) * 1.0;
+    const latOffset = (Math.random() - 0.5) * 0.1; 
+    const lngOffset = (Math.random() - 0.5) * 0.1;
     return {
         lat: city.lat + latOffset,
         lng: city.lng + lngOffset
@@ -70,7 +70,9 @@ export function buildTree(flatData: any[]) {
 
     // Add calculated area to building objects
     Object.keys(buildings).forEach(buildingId => {
-        buildings[buildingId].area = buildingAreas[buildingId] ? `${buildingAreas[buildingId].toFixed(0)} m²` : 'N/A';
+        if (buildingAreas[buildingId]) {
+             buildings[buildingId].area = `${buildingAreas[buildingId].toFixed(0)} m²`;
+        }
     });
   
     // 2. Second pass: Identify levels (objectType: 2) and place them under correct building

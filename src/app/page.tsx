@@ -203,6 +203,12 @@ function AppContent() {
         // await fetchAssets(); 
     };
 
+    const handleEditFacility = (facility: any) => {
+        const fullFacilityData = facilities.find(f => f.buildingBimObjectId === facility.buildingBimObjectId);
+        setEditingFacility(fullFacilityData || facility);
+        setFacilityEditOpen(true);
+    }
+
     const renderContent = () => {
         if (activeApp === 'insights') {
             return <InsightsDashboard />;
@@ -213,7 +219,7 @@ function AppContent() {
                 <FacilityLandingPage 
                     facility={selectedFacility} 
                     onClose={() => setSelectedFacility(null)} 
-                    onEdit={(f) => { setEditingFacility(f); setFacilityEditOpen(true); }} 
+                    onEdit={handleEditFacility} 
                     onOpenMap={() => { setActiveApp('portfolio'); setViewMode('map'); setZoomTarget(selectedFacility.coordinates); setSelectedFacility(null); }}
                     onOpenNavigator={(f) => { setActiveApp('navigation'); setTreeSearch(f.name); setSelectedFacility(null); }}
                     onOpen2D={() => { setActiveApp('portfolio'); setViewMode('2d'); setSelectedFacility(null); }}
@@ -233,17 +239,17 @@ function AppContent() {
             return (
                 <ScrollArea className="h-full p-4 md:p-8">
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
-                        <h2 className={`text-2xl font-bold tracking-tight ${t.text}`}>Portfolio Overview</h2>
+                        <h2 className={`text-xl font-bold tracking-tight ${t.text}`}>Portfolio Overview</h2>
                         <Button variant="primary" onClick={() => { setEditingFacility({name: 'New Property'}); setFacilityEditOpen(true); }} className="w-full sm:w-auto text-xs">
                             <Plus size={16} className="mr-2" /> Add Property
                         </Button>
                     </div>
                     {isLoadingData ? <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-blue-500" size={48} /></div> : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                             {facilities.length > 0 ? facilities.map(f => (
-                                <div key={f.buildingBimObjectId || Math.random()} onClick={() => setSelectedFacility(f)} className={`${t.card} border ${t.border} rounded-2xl overflow-hidden group hover:border-blue-500/50 transition-all shadow-lg hover:shadow-blue-500/10 cursor-pointer flex flex-col`}>
-                                    <div className="h-32 bg-zinc-800 relative"><img src={f.image || getRandomImage(f.buildingBimObjectId)} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" alt="" /><div className="absolute top-2 right-2 flex gap-1"><Button variant="ghost" className="h-7 w-7 p-0 bg-black/50 backdrop-blur text-white" onClick={(e) => { e.stopPropagation(); setEditingFacility(f); setFacilityEditOpen(true); }} title="Edit Details"><Edit3 size={12} /></Button></div><div className="absolute bottom-2 left-2 bg-black/60 backdrop-blur px-2 py-0.5 rounded text-[9px] font-bold text-white uppercase">{f.stats?.energy || 'N/A Energy'}</div></div>
-                                    <div className="p-3 flex flex-col flex-1"><h3 className={`text-sm font-bold mb-1 ${t.text} truncate`}>{String(f.buildingMetaDataName || f.name)}</h3><p className={`text-[10px] font-mono mb-2 ${t.textSec} truncate`}>{String(f.buildingBimObjectId)}</p><div className="flex justify-between items-end border-t border-zinc-800 pt-2 mt-auto"><div className="space-y-0"><p className="text-[10px] text-zinc-500 uppercase font-black">Area</p><p className="text-xs text-blue-500 font-bold">{f.area || 'N/A'}</p></div><Button onClick={(e) => { e.stopPropagation(); setSelectedFacility(f); }} variant="ghost" className="text-xs uppercase font-bold text-blue-600 flex items-center gap-1 h-7">View <ArrowUpRight size={12}/></Button></div></div>
+                                <div key={f.buildingBimObjectId || Math.random()} onClick={() => setSelectedFacility(f)} className={`${t.card} border ${t.border} rounded-xl overflow-hidden group hover:border-blue-500/50 transition-all shadow-lg hover:shadow-blue-500/10 cursor-pointer flex flex-col`}>
+                                    <div className="h-28 bg-zinc-800 relative"><img src={f.image || getRandomImage(f.buildingBimObjectId)} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" alt="" /><div className="absolute top-2 right-2 flex gap-1"><Button variant="ghost" className="h-7 w-7 p-0 bg-black/50 backdrop-blur text-white" onClick={(e) => { e.stopPropagation(); handleEditFacility(f); }} title="Edit Details"><Edit3 size={12} /></Button></div><div className="absolute bottom-2 left-2 bg-black/60 backdrop-blur px-2 py-0.5 rounded text-[9px] font-bold text-white uppercase">{f.stats?.energy || 'N/A Energy'}</div></div>
+                                    <div className="p-3 flex flex-col flex-1"><h3 className={`text-xs font-bold mb-1 ${t.text} truncate`}>{String(f.buildingMetaDataName || f.name)}</h3><p className={`text-[10px] font-mono mb-2 ${t.textSec} truncate`}>{String(f.buildingBimObjectId)}</p><div className="flex justify-between items-end border-t border-zinc-800 pt-2 mt-auto"><div className="space-y-0"><p className="text-[10px] text-zinc-500 uppercase font-black">Area</p><p className="text-xs text-blue-500 font-bold">{f.area || 'N/A'}</p></div><Button onClick={(e) => { e.stopPropagation(); setSelectedFacility(f); }} variant="ghost" className="text-xs uppercase font-bold text-blue-600 flex items-center gap-1 h-7">View <ArrowUpRight size={12}/></Button></div></div>
                                 </div>
                             )) : <div className="col-span-1 md:col-span-2 lg:col-span-4 text-center text-zinc-500 p-10 font-mono text-sm">Inga byggnader hittades. Kontrollera din anslutning till Asset+.</div>}
                         </div>
@@ -256,7 +262,7 @@ function AppContent() {
                 <div className={`h-full flex flex-col ${t.bg}`}>
                     <div className="p-4 md:p-6 border-b border-zinc-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                         <div className="flex-shrink-0">
-                            <h2 className="text-xl md:text-2xl font-black italic uppercase whitespace-nowrap text-white">Building Navigator</h2>
+                            <h2 className="text-xl font-black italic uppercase whitespace-nowrap text-white">Building Navigator</h2>
                             <p className="text-xs text-zinc-500">Building &gt; Level &gt; Space</p>
                         </div>
                         <div className="w-full sm:w-auto flex gap-2">
@@ -302,7 +308,7 @@ function AppContent() {
 
     return (
         <AppContext.Provider value={{ theme }}>
-            <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
+            <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans`}>
                 
                 {isSidebarExpanded && (
                     <div className="fixed inset-0 bg-black/50 z-20 md:hidden backdrop-blur-sm transition-opacity" onClick={() => setIsSidebarExpanded(false)} />
@@ -351,35 +357,35 @@ function AppContent() {
                         })}
                     </nav>
                 </aside>
-                <div className="flex-1 flex flex-col min-w-0 w-full relative">
-                    <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-10 shadow-md`}>
+                <div className="flex-1 flex flex-col min-w-0">
+                    <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-10 shadow-md shrink-0`}>
                         <div className="flex items-center gap-2">
                             <button onClick={toggleSidebar} className="md:hidden p-2 rounded-lg hover:bg-zinc-800 text-zinc-400 transition-colors"><MenuIcon size={20}/></button>
                             <div className={`flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
-                                <Button title="Portfolio View" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={activeApp === 'portfolio' && viewMode === 'grid' ? 'primary' : 'ghost'} className="h-8 px-3 text-xs"><LayoutGrid size={16}/></Button>
-                                <Button title="3D Digital Twin Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={activeApp === 'portfolio' && viewMode === 'map' ? 'primary' : 'ghost'} className="h-8 px-3 text-xs"><Globe size={16}/></Button>
-                                <Button title="Building Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 px-3 text-xs"><Network size={16}/></Button>
+                                <Button title="Portfolio View" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={activeApp === 'portfolio' && viewMode === 'grid' ? 'primary' : 'ghost'} className="h-8 px-3 text-xs"><LayoutGrid size={14}/></Button>
+                                <Button title="3D Digital Twin Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={activeApp === 'portfolio' && viewMode === 'map' ? 'primary' : 'ghost'} className="h-8 px-3 text-xs"><Globe size={14}/></Button>
+                                <Button title="Building Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 px-3 text-xs"><Network size={14}/></Button>
                             </div>
                             <Button title="Sync Data" onClick={() => updateData(true)} variant="ghost" className="h-9 w-9 p-0">
-                                {syncStatus === 'loading' ? <Loader2 size={18} className="animate-spin text-blue-500" /> : 
-                                 syncStatus === 'success' ? <CheckCircle size={18} className="text-green-500" /> :
-                                 syncStatus === 'error' ? <XCircle size={18} className="text-red-500" /> :
-                                 syncStatus === 'warning' ? <AlertCircle size={18} className="text-orange-500" /> :
-                                 <RefreshCw size={18} className={t.text} />}
+                                {syncStatus === 'loading' ? <Loader2 size={16} className="animate-spin text-blue-500" /> : 
+                                 syncStatus === 'success' ? <CheckCircle size={16} className="text-green-500" /> :
+                                 syncStatus === 'error' ? <XCircle size={16} className="text-red-500" /> :
+                                 syncStatus === 'warning' ? <AlertCircle size={16} className="text-orange-500" /> :
+                                 <RefreshCw size={16} className={t.text} />}
                             </Button>
                             {statusMessage && <div className={`hidden md:block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider animate-in slide-in-from-left-4 duration-300 ${statusMessage.type === 'success' ? 'bg-green-500/10 text-green-500 border border-green-500/20' : statusMessage.type === 'warning' ? 'bg-orange-500/10 text-orange-500 border border-orange-500/20' : 'bg-red-500/10 text-red-500 border border-red-500/20'}`}>{statusMessage.text}</div>}
                         </div>
                         <div className="flex items-center gap-2 sm:gap-3">
                             <div className="relative group hidden sm:block"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/><input className={`${t.input} border ${t.border} rounded-full pl-9 pr-4 py-1.5 text-xs w-56 outline-none ${t.text} transition-all focus:ring-1 focus:ring-blue-600`} placeholder="Search buildings..." value={globalSearch} onChange={(e) => setGlobalSearch(e.target.value)} onKeyDown={handleSearch} /></div>
-                            <div className="relative"><button onClick={() => setUserMenuOpen(!userMenuOpen)} className={`w-9 h-9 rounded-lg ${t.card} border ${t.border} flex items-center justify-center hover:bg-zinc-800 transition-colors`}><UserIcon size={18} className={t.text} /></button>{userMenuOpen && <div className="absolute right-0 top-12 w-64 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl py-2 z-50 text-white"><div className="px-4 py-3 border-b border-zinc-800 mb-2"><p className="text-sm font-bold">Admin Session</p></div><button onClick={() => { setConfigOpen(true); setUserMenuOpen(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-zinc-800 flex items-center gap-3"><Settings size={14} /> Settings</button><button onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark'); setUserMenuOpen(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-zinc-800 flex items-center gap-3"><Moon size={14} /> Toggle Theme</button></div>}</div>
+                            <div className="relative"><button onClick={() => setUserMenuOpen(!userMenuOpen)} className={`w-9 h-9 rounded-lg ${t.card} border ${t.border} flex items-center justify-center hover:bg-zinc-800 transition-colors`}><UserIcon size={16} className={t.text} /></button>{userMenuOpen && <div className="absolute right-0 top-12 w-64 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl py-2 z-50 text-white"><div className="px-4 py-3 border-b border-zinc-800 mb-2"><p className="text-sm font-bold">Admin Session</p></div><button onClick={() => { setConfigOpen(true); setUserMenuOpen(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-zinc-800 flex items-center gap-3"><Settings size={14} /> Settings</button><button onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark'); setUserMenuOpen(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-zinc-800 flex items-center gap-3"><Moon size={14} /> Toggle Theme</button></div>}</div>
                             
                             <button onClick={() => setRightSidebarOpen(true)} className="md:hidden p-2 rounded-lg hover:bg-zinc-800 text-white transition-colors">
                                 <MoreVerticalIcon size={20}/>
                             </button>
                         </div>
                     </header>
-                    <main className="flex-1 relative overflow-hidden bg-[#050505] flex flex-col md:flex-row">
-                        <div className="flex-1 overflow-hidden h-full">{renderContent()}</div>
+                    <main className="flex-1 relative overflow-auto bg-[#050505] flex">
+                        <div className="flex-1 h-full">{renderContent()}</div>
                         
                         <aside className={`
                             fixed inset-y-0 right-0 z-30 w-full sm:w-20 ${t.bgSec} border-l ${t.border} flex flex-col items-center py-6 gap-8 shadow-2xl transition-transform duration-300

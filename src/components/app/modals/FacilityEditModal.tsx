@@ -35,7 +35,9 @@ const FacilityEditModal = ({ isOpen, onClose, facility, onSave }: {isOpen:boolea
     if (!isOpen || !facility) return null;
 
     const editableProperties = Object.entries(localData).filter(([key, value]) => {
-        return typeof value !== 'object' && key !== 'image';
+        // Exclude complex objects and specific keys from the generic property list
+        const excludedKeys = ['children', 'image', 'coordinates', 'stats'];
+        return typeof value !== 'object' || value === null && !excludedKeys.includes(key);
     });
 
     return (

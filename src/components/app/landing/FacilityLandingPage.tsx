@@ -1,6 +1,6 @@
 'use client';
-import React from 'react';
-import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Menu } from 'lucide-react';
 import { AppButton as Button } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { getRandomImage } from '@/lib/app-utils';
@@ -19,55 +19,79 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     onShowRooms:(facility:any)=>void,
     onCreateAsset:(facility:any)=>void
 }) => {
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+
     return (
-        <div className="absolute inset-0 z-40 bg-[#0a0a0a] flex flex-col md:flex-row overflow-hidden animate-in fade-in duration-300">
+        <div className="absolute inset-0 z-40 bg-[#0a0a0a] flex overflow-hidden animate-in fade-in duration-300">
             {/* Sidebar for Quick Actions */}
-            <aside className="w-56 bg-zinc-950 border-r border-zinc-800 flex-shrink-0 flex flex-col">
-                <div className="p-4 border-b border-zinc-800">
-                    <h3 className="text-sm font-bold uppercase text-zinc-400">Quick Actions</h3>
+            <aside className={`bg-zinc-950 border-r border-zinc-800 flex-shrink-0 flex flex-col transition-all duration-300 ${isMenuOpen ? 'w-56' : 'w-16'}`}>
+                <div className="p-2 h-14 flex items-center justify-center border-b border-zinc-800">
+                    <Button variant="ghost" onClick={() => setIsMenuOpen(!isMenuOpen)} className="h-10 w-10">
+                        <Menu size={18} />
+                    </Button>
                 </div>
                 <nav className="p-2 space-y-1 flex-1">
-                    <Button className="w-full justify-start gap-3" variant="primary" onClick={() => onOpenNavigator(facility)}><Network size={16}/> Navigator</Button>
-                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={onOpenMap}><Globe size={16}/> Karta</Button>
-                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={() => onShowAssets(facility)}><Package size={16}/> Visa Assets</Button>
-                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={() => onShowRooms(facility)}><DoorClosed size={16}/> Visa Utrymmen</Button>
-                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={() => onCreateAsset(facility)}><Plus size={16}/> Skapa Asset</Button>
+                    <Button className="w-full justify-start gap-3" variant="primary" onClick={() => onOpenNavigator(facility)} title={!isMenuOpen ? "Navigator" : ""}>
+                        <Network size={16} className="shrink-0"/> {isMenuOpen && <span className="text-xs">Navigator</span>}
+                    </Button>
+                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={onOpenMap} title={!isMenuOpen ? "Karta" : ""}>
+                        <Globe size={16}  className="shrink-0"/> {isMenuOpen && <span className="text-xs">Karta</span>}
+                    </Button>
+                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={() => onShowAssets(facility)} title={!isMenuOpen ? "Visa Assets" : ""}>
+                        <Package size={16}  className="shrink-0"/> {isMenuOpen && <span className="text-xs">Visa Assets</span>}
+                    </Button>
+                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={() => onShowRooms(facility)} title={!isMenuOpen ? "Visa Utrymmen" : ""}>
+                        <DoorClosed size={16}  className="shrink-0"/> {isMenuOpen && <span className="text-xs">Visa Utrymmen</span>}
+                    </Button>
+                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={() => onCreateAsset(facility)} title={!isMenuOpen ? "Skapa Asset" : ""}>
+                        <Plus size={16}  className="shrink-0"/> {isMenuOpen && <span className="text-xs">Skapa Asset</span>}
+                    </Button>
                     <div className="h-px bg-zinc-800 my-2"></div>
-                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={onOpen2D}><LayoutGrid size={16}/> 2D</Button>
-                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={onOpen3D}><Cuboid size={16}/> 3D</Button>
-                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={onOpen360}><View size={16}/> 360</Button>
-                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={onShowInsights}><BarChart size={16}/> Insights</Button>
+                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={onOpen2D} title={!isMenuOpen ? "2D" : ""}>
+                        <LayoutGrid size={16}  className="shrink-0"/> {isMenuOpen && <span className="text-xs">2D</span>}
+                    </Button>
+                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={onOpen3D} title={!isMenuOpen ? "3D" : ""}>
+                        <Cuboid size={16}  className="shrink-0"/> {isMenuOpen && <span className="text-xs">3D</span>}
+                    </Button>
+                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={onOpen360} title={!isMenuOpen ? "360" : ""}>
+                        <View size={16}  className="shrink-0"/> {isMenuOpen && <span className="text-xs">360</span>}
+                    </Button>
+                    <Button className="w-full justify-start gap-3" variant="ghost" onClick={onShowInsights} title={!isMenuOpen ? "Insights" : ""}>
+                        <BarChart size={16}  className="shrink-0"/> {isMenuOpen && <span className="text-xs">Insights</span>}
+                    </Button>
                 </nav>
                  <div className="p-2 border-t border-zinc-800">
-                    <Button className="w-full justify-start gap-3 text-sm" variant="ghost" onClick={onClose}><ArrowLeft size={16}/> Tillbaka</Button>
+                    <Button className="w-full justify-start gap-3 text-xs" variant="ghost" onClick={onClose} title={!isMenuOpen ? "Tillbaka" : ""}>
+                        <ArrowLeft size={16} className="shrink-0"/> {isMenuOpen && "Tillbaka"}
+                    </Button>
                 </div>
             </aside>
 
             {/* Main Content */}
             <div className="flex-1 flex flex-col overflow-hidden">
-                <div className="h-40 relative w-full shrink-0">
+                <div className="h-32 relative w-full shrink-0">
                     <img src={facility.image || getRandomImage(facility.buildingBimObjectId)} className="w-full h-full object-cover" alt="Building hero" />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] to-transparent" />
                     
                     <div className="absolute bottom-4 left-8">
-                        <h1 className="text-2xl font-black text-white mb-1">{facility.buildingMetaDataName || facility.name}</h1>
+                        <h1 className="text-xl font-black text-white mb-1">{facility.buildingMetaDataName || facility.name}</h1>
                         <div className="flex items-center gap-2 text-xs text-zinc-300">
                             <MapPin size={12} className="text-blue-500"/> 
                             <span>{facility.address || 'No Address'}</span>
                         </div>
                     </div>
                 </div>
-                <ScrollArea className="flex-1 p-8">
-                     <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+                <ScrollArea className="flex-1 p-4 md:p-8">
+                     <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
                         <div className="flex justify-between items-center mb-6">
-                            <h3 className="text-xl font-bold flex items-center gap-2 text-white"><Info size={20} className="text-blue-500"/> Information</h3>
-                            <Button variant="ghost" onClick={() => onEdit(facility)}><Edit3 size={16}/> Redigera</Button>
+                            <h3 className="text-lg font-bold flex items-center gap-2 text-white"><Info size={16} className="text-blue-500"/> Information</h3>
+                            <Button variant="ghost" onClick={() => onEdit(facility)} className="text-xs gap-2"><Edit3 size={14}/> Redigera</Button>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6 text-sm">
-                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">Namn</label><p className="font-medium text-white">{facility.buildingMetaDataName || facility.name}</p></div>
-                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">Adress</label><p className="font-medium text-white">{facility.address || '-'}</p></div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6 text-xs">
+                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">Namn</label><p className="font-medium text-white truncate">{facility.buildingMetaDataName || facility.name}</p></div>
+                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">Adress</label><p className="font-medium text-white truncate">{facility.address || '-'}</p></div>
                             <div><label className="text-[10px] uppercase font-bold text-zinc-500">Area</label><p className="font-medium text-white">{facility.area || '-'}</p></div>
-                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">FmGUID</label><p className="font-mono text-xs text-zinc-400">{facility.fmGuid || facility.buildingBimObjectId}</p></div>
+                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">FmGUID</label><p className="font-mono text-xs text-zinc-400 truncate">{facility.fmGuid || facility.buildingBimObjectId}</p></div>
                             <div><label className="text-[10px] uppercase font-bold text-zinc-500">Ivion Site ID</label><p className="font-mono text-sm text-green-400">{facility.ivionSiteId || 'Not Configured'}</p></div>
                         </div>
                     </div>

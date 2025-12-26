@@ -12,7 +12,7 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
         if (viewerRef.current && onSearchAndZoom && onSearchAndZoom.lat) {
              try {
                 viewerRef.current.camera.flyTo({
-                    destination: (window as any).Cesium.Cartesian3.fromDegrees(onSearchAndZoom.lng, onSearchAndZoom.lat, 500),
+                    destination: (window as any).Cesium.Cartesian3.fromDegrees(onSearchAndZoom.lng, onSearchAndZoom.lat, 1500),
                     duration: 1.5
                 });
              } catch (e) { console.error("FlyTo error", e); }
@@ -108,7 +108,7 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
                             },
                             label: { 
                                 text: String(f.name || f.buildingMetaDataName || 'Building'), 
-                                font: '14px sans-serif',
+                                font: '12px sans-serif',
                                 style: (window as any).Cesium.LabelStyle.FILL_AND_OUTLINE, 
                                 outlineWidth: 2, 
                                 verticalOrigin: (window as any).Cesium.VerticalOrigin.BOTTOM, 
