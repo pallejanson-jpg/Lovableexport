@@ -149,4 +149,3 @@ export function filterTree(nodes: any[], term: string): any[] {
         return null;
     }).filter(Boolean); // filter(Boolean) removes null entries
 }
-    
