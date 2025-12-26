@@ -3,7 +3,8 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Package, X as XIcon, Loader2, Save, Pencil, Lock, Search, ArrowDown, ArrowUp } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
-import { queryAssetPlus } from '@/services/asset-plus-service';
+import { queryAssetPlus, updateAssetPlus } from '@/services/asset-plus-service';
+import { useToast } from '@/hooks/use-toast';
 
 const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:()=>void, facility:any}) => {
     const [allAssets, setAllAssets] = useState<any[]>([]);
@@ -12,6 +13,7 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
     const [editingAsset, setEditingAsset] = useState<any>(null);
     const [filter, setFilter] = useState('');
     const [sort, setSort] = useState<{key: string, dir: 'asc' | 'desc'}>({key: 'commonName', dir: 'asc'});
+    const { toast } = useToast();
 
     const fetchAssets = useCallback(async () => {
         if (!facility?.fmGuid) return;
@@ -19,7 +21,7 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
         setError(null);
         try {
             const data = await queryAssetPlus([["buildingFmGuid", "=", facility.fmGuid]]);
-            const assetsOnly = (data || []).filter((item: any) => item.objectType !== 2);
+            const assetsOnly = (data || []).filter((item: any) => item.objectType !== 2 && item.objectType !== 3);
             setAllAssets(assetsOnly);
         } catch (e: any) {
             setError(e.message);
@@ -34,11 +36,16 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
         }
     }, [isOpen, fetchAssets]);
 
-    const handleSaveAsset = (updatedAsset: any) => {
-        // Mock save for now
-        setAllAssets(prev => prev.map(a => a.fmGuid === updatedAsset.fmGuid ? updatedAsset : a));
-        setEditingAsset(null);
-        // Here you would add the API call to actually save the data back to Asset+
+    const handleSaveAsset = async (updatedAsset: any) => {
+        try {
+            await updateAssetPlus(updatedAsset);
+            setAllAssets(prev => prev.map(a => a.fmGuid === updatedAsset.fmGuid ? updatedAsset : a));
+            toast({ title: "Asset Saved", description: `${updatedAsset.commonName} has been updated.` });
+        } catch(e:any) {
+            toast({ variant: "destructive", title: "Save Failed", description: e.message });
+        } finally {
+            setEditingAsset(null);
+        }
     };
 
     const handleSort = (key: string) => {
@@ -141,14 +148,13 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                         <ScrollArea className="flex-1 p-6">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 {Object.entries(editingAsset).map(([key, value]) => {
-                                    // Mock read-only check. In a real app, this would come from API metadata.
                                     const isReadOnly = key === 'fmGuid' || key === 'objectType' || key.toLowerCase().includes('guid');
                                     return (
                                         <div key={key}>
                                             <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block truncate flex items-center gap-2">{key} {isReadOnly && <Lock size={10}/>}</label>
                                             <input 
                                                 className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed" 
-                                                value={String(value) || ''}
+                                                value={String(value ?? '')}
                                                 readOnly={isReadOnly}
                                                 onChange={e => !isReadOnly && setEditingAsset((prev: any) => ({ ...prev, [key]: e.target.value }))}
                                             />
