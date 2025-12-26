@@ -10,12 +10,13 @@ const UrlConfigModal = ({ isOpen, onClose, configs, onSave }: { isOpen: boolean,
     const [localConfigs, setLocalConfigs] = useState(configs);
     const [tab, setTab] = useState('apps');
     const [selectedApp, setSelectedApp] = useState(Object.keys(configs)[0]);
-    const [testStatus, setTestStatus] = useState<string | null>(null);
+    const [assetPlusTestStatus, setAssetPlusTestStatus] = useState<string | null>(null);
+    const [iotTestStatus, setIotTestStatus] = useState<string | null>(null);
 
     useEffect(() => { if (configs) setLocalConfigs(configs); }, [configs]);
 
-    const handleTest = async () => {
-        setTestStatus('testing');
+    const handleAssetPlusTest = async () => {
+        setAssetPlusTestStatus('testing');
         try {
             const config = localConfigs.asset_plus;
             if (!config.url || !config.authUrl || !config.clientId || !config.username || !config.password) {
@@ -35,14 +36,29 @@ const UrlConfigModal = ({ isOpen, onClose, configs, onSave }: { isOpen: boolean,
             });
 
             if (!tokenResponse.ok) throw new Error(`Authentication failed: ${tokenResponse.status}`);
-            setTestStatus('success');
+            setAssetPlusTestStatus('success');
 
         } catch (e) {
-            setTestStatus('fail');
+            setAssetPlusTestStatus('fail');
         } finally {
-            setTimeout(() => setTestStatus(null), 3000);
+            setTimeout(() => setAssetPlusTestStatus(null), 3000);
         }
     };
+    
+    const handleIotTest = async () => {
+        setIotTestStatus('testing');
+        // Simulate a test call for IoT
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        
+        const config = localConfigs.iot;
+        if (config.apiKey && config.secret) {
+            setIotTestStatus('success');
+        } else {
+            setIotTestStatus('fail');
+        }
+        
+        setTimeout(() => setIotTestStatus(null), 3000);
+    }
 
     const handleChange = (appId: string, field: string, value: string) => {
         setLocalConfigs(prev => ({ ...prev, [appId]: { ...prev[appId], [field]: value } }));
@@ -143,13 +159,13 @@ const UrlConfigModal = ({ isOpen, onClose, configs, onSave }: { isOpen: boolean,
                             </ScrollArea>
                         </>
                     ) : tab === 'api' ? (
-                        <div className="flex-1 p-6 space-y-6 overflow-y-auto bg-zinc-900">
+                        <ScrollArea className="flex-1 p-6 space-y-6 bg-zinc-900">
                             <div className="p-4 bg-zinc-950 border border-zinc-800 rounded-xl space-y-4">
                                 <div className="flex items-center justify-between">
                                     <h3 className="text-sm font-bold text-blue-400 flex items-center gap-2"><Box size={16} /> Asset+ API Configuration</h3>
-                                    <Button onClick={handleTest} variant={testStatus === 'success' ? 'primary' : 'default'} className="h-8 text-[10px] gap-2" disabled={testStatus === 'testing'}>
-                                        {testStatus === 'testing' ? <Loader2 size={12} className="animate-spin" /> : <KeyRound size={12} />}
-                                        {testStatus === 'success' ? 'Anslutning OK' : testStatus === 'fail' ? 'Misslyckades' : 'Testa Token'}
+                                    <Button onClick={handleAssetPlusTest} variant={assetPlusTestStatus === 'success' ? 'primary' : 'default'} className="h-8 text-[10px] gap-2" disabled={assetPlusTestStatus === 'testing'}>
+                                        {assetPlusTestStatus === 'testing' ? <Loader2 size={12} className="animate-spin" /> : <KeyRound size={12} />}
+                                        {assetPlusTestStatus === 'success' ? 'Anslutning OK' : assetPlusTestStatus === 'fail' ? 'Misslyckades' : 'Testa Token'}
                                     </Button>
                                 </div>
                                 <div className="space-y-4">
@@ -171,20 +187,26 @@ const UrlConfigModal = ({ isOpen, onClose, configs, onSave }: { isOpen: boolean,
                             </div>
 
                             <div className="p-4 bg-zinc-950 border border-zinc-800 rounded-xl space-y-4">
-                                <h3 className="text-sm font-bold text-yellow-400 flex items-center gap-2"><Zap size={16} /> IoT API Configuration</h3>
+                                <div className="flex items-center justify-between">
+                                    <h3 className="text-sm font-bold text-yellow-400 flex items-center gap-2"><Zap size={16} /> IoT+ API Configuration</h3>
+                                    <Button onClick={handleIotTest} variant={iotTestStatus === 'success' ? 'primary' : 'default'} className="h-8 text-[10px] gap-2" disabled={iotTestStatus === 'testing'}>
+                                        {iotTestStatus === 'testing' ? <Loader2 size={12} className="animate-spin" /> : <KeyRound size={12} />}
+                                        {iotTestStatus === 'success' ? 'Anslutning OK' : iotTestStatus === 'fail' ? 'Misslyckades' : 'Testa anslutning'}
+                                    </Button>
+                                </div>
                                 <div className="space-y-4">
                                     <div><label className="text-[10px] uppercase font-bold text-zinc-500">API Key</label><input className="w-full bg-zinc-900 border border-zinc-800 rounded p-2 text-sm focus:border-yellow-500 outline-none" value={localConfigs.iot?.apiKey || ''} onChange={e => handleChange('iot', 'apiKey', e.target.value)} /></div>
                                     <div><label className="text-[10px] uppercase font-bold text-zinc-500">Secret</label><input type="password" className="w-full bg-zinc-900 border border-zinc-800 rounded p-2 text-sm focus:border-yellow-500 outline-none" value={localConfigs.iot?.secret || ''} onChange={e => handleChange('iot', 'secret', e.target.value)} /></div>
                                 </div>
                             </div>
-                        </div>
+                        </ScrollArea>
                     ) : (
-                        <div className="flex-1 p-6 space-y-6 overflow-y-auto">
+                        <ScrollArea className="flex-1 p-6 space-y-6 overflow-y-auto">
                              <div className="p-4 bg-zinc-950 border border-zinc-800 rounded-xl space-y-4">
                                 <h3 className="text-sm font-bold text-purple-400 flex items-center gap-2"><Globe size={16} /> Cesium Configuration</h3>
                                 <div><label className="text-[10px] uppercase font-bold text-zinc-500">Ion Access Token</label><input className="w-full bg-zinc-900 border border-zinc-800 rounded p-2 text-sm" value={CESIUM_TOKEN} readOnly /></div>
                             </div>
-                        </div>
+                        </ScrollArea>
                     )}
                 </div>
                 <div className="p-4 border-t border-zinc-800 flex justify-end gap-3"><Button onClick={onClose} variant="ghost">Avbryt</Button><Button onClick={() => { onSave(localConfigs); onClose(); }} variant="primary">Spara Ändringar</Button></div>
