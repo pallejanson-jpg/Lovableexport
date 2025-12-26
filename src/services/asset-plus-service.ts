@@ -33,6 +33,36 @@ async function getAssetPlusToken() {
 }
 
 /**
+ * Fetches the entire building hierarchy using the GetBimObjectsByType endpoint.
+ * This is a more stable way to get all objects than using a complex filter.
+ * @returns The data returned from the API.
+ */
+export async function getHierarchy(): Promise<any> {
+    const config = DEFAULT_APP_CONFIGS.asset_plus;
+    const accessToken = await getAssetPlusToken();
+
+    const dataResponse = await fetch(`${config.url}/GetBimObjectsByType`, {
+        method: 'GET', // This endpoint uses GET
+        headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+            'Ocp-Apim-Subscription-Key': config.subscriptionKey
+        },
+        cache: 'no-store'
+    });
+
+    if (!dataResponse.ok) {
+        const errorBody = await dataResponse.text();
+        console.error("Asset+ Hierarchy Fetch failed:", errorBody);
+        throw new Error(`Hierarchy fetch failed: ${dataResponse.status}`);
+    }
+    
+    const result = await dataResponse.json();
+    return result || [];
+}
+
+
+/**
  * Queries the Asset+ API with a given filter.
  * @param filter - The filter to apply to the query, following the Asset+ API's filter format.
  * @returns The data returned from the API.

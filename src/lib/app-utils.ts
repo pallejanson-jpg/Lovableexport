@@ -50,38 +50,40 @@ export function buildTree(flatData: any[]) {
              parentId = item.spaceFmGuid;
         } else if (item.levelFmGuid && item.buildingFmGuid && item.levelFmGuid !== item.buildingFmGuid) { // A level's parent is a building
             parentId = item.buildingFmGuid;
-        } else if (item.buildingFmGuid && item.fmGuid === item.buildingFmGuid) {
+        } else if (item.objectType === 2 && item.fmGuid === item.buildingFmGuid) {
             // This is a building, it's a root item
-            rootItems.push(item);
+            if (!rootItems.some(r => r.id === item.id)) {
+                 rootItems.push(item);
+            }
         }
 
         if (parentId && allItems[parentId]) {
             if (!allItems[parentId].children.some((child:any) => child.id === item.id)) {
                 allItems[parentId].children.push(item);
             }
-        } else if (item.objectType === 2 && item.fmGuid === item.buildingFmGuid) {
-            // It's a building (root item), handled above
-        } else if (!rootItems.some(r => r.id === item.id)) {
-            // If it has no parent and isn't a root building, it might be a top-level item itself
-            // but for this structure, we focus on buildings as roots.
+        } else if (item.objectType === 2 && !rootItems.some(r => r.id === item.id)) {
+             rootItems.push(item);
         }
     });
     
     // Final assembly: process root items into the final tree
     const tree = rootItems.map(building => {
         building.type = 'group'; // or 'building'
-        building.name = building.buildingCommonName || building.buildingDesignation || 'Unnamed Building';
+        building.name = building.buildingCommonName || building.buildingDesignation || building.name || 'Unnamed Building';
+        building.id = building.buildingFmGuid || building.fmGuid;
         building.image = getRandomImage(building.id);
         if (!building.coordinates?.lat) {
             building.coordinates = getRandomizedCoordinates();
         }
+        building.objectType = 2;
 
         const area = flatData
             .filter(d => d.buildingFmGuid === building.id && d.objectType === 3 && (d.NTA || d.area))
             .reduce((sum, space) => sum + (parseFloat(space.NTA) || parseFloat(space.area) || 0), 0);
         building.area = area > 0 ? `${area.toFixed(0)} m²` : 'N/A';
         
-        facilities.push(building);
+        const facilityObject = { ...building };
+        facilities.push(facilityObject);
 
         // Populate levels from the allItems map
         building.children = flatData
@@ -133,5 +135,3 @@ export function filterTree(nodes: any[], term: string): any[] {
         return null;
     }).filter(Boolean);
 }
-
-    

@@ -35,7 +35,7 @@ import RoomListModal from '@/components/app/modals/RoomListModal';
 import FacilityLandingPage from '@/components/app/landing/FacilityLandingPage';
 import AiAssistantModal from '@/components/app/modals/AiAssistantModal';
 import CreateAssetModal from '@/components/app/modals/CreateAssetModal';
-import { queryAssetPlus, updateAssetPlus } from '@/services/asset-plus-service';
+import { getHierarchy, updateAssetPlus } from '@/services/asset-plus-service';
 import ApiDocViewer from '@/components/app/views/ApiDocViewer';
 
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
@@ -80,8 +80,7 @@ function AppContent() {
         if (manual) setStatusMessage({ type: 'loading', text: 'Connecting to Asset+...' });
 
         try {
-            // Corrected filter to use "in" operator
-            const dataArray = await queryAssetPlus([["objectType", "=", 2], "or", ["objectType", "=", 3], "or", ["objectType", "=", 4]]);
+            const dataArray = await getHierarchy();
             if (!Array.isArray(dataArray)) throw new Error("API did not return a valid data array.");
 
             setFullData(dataArray);
