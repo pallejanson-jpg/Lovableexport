@@ -28,7 +28,7 @@ export function buildTree(flatData: any[]) {
     // 1. Process all items and create a map.
     flatData.forEach(item => {
         // Use a consistent ID source, fmGuid is most reliable.
-        const id = item.fmGuid || item.buildingFmGuid || item.levelFmGuid;
+        const id = item.fmGuid;
         if (!id) return; // Skip items without a valid ID
 
         // If an item with this ID doesn't exist or the new one is more complete, add/update it.
@@ -48,6 +48,8 @@ export function buildTree(flatData: any[]) {
     // 2. Link children to parents and identify root buildings.
     Object.values(itemMap).forEach(item => {
         let parentId: string | null = null;
+        
+        // This logic determines the parent based on the object's type and its GUID references.
         if (item.objectType === 4 && item.spaceFmGuid) { // Asset -> Space
             parentId = item.spaceFmGuid;
         } else if (item.objectType === 3 && item.levelFmGuid) { // Space -> Level
@@ -57,11 +59,12 @@ export function buildTree(flatData: any[]) {
         }
 
         if (parentId && itemMap[parentId]) {
+            // Ensure child isn't already added to prevent duplicates from complex data structures.
             if (!itemMap[parentId].children.some((child:any) => child.id === item.id)) {
                 itemMap[parentId].children.push(item);
             }
         } else if (item.objectType === 2 && item.fmGuid === item.buildingFmGuid) {
-            // This is a root building.
+            // This is a root building. Add it to the list of roots if not already there.
             if (!processedBuildings.has(item.id)) {
                  rootItems.push(item);
                  processedBuildings.add(item.id);
@@ -72,7 +75,7 @@ export function buildTree(flatData: any[]) {
     // 3. Final assembly of the tree and facilities list
     const tree = rootItems.map(building => {
         building.name = building.buildingCommonName || building.buildingDesignation || building.name || 'Unnamed Building';
-        building.type = 'group'; // Building
+        building.type = 'group'; // This represents a building in the navigator
         building.image = getRandomImage(building.id);
         if (!building.coordinates?.lat) {
             building.coordinates = getRandomizedCoordinates();
@@ -86,19 +89,19 @@ export function buildTree(flatData: any[]) {
         // Add to facilities list for the portfolio view
         facilities.push({ ...building });
 
-        // Sort levels
-        building.children.sort((a: any, b: any) => (a.designation || a.levelDesignation || '').localeCompare(b.designation || b.levelDesignation || '', undefined, { numeric: true }));
+        // Sort levels by designation
+        building.children.sort((a: any, b: any) => (a.levelDesignation || a.designation || '').localeCompare(b.levelDesignation || b.designation || '', undefined, { numeric: true }));
 
         building.children.forEach((level: any) => {
              level.name = level.commonName || level.levelDesignation || level.designation;
              level.type = 'level';
-             // Sort spaces
+             // Sort spaces by designation
              level.children.sort((a: any, b: any) => (a.designation || '').localeCompare(b.designation || '', undefined, { numeric: true }));
              
              level.children.forEach((space:any) => {
                 space.name = space.commonName || space.designation;
                 space.type = 'space';
-                // Sort assets
+                // Sort assets by designation
                 space.children.sort((a: any, b: any) => (a.designation || '').localeCompare(b.designation || '', undefined, { numeric: true }));
                 space.children.forEach((asset: any) => {
                     asset.name = asset.commonName || asset.designation;
@@ -110,7 +113,7 @@ export function buildTree(flatData: any[]) {
         return building;
     });
     
-    // Sort final lists alphabetically
+    // Sort final lists alphabetically by name
     facilities.sort((a,b) => a.name.localeCompare(b.name));
     tree.sort((a,b) => a.name.localeCompare(b.name));
 
@@ -122,9 +125,10 @@ export function filterTree(nodes: any[], term: string): any[] {
     if (!nodes) return [];
     const lowerTerm = String(term).toLowerCase();
     return nodes.map(node => {
+        if (!node) return null;
         const filteredChildren = filterTree(node.children || [], term);
         const matchesSelf = String(node.name || '').toLowerCase().includes(lowerTerm);
-        if (matchesSelf || filteredChildren.length > 0) return { ...node, children: filteredChildren, forceOpen: filteredChildren.length > 0 || matchesSelf };
+        if (matchesSelf || filteredChildren.length > 0) return { ...node, children: filteredChildren, forceOpen: filteredChildren.length > 0 || !term };
         return null;
     }).filter(Boolean);
 }
