@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
     MessageSquare, Send, Search, Sparkles, LayoutDashboard, Box, Shield, Settings, 
     User, Bell, Database, Share2, FileJson, CheckCircle2, GitBranch, 
-    Sun, Moon, MoreVertical, Menu as MenuIcon, Activity, Archive, X, Link, ExternalLink, 
+    Sun, Moon, Menu as MenuIcon, Activity, Archive, X, Link, ExternalLink, 
     ChevronRight, Minimize2, Maximize2, FileText, ArrowLeft, ArrowRight, MapPin, Clock, MoreHorizontal, 
     Building2, LayoutGrid, Globe, Map as MapIcon, AlertTriangle, Info, Eye, EyeOff, Lock, 
     User as UserIcon, Key, RefreshCw, Check, XCircle, HelpCircle, Settings2, Scan, 
@@ -33,6 +33,7 @@ import RoomListModal from '@/components/app/modals/RoomListModal';
 import FacilityLandingPage from '@/components/app/landing/FacilityLandingPage';
 import AiAssistantModal from '@/components/app/modals/AiAssistantModal';
 import CreateAssetModal from '@/components/app/modals/CreateAssetModal';
+import { queryAssetPlus } from '@/services/asset-plus-service';
 
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
 import { buildTree, filterTree, getRandomImage } from '@/lib/app-utils';
@@ -77,46 +78,7 @@ function AppContent() {
         if (manual) setStatusMessage({ type: 'loading', text: 'Connecting to Asset+...' });
 
         try {
-            const config = appConfigs.asset_plus;
-            if (!config.url || !config.authUrl || !config.clientId || !config.username || !config.password) {
-                throw new Error("Asset+ configuration is incomplete.");
-            }
-
-            const tokenParams = new URLSearchParams();
-            tokenParams.append('grant_type', 'password');
-            tokenParams.append('client_id', config.clientId);
-            tokenParams.append('username', config.username);
-            tokenParams.append('password', config.password);
-
-            const tokenResponse = await fetch(config.authUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: tokenParams
-            });
-            if (!tokenResponse.ok) throw new Error(`Authentication failed: ${tokenResponse.status}`);
-            
-            const tokenData = await tokenResponse.json();
-            const accessToken = tokenData.access_token;
-
-            const payload = {
-                outputType: "raw",
-                apiKey: config.subscriptionKey,
-                filter: [["objectType", "=", 2], "or", ["objectType", "=", 3]]
-            };
-
-            const dataResponse = await fetch(`${config.url}/PublishDataServiceGetMerged`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${accessToken}`,
-                    'Content-Type': 'application/json',
-                    'Ocp-Apim-Subscription-Key': config.subscriptionKey
-                },
-                body: JSON.stringify(payload)
-            });
-            if (!dataResponse.ok) throw new Error(`Data fetch failed: ${dataResponse.status}`);
-            
-            const result = await dataResponse.json();
-            const dataArray = result.data || [];
+            const dataArray = await queryAssetPlus([["objectType", "=", 2], "or", ["objectType", "=", 3]]);
             if (!Array.isArray(dataArray)) throw new Error("API did not return a valid data array.");
 
             const { tree, facilities: portfolioItems } = buildTree(dataArray);
@@ -136,13 +98,13 @@ function AppContent() {
             setFacilities([]);
             setFullTree([]);
         } finally {
-            setIsLoadingData(false);
+            setIsLoading(false);
             if (manual) {
                 setTimeout(() => setStatusMessage(null), 5000);
             }
              setTimeout(() => setSyncStatus('idle'), 5000);
         }
-    }, [appConfigs.asset_plus]);
+    }, []);
 
 
     useEffect(() => { updateData(false); }, [updateData]); 
@@ -175,7 +137,7 @@ function AppContent() {
             } else { setStatusMessage({ type: 'warning', text: 'Building not found.' }); }
         }
     };
-    const testTokenFetch = async (config: any) => { return true; }; 
+    
     const visibleTree = useMemo(() => { if (!treeSearch) return fullTree; return filterTree(fullTree, treeSearch); }, [fullTree, treeSearch]);
 
     const handleShowAssets = (facility: any) => {
@@ -401,11 +363,11 @@ function AppContent() {
                         </aside>
                     </main>
                 </div>
-                <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={(c: any) => setAppConfigs(c)} onTestToken={testTokenFetch} />
+                <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={(c: any) => setAppConfigs(c)} />
                 <FacilityEditModal isOpen={isFacilityEditOpen} onClose={() => setFacilityEditOpen(false)} facility={editingFacility} onSave={handleSaveFacility} />
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} facilities={facilities} />
-                <AssetListModal isOpen={isAssetsOpen} onClose={() => setIsAssetsOpen(false)} facility={assetsFacility} appConfigs={appConfigs} />
-                <RoomListModal isOpen={isRoomsOpen} onClose={() => setIsRoomsOpen(false)} facility={assetsFacility} appConfigs={appConfigs} />
+                <AssetListModal isOpen={isAssetsOpen} onClose={() => setIsAssetsOpen(false)} facility={assetsFacility} />
+                <RoomListModal isOpen={isRoomsOpen} onClose={() => setIsRoomsOpen(false)} facility={assetsFacility} />
                 <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={assetsFacility} onSave={handleSaveNewAsset} />
 
                 {mockInsightsOpen && (<div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"><div className="bg-zinc-900 border border-zinc-800 w-full max-w-lg rounded-2xl p-6 text-white text-center"><BarChart size={48} className="mx-auto text-blue-500 mb-4"/><h2 className="text-2xl font-bold mb-2">Building Insights</h2><p className="text-zinc-400 mb-6">Energy efficiency is 12% above average this month.</p><AppButton onClick={() => setMockInsightsOpen(false)}>Close</AppButton></div></div>)}

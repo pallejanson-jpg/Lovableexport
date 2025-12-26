@@ -3,8 +3,9 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Package, X as XIcon, Loader2, Save, Pencil, Lock, Search, ArrowDown, ArrowUp } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
+import { queryAssetPlus } from '@/services/asset-plus-service';
 
-const AssetListModal = ({ isOpen, onClose, facility, appConfigs }: {isOpen:boolean, onClose:()=>void, facility:any, appConfigs: any}) => {
+const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:()=>void, facility:any}) => {
     const [allAssets, setAllAssets] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -17,38 +18,15 @@ const AssetListModal = ({ isOpen, onClose, facility, appConfigs }: {isOpen:boole
         setLoading(true);
         setError(null);
         try {
-            const config = appConfigs.asset_plus;
-            const tokenParams = new URLSearchParams();
-            tokenParams.append('grant_type', 'password');
-            tokenParams.append('client_id', config.clientId);
-            tokenParams.append('username', config.username);
-            tokenParams.append('password', config.password);
-
-            const tokenResponse = await fetch(config.authUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: tokenParams });
-            if (!tokenResponse.ok) throw new Error("Authentication failed.");
-            const tokenData = await tokenResponse.json();
-
-            const payload = { 
-                outputType: "raw", 
-                apiKey: config.subscriptionKey, 
-                filter: [["buildingFmGuid", "=", facility.fmGuid]] 
-            };
-            const dataResponse = await fetch(`${config.url}/PublishDataServiceGetMerged`, {
-                method: 'POST',
-                headers: { 'Authorization': `Bearer ${tokenData.access_token}`, 'Content-Type': 'application/json', 'Ocp-Apim-Subscription-Key': config.subscriptionKey },
-                body: JSON.stringify(payload)
-            });
-            if (!dataResponse.ok) throw new Error(`Failed to fetch assets: ${dataResponse.statusText}`);
-            const result = await dataResponse.json();
-            // Filter out spaces (objectType 3) and levels (objectType 2) to only show assets
-            const assetsOnly = (result.data || []).filter((item: any) => item.objectType !== 2 && item.objectType !== 3);
+            const data = await queryAssetPlus([["buildingFmGuid", "=", facility.fmGuid]]);
+            const assetsOnly = (data || []).filter((item: any) => item.objectType !== 2 && item.objectType !== 3);
             setAllAssets(assetsOnly);
         } catch (e: any) {
             setError(e.message);
         } finally {
             setLoading(false);
         }
-    }, [facility, appConfigs]);
+    }, [facility]);
 
     useEffect(() => {
         if (isOpen) {
@@ -191,5 +169,3 @@ const AssetListModal = ({ isOpen, onClose, facility, appConfigs }: {isOpen:boole
 };
 
 export default AssetListModal;
-
-    

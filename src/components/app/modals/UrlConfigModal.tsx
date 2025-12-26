@@ -6,7 +6,7 @@ import { ScrollArea } from '../common/ScrollArea';
 import { CESIUM_TOKEN } from '@/lib/constants';
 
 
-const UrlConfigModal = ({ isOpen, onClose, configs, onSave, onTestToken }: { isOpen: boolean, onClose: ()=>void, configs: Record<string, any>, onSave: (configs: Record<string,any>)=>void, onTestToken: (config:any)=>Promise<boolean> }) => {
+const UrlConfigModal = ({ isOpen, onClose, configs, onSave }: { isOpen: boolean, onClose: ()=>void, configs: Record<string, any>, onSave: (configs: Record<string,any>)=>void }) => {
     const [localConfigs, setLocalConfigs] = useState(configs);
     const [tab, setTab] = useState('apps');
     const [selectedApp, setSelectedApp] = useState(Object.keys(configs)[0]);
@@ -16,9 +16,32 @@ const UrlConfigModal = ({ isOpen, onClose, configs, onSave, onTestToken }: { isO
 
     const handleTest = async () => {
         setTestStatus('testing');
-        const success = await onTestToken(localConfigs.asset_plus);
-        setTestStatus(success ? 'success' : 'fail');
-        setTimeout(() => setTestStatus(null), 3000);
+        try {
+            const config = localConfigs.asset_plus;
+            if (!config.url || !config.authUrl || !config.clientId || !config.username || !config.password) {
+                throw new Error("Asset+ configuration is incomplete.");
+            }
+
+            const tokenParams = new URLSearchParams();
+            tokenParams.append('grant_type', 'password');
+            tokenParams.append('client_id', config.clientId);
+            tokenParams.append('username', config.username);
+            tokenParams.append('password', config.password);
+
+            const tokenResponse = await fetch(config.authUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: tokenParams
+            });
+
+            if (!tokenResponse.ok) throw new Error(`Authentication failed: ${tokenResponse.status}`);
+            setTestStatus('success');
+
+        } catch (e) {
+            setTestStatus('fail');
+        } finally {
+            setTimeout(() => setTestStatus(null), 3000);
+        }
     };
 
     const handleChange = (appId: string, field: string, value: string) => {

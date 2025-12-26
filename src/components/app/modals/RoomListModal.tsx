@@ -3,8 +3,9 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { DoorClosed, X as XIcon, Loader2, Save, Pencil, Lock, Search, ArrowDown, ArrowUp } from 'lucide-react';
 import { AppButton as Button } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
+import { queryAssetPlus } from '@/services/asset-plus-service';
 
-const RoomListModal = ({ isOpen, onClose, facility, appConfigs }: {isOpen:boolean, onClose:()=>void, facility:any, appConfigs: any}) => {
+const RoomListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:()=>void, facility:any}) => {
     const [allRooms, setAllRooms] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -17,40 +18,18 @@ const RoomListModal = ({ isOpen, onClose, facility, appConfigs }: {isOpen:boolea
         setLoading(true);
         setError(null);
         try {
-            const config = appConfigs.asset_plus;
-            const tokenParams = new URLSearchParams();
-            tokenParams.append('grant_type', 'password');
-            tokenParams.append('client_id', config.clientId);
-            tokenParams.append('username', config.username);
-            tokenParams.append('password', config.password);
-
-            const tokenResponse = await fetch(config.authUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: tokenParams });
-            if (!tokenResponse.ok) throw new Error("Authentication failed.");
-            const tokenData = await tokenResponse.json();
-
-            const payload = { 
-                outputType: "raw", 
-                apiKey: config.subscriptionKey, 
-                filter: [
-                    ["buildingFmGuid", "=", facility.fmGuid],
-                    "and",
-                    ["objectType", "=", 3]
-                ] 
-            };
-            const dataResponse = await fetch(`${config.url}/PublishDataServiceGetMerged`, {
-                method: 'POST',
-                headers: { 'Authorization': `Bearer ${tokenData.access_token}`, 'Content-Type': 'application/json', 'Ocp-Apim-Subscription-Key': config.subscriptionKey },
-                body: JSON.stringify(payload)
-            });
-            if (!dataResponse.ok) throw new Error("Failed to fetch rooms.");
-            const result = await dataResponse.json();
-            setAllRooms(result.data || []);
+            const data = await queryAssetPlus([
+                ["buildingFmGuid", "=", facility.fmGuid],
+                "and",
+                ["objectType", "=", 3]
+            ]);
+            setAllRooms(data || []);
         } catch (e: any) {
             setError(e.message);
         } finally {
             setLoading(false);
         }
-    }, [facility, appConfigs]);
+    }, [facility]);
 
     useEffect(() => {
         if (isOpen) {
@@ -173,7 +152,7 @@ const RoomListModal = ({ isOpen, onClose, facility, appConfigs }: {isOpen:boolea
                                             <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block truncate flex items-center gap-2">{key} {isReadOnly && <Lock size={10}/>}</label>
                                             <input 
                                                 className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-orange-500 outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed" 
-                                                value={value as string || ''}
+                                                value={String(value) || ''}
                                                 readOnly={isReadOnly}
                                                 onChange={e => !isReadOnly && setEditingRoom((prev: any) => ({ ...prev, [key]: e.target.value }))}
                                             />
