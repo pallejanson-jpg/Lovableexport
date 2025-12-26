@@ -67,3 +67,43 @@ export async function queryAssetPlus(filter: any[]): Promise<any> {
     const result = await dataResponse.json();
     return result.data || [];
 }
+
+/**
+ * Updates an object in Asset+
+ * @param data - The data object to update. Must contain an fmGuid.
+ * @returns The result from the API.
+ */
+export async function updateAssetPlus(data: any): Promise<any> {
+    if (!data.fmGuid) {
+        throw new Error("fmGuid is required to update an object in Asset+.");
+    }
+    
+    const config = DEFAULT_APP_CONFIGS.asset_plus;
+    const accessToken = await getAssetPlusToken();
+
+    const payload = {
+        "data": [data],
+        "identity": ["fmGuid"],
+        "ignoreMissing": "false", // Do not create new if not exists
+        "purge": "false"
+    };
+
+    const updateResponse = await fetch(`${config.url}/PublishDataServicePost`, {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+            'Ocp-Apim-Subscription-Key': config.subscriptionKey
+        },
+        body: JSON.stringify(payload),
+        cache: 'no-store'
+    });
+
+    if (!updateResponse.ok) {
+        const errorBody = await updateResponse.text();
+        console.error("Asset+ Data Update failed:", errorBody);
+        throw new Error(`Data update failed: ${updateResponse.status} - ${errorBody}`);
+    }
+
+    return await updateResponse.json();
+}

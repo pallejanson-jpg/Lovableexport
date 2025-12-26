@@ -33,7 +33,7 @@ import RoomListModal from '@/components/app/modals/RoomListModal';
 import FacilityLandingPage from '@/components/app/landing/FacilityLandingPage';
 import AiAssistantModal from '@/components/app/modals/AiAssistantModal';
 import CreateAssetModal from '@/components/app/modals/CreateAssetModal';
-import { queryAssetPlus } from '@/services/asset-plus-service';
+import { queryAssetPlus, updateAssetPlus } from '@/services/asset-plus-service';
 
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
 import { buildTree, filterTree } from '@/lib/app-utils';
@@ -107,32 +107,20 @@ function AppContent() {
 
     useEffect(() => { updateData(false); }, [updateData]); 
 
-    const handleSaveObject = (data: any) => {
-        // This is a generic save handler now.
-        // It needs to figure out what kind of object was saved and update the state accordingly.
-        
-        // For now, let's assume if it has a 'buildingBimObjectId', it's a facility/building.
-        if (data.buildingBimObjectId) {
-            setFacilities(prev => {
-                const index = prev.findIndex(f => f.buildingBimObjectId === data.buildingBimObjectId);
-                if (index !== -1) {
-                    const updated = prev.map((f, i) => i === index ? { ...f, ...data } : f);
-                    if (selectedFacility && selectedFacility.buildingBimObjectId === data.buildingBimObjectId) {
-                        setSelectedFacility(updated[index]);
-                    }
-                    return updated;
-                }
-                return [...prev, data]; // This case is for new facilities
-            });
-        }
-        
-        // We might need to refresh the whole tree if a child object is edited
-        // For simplicity now, just close the modal. A real app might need a more complex state update.
-        // updateData(); // This would be the robust way to ensure all data is fresh.
-
+    const handleSaveObject = async (data: any) => {
+        setStatusMessage({ type: 'loading', text: 'Saving to Asset+...' });
         setObjectEditOpen(false);
-        setStatusMessage({ type: 'success', text: 'Changes saved (Local)' });
-        setTimeout(() => setStatusMessage(null), 3000);
+        try {
+            await updateAssetPlus(data);
+            setStatusMessage({ type: 'success', text: 'Changes saved to Asset+!' });
+            // Refresh data from source to ensure consistency
+            await updateData(false); 
+        } catch(e: any) {
+            console.error("Failed to save object", e);
+            setStatusMessage({ type: 'error', text: e.message || 'Failed to save changes.' });
+        } finally {
+             setTimeout(() => setStatusMessage(null), 5000);
+        }
     };
 
     const toggleSidebar = () => setIsSidebarExpanded(prev => !prev);
@@ -281,7 +269,7 @@ function AppContent() {
                     <div className="p-4 md:p-6 border-b border-zinc-800 flex items-center justify-between gap-4">
                         <div className="flex-shrink-0">
                             <h2 className="text-base font-black italic uppercase whitespace-nowrap text-white">Building Navigator</h2>
-                             <p className="text-xs text-zinc-500">Building &gt; Level &gt; Space</p>
+                            <p className="text-xs text-zinc-500">Building &gt; Level &gt; Space</p>
                         </div>
                         <AppButton onClick={() => updateData(true)} variant="ghost" title="Refresh Hierarchy">{isLoadingData ? <Loader2 className="animate-spin" size={16}/> : <RefreshCw size={16}/>}</AppButton>
                     </div>
@@ -438,6 +426,7 @@ export default function App() {
     
 
     
+
 
 
 
