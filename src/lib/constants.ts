@@ -49,7 +49,15 @@ export const DEFAULT_APP_CONFIGS: Record<string, any> = {
         password: 'Huggej2050!',
         openMode: 'internal'
     },
-    iot: { label: 'IOT+', url: '', icon: Zap, apiKey: '', secret: '', username: '', password: '', openMode: 'internal' },
+    iot: { 
+        label: 'IOT+', 
+        url: 'https://api.swg-group.productinuse.com', 
+        icon: Zap, 
+        authUrl: 'https://api.swg-group.productinuse.com/api-token-auth/',
+        email: '', 
+        password: '', 
+        openMode: 'internal' 
+    },
     original_archive: { label: 'Archive', url: '', icon: Archive, username: '', password: '', openMode: 'internal' },
     radar: { label: 'Radar', url: '', icon: Radar, username: '', password: '', openMode: 'internal' },
 };
