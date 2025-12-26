@@ -13,7 +13,7 @@ const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, l
         }
     }, [node.forceOpen]);
 
-    const isBuilding = node.type === 'building';
+    const isBuilding = node.type === 'building' || node.type === 'group';
     const isLevel = node.type === 'level';
     const isSpace = node.type === 'space';
     const isAsset = node.type === 'asset';
@@ -26,9 +26,12 @@ const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, l
 
     const handleNodeClick = (e: React.MouseEvent) => {
         e.stopPropagation();
-        if (node.type === 'building' || (node.type === 'group' && level === 0) || !hasChildren) {
+        // For buildings/groups, trigger the main node click (facility landing page)
+        // For items without children (assets), also trigger the main click (edit modal)
+        if (node.type === 'building' || node.type === 'group' || !hasChildren) {
           onNodeClick(node);
         } else {
+          // For levels/spaces with children, toggle open/close
           setIsOpen(!isOpen);
         }
     };
@@ -44,7 +47,7 @@ const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, l
                 onClick={handleNodeClick}
             >
                 {hasChildren && (
-                    <div onClick={handleToggle} className="p-1 -ml-1 text-zinc-500 hover:text-white">
+                    <div onClick={handleToggle} className="p-1 -ml-1 text-zinc-500 hover:text-white rounded-full">
                         <ChevronRight size={14} className={`transition-transform ${isOpen ? 'rotate-90' : ''}`} />
                     </div>
                 )}
@@ -79,5 +82,4 @@ const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, l
 };
 
 export default TreeNode;
-
     

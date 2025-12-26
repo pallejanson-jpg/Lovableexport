@@ -172,3 +172,4 @@ export async function getBimObjectPropertyData(params: { fmGuids: string[] }): P
 
     return await response.json();
 }
+    

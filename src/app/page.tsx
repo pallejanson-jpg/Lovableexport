@@ -31,8 +31,8 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AppButton } from '@/components/app/common/AppButton';
 
-import { getHierarchy, updateAssetPlus, queryAssetPlus } from '@/services/asset-plus-service';
-import { buildTree, filterTree, getRandomImage, getRandomizedCoordinates } from '@/lib/app-utils';
+import { queryAssetPlus, updateAssetPlus } from '@/services/asset-plus-service';
+import { buildTree, filterTree } from '@/lib/app-utils';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
 
 import CesiumViewer from '@/components/app/map/CesiumViewer';
@@ -98,7 +98,14 @@ export default function MDP() {
         setIsLoadingData(true);
         setError(null);
         try {
-            const hierarchyData = await getHierarchy();
+            const filter = [
+              ["objectType", "=", 2], 
+              "or",
+              ["objectType", "=", 3],
+              "or",
+              ["objectType", "=", 4]
+            ];
+            const hierarchyData = await queryAssetPlus(filter);
             setFullData(hierarchyData);
             const { tree, facilities: f } = buildTree(hierarchyData);
             setTreeData(tree);
@@ -302,5 +309,4 @@ export default function MDP() {
         </AppContext.Provider>
     );
 }
-
     
