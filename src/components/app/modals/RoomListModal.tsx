@@ -3,7 +3,6 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { DoorClosed, X as XIcon, Loader2, Save, Pencil, Lock, Search, ArrowDown, ArrowUp } from 'lucide-react';
 import { AppButton as Button } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
-import { queryAssetPlus } from '@/services/asset-plus-service';
 import { useToast } from '@/hooks/use-toast';
 
 const RoomListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:()=>void, facility:any}) => {
@@ -15,33 +14,23 @@ const RoomListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:(
     const [sort, setSort] = useState<{key: string, dir: 'asc' | 'desc'}>({key: 'designation', dir: 'asc'});
     const { toast } = useToast();
 
-    const fetchRooms = useCallback(async () => {
-        if (!facility?.fmGuid) return;
-        setLoading(true);
-        setError(null);
-        try {
-            const data = await queryAssetPlus([
-                ["buildingFmGuid", "=", facility.fmGuid],
-                "and",
-                ["objectType", "=", 3]
-            ]);
-            setAllRooms(data || []);
-        } catch (e: any) {
-            setError(e.message);
-            toast({ variant: "destructive", title: "Failed to fetch rooms", description: e.message });
-        } finally {
-            setLoading(false);
-        }
-    }, [facility, toast]);
-
     useEffect(() => {
-        if (isOpen) {
-            fetchRooms();
+        if (isOpen && facility?.children) {
+            setLoading(true);
+            try {
+                const rooms = facility.children.flatMap((level: any) => level.children || []);
+                setAllRooms(rooms);
+            } catch (e: any) {
+                setError(e.message || "Failed to parse rooms from facility data.");
+                toast({ variant: "destructive", title: "Failed to load rooms", description: e.message });
+            } finally {
+                setLoading(false);
+            }
         }
-    }, [isOpen, fetchRooms]);
+    }, [isOpen, facility, toast]);
 
     const handleSaveRoom = (updatedRoom: any) => {
-        // Mock save for now
+        // This is a mock save as we don't have a direct update service call here yet
         setAllRooms(prev => prev.map(a => a.fmGuid === updatedRoom.fmGuid ? updatedRoom : a));
         setEditingRoom(null);
         toast({ title: "Room Saved", description: `${updatedRoom.commonName || 'Room'} has been updated (simulated).` });
@@ -118,11 +107,11 @@ const RoomListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:(
                                         <th className="p-3"></th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-zinc-800">
+                                <tbody className="divide-y divide-zinc-800 text-zinc-300 font-medium">
                                     {sortedAndFilteredRooms.map(room => (
                                         <tr key={room.fmGuid} className="hover:bg-zinc-800/50">
                                             <td className="p-3 font-mono text-xs text-zinc-400">{room.designation}</td>
-                                            <td className="p-3 font-medium">{room.commonName || '-'}</td>
+                                            <td className="p-3 font-medium text-white">{room.commonName || '-'}</td>
                                             <td className="p-3 text-zinc-500">{room.levelDesignation || '-'}</td>
                                             <td className="p-3 font-mono text-xs">{room.NTA || room.area || '-'} m²</td>
                                             <td className="p-3 text-right">
@@ -151,6 +140,7 @@ const RoomListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:(
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 {Object.entries(editingRoom).map(([key, value]) => {
                                     const isReadOnly = key === 'fmGuid' || key === 'objectType' || key.toLowerCase().includes('guid');
+                                    if (typeof value === 'object' && value !== null) return null; // Don't show complex objects like 'children'
                                     return (
                                         <div key={key}>
                                             <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block truncate flex items-center gap-2">{key} {isReadOnly && <Lock size={10}/>}</label>

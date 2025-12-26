@@ -39,7 +39,7 @@ import ApiDocViewer from '@/components/app/views/ApiDocViewer';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
 import { buildTree, filterTree } from '@/lib/app-utils';
 
-export const AppContext = createContext<any>(null);
+export const AppContext = createContext<{theme: string, facilities: any[], allData: any[]}>({ theme: 'dark', facilities: [], allData: []});
 
 function AppContent() {
     const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
@@ -66,6 +66,7 @@ function AppContent() {
     const [zoomTarget, setZoomTarget] = useState<any>(null);
     const [appConfigs, setAppConfigs] = useState(DEFAULT_APP_CONFIGS);
     const [facilities, setFacilities] = useState<any[]>([]); 
+    const [fullData, setFullData] = useState<any[]>([]);
     const [fullTree, setFullTree] = useState<any[]>([]);
     const [mockInsightsOpen, setMockInsightsOpen] = useState(false);
 
@@ -77,9 +78,10 @@ function AppContent() {
         if (manual) setStatusMessage({ type: 'loading', text: 'Connecting to Asset+...' });
 
         try {
-            const dataArray = await queryAssetPlus([["objectType", "=", 2], "or", ["objectType", "=", 3]]);
+            const dataArray = await queryAssetPlus([["objectType", "=", 2], "or", ["objectType", "=", 3], "or", ["objectType", "=", 4]]);
             if (!Array.isArray(dataArray)) throw new Error("API did not return a valid data array.");
 
+            setFullData(dataArray);
             const { tree, facilities: portfolioItems } = buildTree(dataArray);
             
             setFullTree(tree);
@@ -96,6 +98,7 @@ function AppContent() {
             setStatusMessage({ type: 'error', text: e.message || 'Failed to fetch data from Asset+.' });
             setFacilities([]);
             setFullTree([]);
+            setFullData([]);
         } finally {
             setIsLoadingData(false);
             if (manual) {
@@ -312,7 +315,7 @@ function AppContent() {
     };
 
     return (
-        <AppContext.Provider value={{ theme, facilities }}>
+        <AppContext.Provider value={{ theme, facilities, allData: fullData }}>
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans`}>
                 
                 {isSidebarExpanded && (
@@ -410,7 +413,7 @@ function AppContent() {
                 <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={(c: any) => setAppConfigs(c)} />
                 <ObjectEditModal isOpen={isObjectEditOpen} onClose={() => setObjectEditOpen(false)} object={editingObject} onSave={handleSaveObject} />
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} facilities={facilities} initialAssistant={aiAssistantType} />
-                <AssetListModal isOpen={isAssetsOpen} onClose={() => setIsAssetsOpen(false)} facility={assetsFacility} />
+                <AssetListModal isOpen={isAssetsOpen} onClose={() => setIsAssetsOpen(false)} facility={assetsFacility} allData={fullData} />
                 <RoomListModal isOpen={isRoomsOpen} onClose={() => setIsRoomsOpen(false)} facility={assetsFacility} />
                 <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={assetsFacility} onSave={handleSaveNewAsset} />
 
@@ -432,6 +435,7 @@ export default function App() {
     
 
     
+
 
 
 

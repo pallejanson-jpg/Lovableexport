@@ -1,13 +1,14 @@
 'use client';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useContext } from 'react';
 import { Package, X as XIcon, Loader2, Save, Pencil, Lock, Search, ArrowDown, ArrowUp } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
-import { getBimObjectPropertyData, updateAssetPlus, queryAssetPlus } from '@/services/asset-plus-service';
+import { getBimObjectPropertyData, updateAssetPlus } from '@/services/asset-plus-service';
 import { useToast } from '@/hooks/use-toast';
+import { AppContext } from '@/app/page';
 
-const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:()=>void, facility:any}) => {
-    const [allAssets, setAllAssets] = useState<any[]>([]);
+const AssetListModal = ({ isOpen, onClose, facility, allData }: {isOpen:boolean, onClose:()=>void, facility:any, allData: any[]}) => {
+    const [assets, setAssets] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [editingAsset, setEditingAsset] = useState<any>(null);
@@ -15,66 +16,30 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
     const [sort, setSort] = useState<{key: string, dir: 'asc' | 'desc'}>({key: 'commonName', dir: 'asc'});
     const { toast } = useToast();
 
-    const fetchAssets = useCallback(async () => {
-        if (!facility?.fmGuid) return;
-        setLoading(true);
-        setError(null);
-        try {
-            // Step 1: Query for all objects of type 4 (Assets) that belong to this building.
-            const assetObjects = await queryAssetPlus([
-                ["buildingFmGuid", "=", facility.fmGuid],
-                "and",
-                ["objectType", "=", 4]
-            ]);
-
-            if (!assetObjects || assetObjects.length === 0) {
-                setAllAssets([]);
-                return;
-            }
-
-            // Step 2: Get the detailed properties for all the assets we found.
-            const assetFmGuids = assetObjects.map((a: any) => a.fmGuid);
-            const propertiesData = await getBimObjectPropertyData({ fmGuids: assetFmGuids });
-
-            // Step 3: Combine the base object data with its detailed properties.
-            const detailedAssets = assetObjects.map((asset: any) => {
-                const propsForThisAsset = propertiesData.filter((p: any) => p.bimObjectId === asset.bimObjectId);
-                return {
-                    ...asset,
-                    properties: propsForThisAsset,
-                };
-            });
-
-            setAllAssets(detailedAssets);
-            
-        } catch (e: any) {
-            setError(e.message || "Failed to fetch assets.");
-            console.error("Failed to fetch assets:", e);
-        } finally {
-            setLoading(false);
-        }
-    }, [facility]);
-
-
     useEffect(() => {
-        if (isOpen) {
-            fetchAssets();
+        if (isOpen && facility && allData) {
+            const facilityAssets = allData.filter(item => item.buildingFmGuid === facility.fmGuid && item.objectType === 4);
+            setAssets(facilityAssets);
         }
-    }, [isOpen, fetchAssets]);
+    }, [isOpen, facility, allData]);
 
     const handleSaveAsset = async (updatedAsset: any) => {
         const assetToSave: any = {
             fmGuid: updatedAsset.fmGuid,
         };
 
-        updatedAsset.properties.forEach((p: any) => {
-            assetToSave[p.name] = p.value;
+        // This assumes properties are directly on the object for editing.
+        // A more complex scenario might involve a separate properties array.
+        Object.keys(updatedAsset).forEach(key => {
+             if (!['children', 'id', 'type', 'forceOpen'].includes(key)) {
+                assetToSave[key] = updatedAsset[key];
+            }
         });
 
         try {
             await updateAssetPlus(assetToSave);
-            await fetchAssets();
-            toast({ title: "Asset Saved", description: `${assetToSave.commonName || 'Asset'} has been updated.` });
+            // We can't easily refresh here without a full data refetch prop
+            toast({ title: "Asset Saved", description: `${assetToSave.commonName || 'Asset'} has been updated. Data will refresh on next global sync.` });
         } catch(e:any) {
             toast({ variant: "destructive", title: "Save Failed", description: e.message });
         } finally {
@@ -89,21 +54,19 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
             setSort({ key, dir: 'asc' });
         }
     };
-
+    
     const getPropertyValue = (asset: any, propName: string) => {
-        const prop = asset.properties?.find((p: any) => p.name === propName);
-        return prop?.value ?? asset[propName] ?? '-';
+        return asset[propName] ?? '-';
     };
 
     const sortedAndFilteredAssets = useMemo(() => {
-        return allAssets
+        return assets
             .filter(asset => {
                 if (!filter) return true;
                 const lowerFilter = filter.toLowerCase();
-                const commonName = getPropertyValue(asset, 'commonName')?.toLowerCase() || '';
-                const designation = getPropertyValue(asset, 'designation')?.toLowerCase() || '';
-                const category = getPropertyValue(asset, 'ObjectTypeValue')?.toLowerCase() || '';
-                return commonName.includes(lowerFilter) || designation.includes(lowerFilter) || category.includes(lowerFilter);
+                const commonName = String(getPropertyValue(asset, 'commonName')).toLowerCase();
+                const designation = String(getPropertyValue(asset, 'designation')).toLowerCase();
+                return commonName.includes(lowerFilter) || designation.includes(lowerFilter);
             })
             .sort((a, b) => {
                 const valA = getPropertyValue(a, sort.key) || '';
@@ -112,7 +75,7 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                 if (valA > valB) return sort.dir === 'asc' ? 1 : -1;
                 return 0;
             });
-    }, [allAssets, filter, sort]);
+    }, [assets, filter, sort]);
     
     const SortableHeader = ({ tKey, label, className = '' }: { tKey: string; label: string, className?: string }) => (
         <th className={`p-3 font-semibold text-zinc-400 cursor-pointer ${className}`} onClick={() => handleSort(tKey)}>
@@ -153,7 +116,7 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                                 <tr className="border-b border-zinc-800">
                                     <SortableHeader tKey="commonName" label="Common Name" className="w-1/3" />
                                     <SortableHeader tKey="designation" label="Designation" className="w-1/3" />
-                                    <SortableHeader tKey="ObjectTypeValue" label="Kategori" className="w-1/3" />
+                                    <SortableHeader tKey="categoryName" label="Kategori" className="w-1/3" />
                                     <th className="p-3 w-[100px]"></th>
                                 </tr>
                             </thead>
@@ -162,7 +125,7 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                                     <tr key={asset.fmGuid} className="hover:bg-zinc-800/50">
                                         <td className="p-3 font-medium truncate">{getPropertyValue(asset, 'commonName')}</td>
                                         <td className="p-3 font-mono text-xs text-zinc-400 truncate">{getPropertyValue(asset, 'designation')}</td>
-                                        <td className="p-3 text-zinc-500 truncate">{getPropertyValue(asset, 'ObjectTypeValue')}</td>
+                                        <td className="p-3 text-zinc-500 truncate">{getPropertyValue(asset, 'categoryName')}</td>
                                         <td className="p-3 text-right">
                                             <AppButton variant="ghost" className="text-xs h-7" onClick={() => setEditingAsset(asset)}>Redigera</AppButton>
                                         </td>
@@ -187,19 +150,17 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                         </div>
                         <ScrollArea className="flex-1 p-6">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {editingAsset.properties && editingAsset.properties.map((prop: any) => {
-                                    const isReadOnly = prop.readOnly || prop.name.toLowerCase().includes('guid');
+                                {Object.entries(editingAsset).map(([key, value]) => {
+                                    const isReadOnly = key.toLowerCase().includes('guid') || ['id', 'objectType', 'children', 'type'].includes(key);
+                                    if (typeof value === 'object' && value !== null) return null; // Don't show complex objects
                                     return (
-                                        <div key={prop.id}>
-                                            <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block truncate flex items-center gap-2">{prop.name} {isReadOnly && <Lock size={10}/>}</label>
+                                        <div key={key}>
+                                            <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block truncate flex items-center gap-2">{key} {isReadOnly && <Lock size={10}/>}</label>
                                             <input 
                                                 className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed" 
-                                                value={String(prop.value ?? '')}
+                                                value={String(value ?? '')}
                                                 readOnly={isReadOnly}
-                                                onChange={e => !isReadOnly && setEditingAsset((prev: any) => ({ 
-                                                    ...prev,
-                                                    properties: prev.properties.map((p: any) => p.id === prop.id ? {...p, value: e.target.value} : p)
-                                                }))}
+                                                onChange={e => !isReadOnly && setEditingAsset((prev: any) => ({ ...prev, [key]: e.target.value }))}
                                             />
                                         </div>
                                     );
