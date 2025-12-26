@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, useCallback, useContext, useMemo } from 'react';
 import { 
     MessageSquare, Search, Sparkles, LayoutDashboard, Box, Settings, 
-    User, Bell, Database, FileJson, CheckCircle2, 
+    User, Bell, Database, FileQuestion, CheckCircle2, 
     Sun, Moon, MoreVertical, Menu as MenuIcon, Activity, Archive, X as XIcon, ExternalLink, 
     ChevronRight, FileText, ArrowLeft, MapPin, Home,
     Building2, LayoutGrid, Globe, AlertTriangle, Info,
@@ -37,7 +37,6 @@ export const AppContext = React.createContext<{ theme: string; allData?: any[] }
 function AppContent() {
     const { toast } = useToast();
     const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
-    const [isRightSidebarOpen, setRightSidebarOpen] = useState(false);
     const [theme, setTheme] = useState('dark');
     const [activeApp, setActiveApp] = useState('home');
     const [viewMode, setViewMode] = useState('grid');
@@ -217,8 +216,8 @@ function AppContent() {
         }
     };
     
-    const openGunnar = () => {
-        setAiAssistantType('gunnar');
+    const openAssistant = (type: string) => {
+        setAiAssistantType(type);
         setIsAiOpen(true);
     };
 
@@ -240,6 +239,33 @@ function AppContent() {
     const openRoomList = (facility: any) => { setModalFacility(facility); setIsRoomListOpen(true); }
     const openCreateAsset = (facility: any) => { setModalFacility(facility); setIsCreateAssetOpen(true); }
 
+    const renderHomePage = () => {
+        return (
+            <div className="h-full relative overflow-hidden">
+                <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)', filter: 'brightness(0.3)' }} />
+                <div className="relative h-full flex flex-col items-center justify-start text-center p-8 pt-[15vh] space-y-6">
+                    <h1 className="text-4xl md:text-7xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to<br />My SWG</h1>
+                    <p className="max-w-xl text-zinc-300 text-lg md:text-xl opacity-90">Your digital backbone for digital twin and property data</p>
+
+                    <div className="pt-12 w-full max-w-2xl mx-auto">
+                        <div className="bg-black/20 backdrop-blur-md border border-white/10 rounded-2xl p-6">
+                            <h3 className="text-lg font-bold text-white mb-4 flex items-center justify-center gap-2"><Sparkles className="text-purple-400"/> AI-Assistenter</h3>
+                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <button onClick={() => openAssistant('gunnar')} className="bg-zinc-800/50 hover:bg-zinc-700/70 p-4 rounded-xl flex items-center gap-4 transition-all group border border-white/10">
+                                    <div className="w-10 h-10 bg-green-500/20 rounded-full flex items-center justify-center text-green-400 group-hover:bg-green-500 group-hover:text-white"><Database size={20} /></div>
+                                    <div className="text-left"><div className="font-bold text-white">Gunnar</div><div className="text-xs text-zinc-400">Dataassistent</div></div>
+                                </button>
+                                <button onClick={() => openAssistant('ilean')} className="bg-zinc-800/50 hover:bg-zinc-700/70 p-4 rounded-xl flex items-center gap-4 transition-all group border border-white/10">
+                                    <div className="w-10 h-10 bg-blue-500/20 rounded-full flex items-center justify-center text-blue-400 group-hover:bg-blue-500 group-hover:text-white"><FileQuestion size={20} /></div>
+                                    <div className="text-left"><div className="font-bold text-white">Ilean</div><div className="text-xs text-zinc-400">Dokumentassistent</div></div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     const renderContent = () => {
         if (activeApp === 'insights') return <InsightsDashboard />;
@@ -263,7 +289,7 @@ function AppContent() {
                 />
             );
         }
-        if (activeApp === 'home') return <div className="h-full relative overflow-hidden"><div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)', filter: 'brightness(0.3)' }} /><div className="relative h-full flex flex-col items-center justify-start text-center p-8 pt-[15vh] space-y-6"><h1 className="text-4xl md:text-7xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to<br />My SWG</h1><p className="max-w-xl text-zinc-300 text-lg md:text-xl opacity-90">Your digital backbone for digital twin and property data</p></div></div>;
+        if (activeApp === 'home') return renderHomePage();
         if (activeApp === 'portfolio') {
             if (viewMode === 'map' || viewMode === '360' || viewMode === '2d' || viewMode === '3d') return <CesiumViewer facilities={treeData.facilities} onSearchAndZoom={zoomTarget} viewMode={viewMode} activeFacility={selectedFacility} onSelectFacility={(f:any) => setSelectedFacility(f)} />;
             return (
@@ -323,8 +349,7 @@ function AppContent() {
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
 
                 {isSidebarExpanded && <div className="fixed inset-0 bg-black/50 z-20 md:hidden backdrop-blur-sm transition-opacity" onClick={() => setIsSidebarExpanded(false)} />}
-                {isRightSidebarOpen && <div className="fixed inset-0 bg-black/50 z-20 md:hidden backdrop-blur-sm transition-opacity" onClick={() => setRightSidebarOpen(false)} />}
-
+                
                 <aside className={`fixed md:static inset-y-0 left-0 z-30 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-56' : '-translate-x-full md:translate-x-0 md:w-16'} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
                     <div className="p-2 flex h-16 border-b border-zinc-800 items-center justify-center">
                         <AppButton onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} variant="ghost" className="h-10 w-10"> <MenuIcon size={20} /> </AppButton>
@@ -364,16 +389,10 @@ function AppContent() {
                                 <AppButton onClick={() => setUserMenuOpen(!userMenuOpen)} variant="ghost" className={`w-9 h-9 p-0 rounded-full ${t.card} border ${t.border}`}><UserIcon size={16} className={t.text} /></AppButton>
                                 {userMenuOpen && <div className="absolute right-0 top-12 w-60 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl py-2 z-50 text-white"><div className="px-4 py-2 border-b border-zinc-800 mb-1"><p className="text-sm font-bold">Admin Session</p></div><AppButton onClick={() => { setConfigOpen(true); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><Settings size={14} /> Inställningar</AppButton><AppButton onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark'); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><Moon size={14} /> Ändra Tema</AppButton></div>}
                             </div>
-                             <AppButton variant="ghost" onClick={() => setRightSidebarOpen(true)} className="h-9 w-9 p-0 text-zinc-400 md:hidden"><MoreVerticalIcon size={18}/></AppButton>
                         </div>
                     </header>
                     <main className="flex-1 relative overflow-auto bg-[#050505] flex flex-col md:flex-row">
                         <div className="flex-1 overflow-auto h-full">{renderContent()}</div>
-                         <aside className={`fixed inset-y-0 right-0 z-30 w-16 ${t.bgSec} border-l ${t.border} flex-col items-center py-6 gap-6 shadow-2xl transition-transform duration-300 hidden md:flex`}>
-                           <AppButton variant="ghost" title="Dataassistent (Gunnar)" onClick={openGunnar}><Bot size={20} className="text-purple-500"/></AppButton>
-                           <AppButton variant="ghost" title="Support"><HelpCircle size={20} className="text-blue-500"/></AppButton>
-                           <AppButton variant="ghost" title="Chatt"><MessageSquare size={20} className="text-orange-500"/></AppButton>
-                        </aside>
                     </main>
                 </div>
                  <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={(c) => setAppConfigs(c)} />
