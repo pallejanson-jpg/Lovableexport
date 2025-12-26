@@ -73,17 +73,29 @@ function AppContent() {
                 ["objectType", "=", 3], "or", 
                 ["objectType", "=", 4] 
             ]);
+            
             setAllData(data);
             const { tree, facilities } = buildTree(data);
             setTreeData({ tree, facilities });
 
             if (manual) {
-                toast({
-                    title: "Synkning lyckades!",
-                    description: `Hämtade ${facilities.length} byggnader och ${data.length - facilities.length} andra objekt.`,
-                });
+                if (facilities.length > 0) {
+                     toast({
+                        title: "Synkning lyckades!",
+                        description: `Hämtade ${facilities.length} byggnader och ${data.length - facilities.length} andra objekt.`,
+                    });
+                    setSyncStatus('success');
+                } else {
+                    toast({
+                        variant: "destructive",
+                        title: "Anslutning OK, men inga byggnader returnerades.",
+                        description: `API-svaret innehöll ${data.length} objekt totalt.`,
+                    });
+                     setSyncStatus('warning');
+                }
+            } else {
+                 setSyncStatus('success');
             }
-            setSyncStatus('success');
 
         } catch (e: any) {
             console.error("Sync Error:", e);
