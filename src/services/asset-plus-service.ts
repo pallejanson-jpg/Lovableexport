@@ -46,6 +46,7 @@ export async function queryAssetPlus(filter?: any): Promise<any> {
         outputType: "raw"
     };
 
+    // Only add filter to payload if it is provided and valid
     if (filter) {
         payload.filter = filter;
     }

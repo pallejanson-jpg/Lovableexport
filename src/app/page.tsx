@@ -65,7 +65,11 @@ function AppContent() {
         setIsLoadingData(true);
         setSyncStatus('loading');
         try {
-            const buildings = await queryAssetPlus([["objectType", "=", 2]]);
+            const allObjects = await queryAssetPlus();
+            const buildings = allObjects.filter((item: any) => item.objectType === 2);
+            
+            console.log(`API hittade ${allObjects.length} objekt, varav ${buildings.length} är byggnader.`);
+
             const facilitiesWithImages = buildings.map((f:any) => ({
                 ...f,
                 name: f.buildingCommonName || f.name || 'Unnamed Building',
@@ -367,7 +371,7 @@ function AppContent() {
                             </div>
                         </div>
                     </header>
-                    <main className="flex-1 relative overflow-auto bg-[#050505] flex flex-col md:flex-row">
+                    <main className="flex-1 relative overflow-auto bg-[#050505] flex">
                         <div className="flex-1 overflow-auto h-full">{renderContent()}</div>
                          <aside className="w-80 border-l border-zinc-800 bg-zinc-900/50 p-6 hidden lg:block">
                             <h3 className="text-lg font-bold text-white mb-4">Höger Meny</h3>
