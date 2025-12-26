@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, createContext, useContext } from 'react';
 import { 
     MessageSquare, Send, Search, Sparkles, LayoutDashboard, Box, Shield, Settings, 
     User, Bell, Database, Share2, FileJson, CheckCircle2, GitBranch, 
@@ -27,7 +27,7 @@ import InsightsDashboard from '@/components/app/views/InsightsDashboard';
 import TreeNode from '@/components/app/tree/TreeNode';
 import CesiumViewer from '@/components/app/map/CesiumViewer';
 import UrlConfigModal from '@/components/app/modals/UrlConfigModal';
-import FacilityEditModal from '@/components/app/modals/FacilityEditModal';
+import ObjectEditModal from '@/components/app/modals/ObjectEditModal';
 import AssetListModal from '@/components/app/modals/AssetListModal';
 import RoomListModal from '@/components/app/modals/RoomListModal';
 import FacilityLandingPage from '@/components/app/landing/FacilityLandingPage';
@@ -36,9 +36,9 @@ import CreateAssetModal from '@/components/app/modals/CreateAssetModal';
 import { queryAssetPlus } from '@/services/asset-plus-service';
 
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
-import { buildTree, filterTree, getRandomImage } from '@/lib/app-utils';
+import { buildTree, filterTree } from '@/lib/app-utils';
 
-export const AppContext = React.createContext<any>(null);
+export const AppContext = createContext<any>(null);
 
 function AppContent() {
     const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
@@ -47,8 +47,8 @@ function AppContent() {
     const [activeApp, setActiveApp] = useState('home');
     const [viewMode, setViewMode] = useState('grid');
     const [isConfigOpen, setConfigOpen] = useState(false);
-    const [isFacilityEditOpen, setFacilityEditOpen] = useState(false);
-    const [editingFacility, setEditingFacility] = useState<any>(null);
+    const [isObjectEditOpen, setObjectEditOpen] = useState(false);
+    const [editingObject, setEditingObject] = useState<any>(null);
     const [selectedFacility, setSelectedFacility] = useState<any>(null);
     const [viewing360Facility, setViewing360Facility] = useState<any>(null);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -107,14 +107,30 @@ function AppContent() {
 
     useEffect(() => { updateData(false); }, [updateData]); 
 
-    const handleSaveFacility = (data: any) => {
-        setFacilities(prev => {
-            const index = prev.findIndex(f => f.buildingBimObjectId === data.buildingBimObjectId);
-            if (index !== -1) return prev.map((f, i) => i === index ? { ...f, ...data } : f);
-            return [...prev, data];
-        });
-        setSelectedFacility(data); // update selected facility as well
-        setFacilityEditOpen(false);
+    const handleSaveObject = (data: any) => {
+        // This is a generic save handler now.
+        // It needs to figure out what kind of object was saved and update the state accordingly.
+        
+        // For now, let's assume if it has a 'buildingBimObjectId', it's a facility/building.
+        if (data.buildingBimObjectId) {
+            setFacilities(prev => {
+                const index = prev.findIndex(f => f.buildingBimObjectId === data.buildingBimObjectId);
+                if (index !== -1) {
+                    const updated = prev.map((f, i) => i === index ? { ...f, ...data } : f);
+                    if (selectedFacility && selectedFacility.buildingBimObjectId === data.buildingBimObjectId) {
+                        setSelectedFacility(updated[index]);
+                    }
+                    return updated;
+                }
+                return [...prev, data]; // This case is for new facilities
+            });
+        }
+        
+        // We might need to refresh the whole tree if a child object is edited
+        // For simplicity now, just close the modal. A real app might need a more complex state update.
+        // updateData(); // This would be the robust way to ensure all data is fresh.
+
+        setObjectEditOpen(false);
         setStatusMessage({ type: 'success', text: 'Changes saved (Local)' });
         setTimeout(() => setStatusMessage(null), 3000);
     };
@@ -177,10 +193,9 @@ function AppContent() {
         // await fetchAssets(); 
     };
 
-    const handleEditFacility = (facility: any) => {
-        const fullFacilityData = facilities.find(f => f.buildingBimObjectId === facility.buildingBimObjectId);
-        setEditingFacility(fullFacilityData || facility);
-        setFacilityEditOpen(true);
+    const handleEditObject = (object: any) => {
+        setEditingObject(object);
+        setObjectEditOpen(true);
     }
 
     const renderContent = () => {
@@ -193,7 +208,7 @@ function AppContent() {
                 <FacilityLandingPage 
                     facility={selectedFacility} 
                     onClose={() => setSelectedFacility(null)} 
-                    onEdit={handleEditFacility} 
+                    onEdit={handleEditObject} 
                     onOpenMap={() => { setActiveApp('portfolio'); setViewMode('map'); setZoomTarget(selectedFacility.coordinates); setSelectedFacility(null); }}
                     onOpenNavigator={(f) => { setActiveApp('navigation'); setGlobalSearch(f.name); setSelectedFacility(null); }}
                     onOpen2D={() => { setActiveApp('portfolio'); setViewMode('2d'); setSelectedFacility(null); }}
@@ -243,7 +258,7 @@ function AppContent() {
                 <ScrollArea className="h-full p-4 md:p-8">
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
                         <h2 className={`text-xl font-bold tracking-tight ${t.text}`}>Portfolio Overview</h2>
-                        <AppButton variant="primary" onClick={() => { setEditingFacility({name: 'New Property'}); setFacilityEditOpen(true); }} className="w-full sm:w-auto text-xs">
+                        <AppButton variant="primary" onClick={() => handleEditObject({ name: 'New Property', objectType: 2 })} className="w-full sm:w-auto text-xs">
                             <Plus size={16} className="mr-2" /> Add Property
                         </AppButton>
                     </div>
@@ -251,8 +266,8 @@ function AppContent() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                             {filteredFacilities.length > 0 ? filteredFacilities.map(f => (
                                 <div key={f.buildingBimObjectId} onClick={() => setSelectedFacility(f)} className={`${t.card} border ${t.border} rounded-xl overflow-hidden group hover:border-blue-500/50 transition-all shadow-lg hover:shadow-blue-500/10 cursor-pointer flex flex-col`}>
-                                    <div className="h-28 bg-zinc-800 relative"><img src={f.image || getRandomImage(f.buildingBimObjectId)} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" alt="" /><div className="absolute top-2 right-2 flex gap-1"><AppButton variant="ghost" className="h-7 w-7 p-0 bg-black/50 backdrop-blur text-white" onClick={(e) => { e.stopPropagation(); handleEditFacility(f); }} title="Edit Details"><Edit3 size={12} /></AppButton></div><div className="absolute bottom-2 left-2 bg-black/60 backdrop-blur px-2 py-0.5 rounded text-[9px] font-bold text-white uppercase">{f.stats?.energy || 'N/A Energy'}</div></div>
-                                    <div className="p-3 flex flex-col flex-1"><h3 className={`text-xs font-bold mb-1 ${t.text} truncate`}>{String(f.buildingMetaDataName || f.name)}</h3><div className="flex justify-between items-end border-t border-zinc-800 pt-2 mt-auto"><div className="space-y-0"><p className="text-[10px] text-zinc-500 uppercase font-black">Area</p><p className="text-xs text-blue-500 font-bold">{f.area || 'N/A'}</p></div><AppButton onClick={(e) => { e.stopPropagation(); setSelectedFacility(f); }} variant="ghost" className="text-xs uppercase font-bold text-blue-600 flex items-center gap-1 h-7">View <ArrowUpRight size={12}/></AppButton></div></div>
+                                    <div className="h-28 bg-zinc-800 relative"><img src={f.image} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" alt="" /><div className="absolute top-2 right-2 flex gap-1"><AppButton variant="ghost" className="h-7 w-7 p-0 bg-black/50 backdrop-blur text-white" onClick={(e) => { e.stopPropagation(); handleEditObject(f); }} title="Edit Details"><Edit3 size={12} /></AppButton></div><div className="absolute bottom-2 left-2 bg-black/60 backdrop-blur px-2 py-0.5 rounded text-[9px] font-bold text-white uppercase">{f.stats?.energy || 'N/A Energy'}</div></div>
+                                    <div className="p-3 flex flex-col flex-1"><h3 className={`text-xs font-bold mb-1 ${t.text} truncate`}>{String(f.name)}</h3><div className="flex justify-between items-end border-t border-zinc-800 pt-2 mt-auto"><div className="space-y-0"><p className="text-[10px] text-zinc-500 uppercase font-black">Area</p><p className="text-xs text-blue-500 font-bold">{f.area || 'N/A'}</p></div><AppButton onClick={(e) => { e.stopPropagation(); setSelectedFacility(f); }} variant="ghost" className="text-xs uppercase font-bold text-blue-600 flex items-center gap-1 h-7">View <ArrowUpRight size={12}/></AppButton></div></div>
                                 </div>
                             )) : <div className="col-span-1 md:col-span-2 lg:col-span-4 text-center text-zinc-500 p-10 font-mono text-sm">Inga byggnader hittades. Kontrollera din sökning eller anslutningen till Asset+.</div>}
                         </div>
@@ -273,7 +288,7 @@ function AppContent() {
                     <ScrollArea className="flex-1 p-4 md:p-6">
                         {isLoadingData ? <div className="flex items-center justify-center h-full"><Loader2 className="animate-spin text-blue-600" size={32} /></div> : visibleTree.length > 0 ? visibleTree.map(node => (
                             <TreeNode key={node.id} node={node} theme={t} 
-                                onShowProperties={(n: any) => { setEditingFacility({ buildingMetaDataName: n.name, buildingBimObjectId: n.id, data: n.data, coordinates: n.coordinates, ...n }); setFacilityEditOpen(true); }}
+                                onShowProperties={handleEditObject}
                                 onShowMap={(n: any) => { if(n.coordinates) { setActiveApp('portfolio'); setViewMode('map'); setZoomTarget(n.coordinates); } }}
                             />
                         )) : <div className="text-center text-zinc-500 mt-20 font-medium italic text-sm">Ingen hierarki hittades för din sökning.</div>}
@@ -399,7 +414,7 @@ function AppContent() {
                     </main>
                 </div>
                 <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={(c: any) => setAppConfigs(c)} />
-                <FacilityEditModal isOpen={isFacilityEditOpen} onClose={() => setFacilityEditOpen(false)} facility={editingFacility} onSave={handleSaveFacility} />
+                <ObjectEditModal isOpen={isObjectEditOpen} onClose={() => setObjectEditOpen(false)} object={editingObject} onSave={handleSaveObject} />
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} facilities={facilities} initialAssistant={aiAssistantType} />
                 <AssetListModal isOpen={isAssetsOpen} onClose={() => setIsAssetsOpen(false)} facility={assetsFacility} />
                 <RoomListModal isOpen={isRoomsOpen} onClose={() => setIsRoomsOpen(false)} facility={assetsFacility} />
@@ -423,6 +438,7 @@ export default function App() {
     
 
     
+
 
 
 

@@ -34,7 +34,7 @@ const TreeNode = ({ node, level = 0, theme, onShowProperties, onShowMap }: {node
                 </div>
                 
                 <div className="flex items-center gap-1 pl-2" onClick={(e) => e.stopPropagation()}>
-                    {node.type === 'building' && onShowMap && (
+                    {node.coordinates && onShowMap && (
                          <Button variant="ghost" className="h-6 w-6 p-0 text-zinc-400 hover:text-blue-400 hover:bg-blue-500/10" onClick={(e) => { e.stopPropagation(); onShowMap(node); }} title="Visa på karta">
                             <Globe size={14} />
                         </Button>

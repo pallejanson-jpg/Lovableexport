@@ -70,11 +70,11 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
             {/* Main Content */}
             <div className="flex-1 flex flex-col overflow-hidden">
                 <div className="h-32 relative w-full shrink-0">
-                    <img src={facility.image || getRandomImage(facility.buildingBimObjectId)} className="w-full h-full object-cover" alt="Building hero" />
+                    <img src={facility.image} className="w-full h-full object-cover" alt="Building hero" />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] to-transparent" />
                     
                     <div className="absolute bottom-4 left-8">
-                        <h1 className="text-xl font-black text-white mb-1">{facility.buildingMetaDataName || facility.name}</h1>
+                        <h1 className="text-xl font-black text-white mb-1">{facility.name}</h1>
                         <div className="flex items-center gap-2 text-xs text-zinc-300">
                             <MapPin size={12} className="text-blue-500"/> 
                             <span>{facility.address || 'No Address'}</span>
@@ -88,10 +88,10 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                             <AppButton variant="ghost" onClick={() => onEdit(facility)} className="text-xs gap-2"><Edit3 size={14}/> Redigera</AppButton>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6 text-xs">
-                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">Namn</label><p className="font-medium text-white truncate">{facility.buildingMetaDataName || facility.name}</p></div>
+                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">Namn</label><p className="font-medium text-white truncate">{facility.name}</p></div>
                             <div><label className="text-[10px] uppercase font-bold text-zinc-500">Adress</label><p className="font-medium text-white truncate">{facility.address || '-'}</p></div>
                             <div><label className="text-[10px] uppercase font-bold text-zinc-500">Area</label><p className="font-medium text-white">{facility.area || '-'}</p></div>
-                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">FmGUID</label><p className="font-mono text-xs text-zinc-400 truncate">{facility.fmGuid || facility.buildingBimObjectId}</p></div>
+                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">FmGUID</label><p className="font-mono text-xs text-zinc-400 truncate">{facility.fmGuid}</p></div>
                             <div><label className="text-[10px] uppercase font-bold text-zinc-500">Ivion Site ID</label><p className="font-mono text-sm text-green-400">{facility.ivionSiteId || 'Not Configured'}</p></div>
                         </div>
                     </div>
