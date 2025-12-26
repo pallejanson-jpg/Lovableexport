@@ -68,28 +68,82 @@ function AppContent() {
         if (manual) toast({ title: "Uppdaterar data...", description: "Ansluter till Asset+ API." });
 
         try {
-            const data = await queryAssetPlus([
-                ["objectType", "=", 2], "or", 
-                ["objectType", "=", 3], "or", 
-                ["objectType", "=", 4] 
-            ]);
+            const config = appConfigs.asset_plus;
             
-            setAllData(data);
-            const { tree, facilities } = buildTree(data);
+            if (!config.url || !config.authUrl || !config.clientId || !config.username) {
+                throw new Error("Konfiguration saknas");
+            }
+
+            const body = new URLSearchParams();
+            body.append('client_id', config.clientId);
+            body.append('username', config.username);
+            body.append('password', config.password);
+            body.append('grant_type', 'password');
+            body.append('scope', 'openid');
+            
+            const authRes = await fetch(config.authUrl, { method: 'POST', body });
+            if (!authRes.ok) throw new Error(`Auth misslyckades (${authRes.status})`);
+            const authData = await authRes.json();
+            const token = authData.access_token;
+            
+            const baseUrl = config.url.endsWith('/') ? config.url : config.url + '/';
+            
+            const payload = {
+                outputType: "raw",
+                apiKey: config.subscriptionKey
+            };
+
+            const dataRes = await fetch(`${baseUrl}PublishDataServiceGetMerged`, {
+                method: 'POST',
+                headers: { 
+                    'Authorization': `Bearer ${token}`, 
+                    'Content-Type': 'application/json', 
+                    'Ocp-Apim-Subscription-Key': config.subscriptionKey 
+                },
+                body: JSON.stringify(payload)
+            });
+            
+            if (!dataRes.ok) throw new Error(`Serverfel (${dataRes.status})`);
+            
+            const raw = await dataRes.text();
+            
+            let parsedData;
+            try {
+                parsedData = JSON.parse(raw);
+                if (typeof parsedData === 'string') {
+                    parsedData = JSON.parse(parsedData);
+                }
+            } catch (e) {
+                parsedData = { data: [] };
+            }
+
+            let dataArray = [];
+            if (Array.isArray(parsedData)) {
+                dataArray = parsedData;
+            } else if (Array.isArray(parsedData.data)) {
+                dataArray = parsedData.data;
+            }
+            
+            const normalizedData = dataArray.map(item => ({
+                ...item
+            }));
+
+            setAllData(normalizedData);
+            const { tree, facilities } = buildTree(normalizedData);
             setTreeData({ tree, facilities });
 
             if (manual) {
                 if (facilities.length > 0) {
                      toast({
                         title: "Synkning lyckades!",
-                        description: `Hämtade ${facilities.length} byggnader och ${data.length - facilities.length} andra objekt.`,
+                        description: `Hämtade ${facilities.length} byggnader och ${normalizedData.length - facilities.length} andra objekt.`,
                     });
                     setSyncStatus('success');
                 } else {
                     toast({
                         variant: "destructive",
                         title: "Anslutning OK, men inga byggnader returnerades.",
-                        description: `API-svaret innehöll ${data.length} objekt totalt.`,
+                        description: `API-svaret innehöll ${normalizedData.length} objekt totalt.`,
                     });
                      setSyncStatus('warning');
                 }
@@ -112,7 +166,8 @@ function AppContent() {
                 setTimeout(() => setSyncStatus('idle'), 5000);
             }
         }
-    }, []);
+    }, [appConfigs.asset_plus, toast]);
+
 
     useEffect(() => {
         updateData(false);
