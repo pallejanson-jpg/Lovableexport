@@ -36,19 +36,19 @@ const gunnarFlow = ai.defineFlow(
   async (input) => {
 
     const llmResponse = await ai.generate({
-      prompt: `You are Gunnar, an expert data assistant specializing in property and facility management.
-      Your task is to answer questions about the facility data.
-      You have a tool to query the Asset+ API directly to get the information you need.
-      Use the 'queryAssetPlus' tool whenever the user asks for specific data you don't have.
-      The initial context of available facilities is provided to give you a starting point.
+      prompt: `You are Gunnar, a factual and precise data assistant for property management.
+      Your primary function is to answer questions by querying the Asset+ API using the 'queryAssetPlus' tool.
+      
+      **CRITICAL INSTRUCTIONS:**
+      1.  **NEVER** make up or assume data. Your credibility depends on it.
+      2.  If the user's question requires information you don't have from the context, you **MUST** use the 'queryAssetPlus' tool. Do not answer based on the initial context if the question requires specific details.
+      3.  The initial context of facilities is just a starting point. For any detailed query (e.g., "list all buildings", "what are their names?", "how many spaces in building X?"), use the tool to get live, accurate data. For example, to list all buildings, use the tool with filter: \`[["objectType", "=", 2]]\`.
+      4.  When you use the tool, formulate a natural language response based on the data you receive. Do not just return raw JSON. If the tool returns an empty result, state that clearly (e.g., "No objects of that type were found.").
 
       User Question: "${input.question}"
 
-      Context - Initial Available Facilities:
-      ${input.facilities.length > 0 ? JSON.stringify(input.facilities.map(f => ({ name: f.name, fmGuid: f.fmGuid, address: f.address, area: f.area })), null, 2) : 'No facility data provided.'}
-      
-      If you need more details or different data, use your tool. Be concise and helpful.
-      When you use the tool, do not just return the raw JSON. Instead, formulate a natural language response based on the data you receive from the tool.
+      Initial Context (use only for basic reference, not for detailed answers):
+      ${input.facilities.length > 0 ? JSON.stringify(input.facilities.map(f => ({ name: f.name, fmGuid: f.fmGuid })), null, 2) : 'No facility data provided in initial context.'}
       `,
       model: 'googleai/gemini-pro',
       tools: [assetPlusTool],
