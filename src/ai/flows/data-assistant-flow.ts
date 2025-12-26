@@ -48,6 +48,7 @@ const gunnarFlow = ai.defineFlow(
       ${input.facilities.length > 0 ? JSON.stringify(input.facilities.map(f => ({ name: f.name, fmGuid: f.fmGuid, address: f.address, area: f.area })), null, 2) : 'No facility data provided.'}
       
       If you need more details or different data, use your tool. Be concise and helpful.
+      When you use the tool, do not just return the raw JSON. Instead, formulate a natural language response based on the data you receive from the tool.
       `,
       model: 'googleai/gemini-pro',
       tools: [assetPlusTool],
@@ -55,8 +56,8 @@ const gunnarFlow = ai.defineFlow(
 
     const toolCalls = llmResponse.toolCalls();
     if (toolCalls.length > 0) {
-      // Handle tool calls if any (though for this setup, we expect the model to use the tool and then generate text)
-      // This part could be expanded for more complex agentic behavior.
+      // This part is for more complex agentic behavior where you might want to intercept tool calls.
+      // For this setup, we let Genkit handle the tool call and response automatically.
     }
 
     return {
