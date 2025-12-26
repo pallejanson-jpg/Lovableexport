@@ -86,22 +86,15 @@ export async function updateAssetPlus(data: any): Promise<any> {
     const config = DEFAULT_APP_CONFIGS.asset_plus;
     const accessToken = await getAssetPlusToken();
 
-    const payload = {
-        "data": [data],
-        "identity": ["fmGuid"],
-        "ignoreMissing": "false", // Do not create new if not exists
-        "purge": "false"
-    };
-
-    // The correct endpoint for publishing data changes is PublishDataServicePost
-    const updateResponse = await fetch(`${config.url}/PublishDataServicePost`, {
-        method: 'POST',
+    // According to openapi.json, EditObject is a PUT request
+    const updateResponse = await fetch(`${config.url}/EditObject?hasFileUpload=false`, {
+        method: 'PUT',
         headers: {
             'Authorization': `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
             'Ocp-Apim-Subscription-Key': config.subscriptionKey
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(data),
         cache: 'no-store'
     });
 
