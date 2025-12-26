@@ -403,7 +403,7 @@ function AppContent() {
                 </div>
                 <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={(c: any) => setAppConfigs(c)} onTestToken={testTokenFetch} />
                 <FacilityEditModal isOpen={isFacilityEditOpen} onClose={() => setFacilityEditOpen(false)} facility={editingFacility} onSave={handleSaveFacility} />
-                <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} />
+                <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} facilities={facilities} />
                 <AssetListModal isOpen={isAssetsOpen} onClose={() => setIsAssetsOpen(false)} facility={assetsFacility} appConfigs={appConfigs} />
                 <RoomListModal isOpen={isRoomsOpen} onClose={() => setIsRoomsOpen(false)} facility={assetsFacility} appConfigs={appConfigs} />
                 <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={assetsFacility} onSave={handleSaveNewAsset} />
@@ -416,6 +416,8 @@ function AppContent() {
 
 export default function App() { return <ErrorBoundary><AppContext.Consumer>{(context) => <AppContent {...context} />}</AppContext.Consumer></ErrorBoundary>; }
 App.contextType = AppContext;
+    
+
     
 
     

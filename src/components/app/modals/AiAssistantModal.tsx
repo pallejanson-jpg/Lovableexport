@@ -5,7 +5,7 @@ import { AppButton as Button } from '../common/AppButton';
 import { askGunnar } from '@/ai/flows/data-assistant-flow';
 import type { AskGunnarInput } from '@/ai/schema/data-assistant-schema';
 
-const AiAssistantModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void}) => {
+const AiAssistantModal = ({ isOpen, onClose, facilities }: {isOpen: boolean, onClose: ()=>void, facilities: any[]}) => {
     const [assistantType, setAssistantType] = useState<string | null>(null);
     const [messages, setMessages] = useState<any[]>([]);
     const [input, setInput] = useState('');
@@ -28,7 +28,7 @@ const AiAssistantModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>vo
 
         try {
             if (assistantType === 'gunnar') {
-                const aiResponse = await askGunnar({ question: input, facilities: [] }); // Context can be added here
+                const aiResponse = await askGunnar({ question: input, facilities: facilities });
                 setMessages(prev => [...prev, { role: 'gunnar', content: aiResponse.answer }]);
             } else {
                  setMessages(prev => [...prev, { role: 'ilean', content: "I'm still under development." }]);
@@ -119,3 +119,5 @@ const AiAssistantModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>vo
 };
 
 export default AiAssistantModal;
+
+    
