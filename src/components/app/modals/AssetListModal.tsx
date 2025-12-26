@@ -3,11 +3,11 @@ import React, { useState, useEffect, useCallback, useMemo, useContext } from 're
 import { Package, X as XIcon, Loader2, Save, Pencil, Lock, Search, ArrowDown, ArrowUp } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
-import { getBimObjectPropertyData, updateAssetPlus } from '@/services/asset-plus-service';
+import { getBimObjectPropertyData, updateAssetPlus, queryAssetPlus } from '@/services/asset-plus-service';
 import { useToast } from '@/hooks/use-toast';
 import { AppContext } from '@/app/page';
 
-const AssetListModal = ({ isOpen, onClose, facility, allData }: {isOpen:boolean, onClose:()=>void, facility:any, allData: any[]}) => {
+const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:()=>void, facility:any}) => {
     const [assets, setAssets] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -16,20 +16,58 @@ const AssetListModal = ({ isOpen, onClose, facility, allData }: {isOpen:boolean,
     const [sort, setSort] = useState<{key: string, dir: 'asc' | 'desc'}>({key: 'commonName', dir: 'asc'});
     const { toast } = useToast();
 
-    useEffect(() => {
-        if (isOpen && facility && allData) {
-            const facilityAssets = allData.filter(item => item.buildingFmGuid === facility.fmGuid && item.objectType === 4);
-            setAssets(facilityAssets);
+    const fetchAssets = useCallback(async () => {
+        if (!facility) return;
+        setLoading(true);
+        setError(null);
+        try {
+            // First, get all asset objects for the building
+            const assetObjects = await queryAssetPlus([["buildingFmGuid", "=", facility.fmGuid], "and", ["objectType", "=", 4]]);
+            
+            if (!assetObjects || assetObjects.length === 0) {
+                setAssets([]);
+                return;
+            }
+
+            // Then, get the detailed properties for these assets
+            const assetFmGuids = assetObjects.map((a: any) => a.fmGuid);
+            const propertiesData = await getBimObjectPropertyData({ fmGuids: assetFmGuids });
+
+            // Create a map of properties by fmGuid
+            const propertiesMap = new Map<string, any>();
+            propertiesData.forEach((prop: any) => {
+                if (!propertiesMap.has(prop.fmGuid)) {
+                    propertiesMap.set(prop.fmGuid, { fmGuid: prop.fmGuid });
+                }
+                propertiesMap.get(prop.fmGuid)[prop.name] = prop.value;
+            });
+            
+            const combinedAssets = assetObjects.map((asset:any) => ({
+                ...asset,
+                ...propertiesMap.get(asset.fmGuid),
+            }));
+
+            setAssets(combinedAssets);
+        } catch (e: any) {
+            console.error("Failed to fetch assets", e);
+            setError(e.message || "Could not load assets.");
+            toast({ variant: 'destructive', title: 'Failed to load assets', description: e.message });
+        } finally {
+            setLoading(false);
         }
-    }, [isOpen, facility, allData]);
+    }, [facility, toast]);
+
+    useEffect(() => {
+        if (isOpen) {
+            fetchAssets();
+        }
+    }, [isOpen, fetchAssets]);
 
     const handleSaveAsset = async (updatedAsset: any) => {
         const assetToSave: any = {
             fmGuid: updatedAsset.fmGuid,
         };
 
-        // This assumes properties are directly on the object for editing.
-        // A more complex scenario might involve a separate properties array.
         Object.keys(updatedAsset).forEach(key => {
              if (!['children', 'id', 'type', 'forceOpen'].includes(key)) {
                 assetToSave[key] = updatedAsset[key];
@@ -38,8 +76,8 @@ const AssetListModal = ({ isOpen, onClose, facility, allData }: {isOpen:boolean,
 
         try {
             await updateAssetPlus(assetToSave);
-            // We can't easily refresh here without a full data refetch prop
-            toast({ title: "Asset Saved", description: `${assetToSave.commonName || 'Asset'} has been updated. Data will refresh on next global sync.` });
+            toast({ title: "Asset Saved", description: `${assetToSave.commonName || 'Asset'} has been updated.` });
+            fetchAssets(); // Re-fetch to show updated data
         } catch(e:any) {
             toast({ variant: "destructive", title: "Save Failed", description: e.message });
         } finally {
