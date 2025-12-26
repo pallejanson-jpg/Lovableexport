@@ -81,7 +81,7 @@ function AppContent() {
 
         try {
             // Corrected filter to use "in" operator
-            const dataArray = await queryAssetPlus([["objectType", "in", [2, 3, 4]]]);
+            const dataArray = await queryAssetPlus([["objectType", "=", 2], "or", ["objectType", "=", 3], "or", ["objectType", "=", 4]]);
             if (!Array.isArray(dataArray)) throw new Error("API did not return a valid data array.");
 
             setFullData(dataArray);
