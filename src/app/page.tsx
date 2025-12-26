@@ -31,8 +31,8 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AppButton } from '@/components/app/common/AppButton';
 
-import { getHierarchy, updateAssetPlus } from '@/services/asset-plus-service';
-import { buildTree, filterTree } from '@/lib/app-utils';
+import { getHierarchy, updateAssetPlus, queryAssetPlus } from '@/services/asset-plus-service';
+import { buildTree, filterTree, getRandomImage, getRandomizedCoordinates } from '@/lib/app-utils';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
 
 import CesiumViewer from '@/components/app/map/CesiumViewer';
@@ -46,12 +46,10 @@ import AssetListModal from '@/components/app/modals/AssetListModal';
 import RoomListModal from '@/components/app/modals/RoomListModal';
 import CreateAssetModal from '@/components/app/modals/CreateAssetModal';
 import { useToast } from '@/hooks/use-toast';
+import TreeNode from '@/components/app/tree/TreeNode';
 
-const inferPropertyType = (value: any) => {
-    if (typeof value === 'boolean') return 4;
-    if (typeof value === 'number') return Number.isInteger(value) ? 1 : 2;
-    return 0; // Default to string
-};
+
+export const AppContext = createContext<any>(null);
 
 const READ_ONLY_KEYS = [
     'fmGuid', 'objectType', 'children', 'forceOpen', 'type', 'id', 'status', 'image', 'coordinates',
@@ -59,70 +57,6 @@ const READ_ONLY_KEYS = [
     'spaceFmGuid', 'spaceDesignation', 'spaceCommonName', 'inRoomDesignation', 'ObjectTypeValue',
     'createdBy', 'createdDate', 'modifiedBy', 'modifiedDate', 'isValid', 'validationStatus'
 ];
-
-export const AppContext = createContext<any>(null);
-
-const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, level: number, onShowMatrix: (node: any) => void, onNodeClick: (node: any) => void }) => {
-    const [isOpen, setIsOpen] = useState(level < 1 || !!node.forceOpen);
-
-    useEffect(() => {
-        if (node.forceOpen) {
-            setIsOpen(true);
-        }
-    }, [node.forceOpen]);
-
-    const isBuilding = node.type === 'building';
-    const isLevel = node.type === 'level';
-    const isSpace = node.type === 'space';
-    const isAsset = node.type === 'asset';
-    const hasChildren = node.children && node.children.length > 0;
-
-    const handleToggle = () => setIsOpen(!isOpen);
-
-    const Icon = isBuilding ? Building2 : isLevel ? Layers : isSpace ? DoorOpen : Package;
-    const color = isBuilding ? 'text-blue-500' : isLevel ? 'text-amber-500' : isSpace ? 'text-emerald-500' : 'text-purple-500';
-
-    return (
-        <div className="select-none">
-            <div
-                className="group flex items-center gap-2 p-2 rounded-md hover:bg-zinc-800 transition-colors cursor-pointer"
-                style={{ paddingLeft: `${level * 16 + (hasChildren ? 0 : 24)}px` }}
-                onClick={() => onNodeClick(node)}
-            >
-                {hasChildren && (
-                    <div onClick={(e) => { e.stopPropagation(); handleToggle(); }} className="p-1 -ml-1 text-zinc-500 hover:text-white">
-                        <ChevronRight size={14} className={`transition-transform ${isOpen ? 'rotate-90' : ''}`} />
-                    </div>
-                )}
-                <Icon size={16} className={`${color} shrink-0`} />
-                <span className="truncate text-sm text-zinc-300 group-hover:text-white">{node.name || 'Unnamed'}</span>
-
-                <div className="flex-1" />
-
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <TooltipProvider>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-7 w-7 text-zinc-500 hover:text-emerald-400 hover:bg-zinc-800" onClick={(e) => { e.stopPropagation(); onShowMatrix(node); }}>
-                                    <TableIcon size={15} />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent><p>Show Properties</p></TooltipContent>
-                        </Tooltip>
-                    </TooltipProvider>
-                </div>
-            </div>
-
-            {isOpen && hasChildren && (
-                <div className="animate-in slide-in-from-top-1 duration-200">
-                    {node.children.map((child: any) => (
-                        <TreeNode key={child.id} node={child} level={level + 1} onShowMatrix={onShowMatrix} onNodeClick={onNodeClick} />
-                    ))}
-                </div>
-            )}
-        </div>
-    );
-};
 
 export default function MDP() {
     const { toast } = useToast();
@@ -154,7 +88,10 @@ export default function MDP() {
     // App configs
     const [appConfigs, setAppConfigs] = useState(DEFAULT_APP_CONFIGS);
 
-    const filteredTree = useMemo(() => filterTree(treeData, searchTerm), [treeData, searchTerm]);
+    const filteredTree = useMemo(() => {
+        if (!searchTerm.trim()) return treeData;
+        return filterTree(treeData, searchTerm);
+    }, [treeData, searchTerm]);
 
     const updateData = async (force = false) => {
         if (!force && fullData.length > 0) return;
@@ -163,9 +100,9 @@ export default function MDP() {
         try {
             const hierarchyData = await getHierarchy();
             setFullData(hierarchyData);
-            const { tree, facilities } = buildTree(hierarchyData);
+            const { tree, facilities: f } = buildTree(hierarchyData);
             setTreeData(tree);
-            setFacilities(facilities);
+            setFacilities(f);
             toast({ title: "Data Synced", description: "Successfully fetched the latest data." });
         } catch (err: any) {
             console.error("Data fetch failed:", err);
@@ -193,9 +130,14 @@ export default function MDP() {
     };
 
     const handleNodeClick = (node: any) => {
-        if (node.type === 'building') {
-            setLandingFacility(node);
-            setActiveView('landing');
+        if (node.type === 'building' || node.type === 'group') {
+            const facility = facilities.find(f => f.fmGuid === (node.fmGuid || node.buildingFmGuid));
+            if (facility) {
+              setLandingFacility(facility);
+              setActiveView('landing');
+            } else {
+              toast({ variant: 'destructive', title: "Facility Not Found", description: "Could not find the facility details for this building." });
+            }
         } else {
             setEditingObject(node);
         }
@@ -219,7 +161,7 @@ export default function MDP() {
                 return (
                     <div className="flex-1 flex flex-col min-h-0 bg-black">
                         <div className="p-4 border-b border-zinc-800 flex justify-between items-center shrink-0">
-                            <div className="flex items-center gap-3">
+                            <div className="flex-shrink-0">
                                 <h2 className="text-base font-black italic uppercase whitespace-nowrap text-white">Building Navigator</h2>
                                 <p className="text-xs text-zinc-500">Building &gt; Level &gt; Space</p>
                             </div>
@@ -233,7 +175,7 @@ export default function MDP() {
                                         <Input placeholder="Filter hierarchy..." className="pl-9 h-9 text-xs bg-zinc-950 border-zinc-800" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
                                         {searchTerm && <XCircle onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white cursor-pointer" size={16}/>}
                                     </div>
-                                    {filteredTree.map(node => <TreeNode key={node.id} node={node} level={0} onShowMatrix={setEditingObject} onNodeClick={handleNodeClick} />)}
+                                    {filteredTree.map(node => <TreeNode key={node.id} node={node} onShowMatrix={setEditingObject} onNodeClick={handleNodeClick} />)}
                                 </div>
                             </ScrollArea>
                         </div>
@@ -360,3 +302,5 @@ export default function MDP() {
         </AppContext.Provider>
     );
 }
+
+    

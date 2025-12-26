@@ -1,4 +1,3 @@
-
 import { BUILDING_IMAGES, NORDIC_CITIES } from './constants';
 
 export const getRandomImage = (id: string | number) => {
@@ -38,9 +37,18 @@ export function buildTree(flatData: any[]) {
             children: [] 
         };
 
-        // Identify root buildings (where objectType is 2 and fmGuid matches buildingFmGuid)
-        if (item.objectType === 2 && id === item.buildingFmGuid) {
-            rootItems.push(itemMap[id]);
+        // Identify root buildings (where objectType is 2)
+        if (item.objectType === 2) {
+             // Heuristic: If it's a building, its fmGuid might be the same as its buildingFmGuid, or it might not have a levelFmGuid.
+             // This logic might need to be adjusted based on the actual data shape.
+            const isBuilding = item.fmGuid === item.buildingFmGuid;
+            const isLevel = !isBuilding;
+
+             if (isBuilding) {
+                if (!rootItems.some(root => root.id === id)) {
+                    rootItems.push(itemMap[id]);
+                }
+            }
         }
     });
 
@@ -52,15 +60,19 @@ export function buildTree(flatData: any[]) {
             parentId = item.spaceFmGuid;
         } else if (item.objectType === 3 && item.levelFmGuid) { // Space -> Level
             parentId = item.levelFmGuid;
-        } else if (item.objectType === 2 && item.buildingFmGuid && item.fmGuid !== item.buildingFmGuid) { // Level -> Building
-            parentId = item.buildingFmGuid;
+        } else if (item.objectType === 2 && item.fmGuid !== item.buildingFmGuid) { // Level -> Building
+             parentId = item.buildingFmGuid;
         }
 
         if (parentId && itemMap[parentId]) {
-            // Check for duplicates before pushing
             if (!itemMap[parentId].children.some((child: any) => child.id === item.id)) {
                 itemMap[parentId].children.push(item);
             }
+        } else if (item.objectType === 2 && item.fmGuid !== item.buildingFmGuid) {
+            // This is a level whose building might not be in the rootItems yet, add it.
+             if (item.buildingFmGuid && itemMap[item.buildingFmGuid] && !rootItems.some(root => root.id === item.buildingFmGuid)) {
+                 rootItems.push(itemMap[item.buildingFmGuid]);
+             }
         }
     });
     
@@ -79,7 +91,9 @@ export function buildTree(flatData: any[]) {
             .reduce((sum, space) => sum + (parseFloat(space.NTA) || parseFloat(space.area) || 0), 0);
         building.area = area > 0 ? `${area.toFixed(0)} m²` : 'N/A';
         
-        facilities.push({ ...building });
+        const buildingFacilityData = { ...building };
+        delete buildingFacilityData.children;
+        facilities.push(buildingFacilityData);
 
         // Sort levels
         building.children.sort((a: any, b: any) => (a.levelDesignation || a.designation || '').localeCompare(b.levelDesignation || b.designation || '', undefined, { numeric: true }));
@@ -118,11 +132,33 @@ export function buildTree(flatData: any[]) {
 export function filterTree(nodes: any[], term: string): any[] {
     if (!nodes) return [];
     const lowerTerm = String(term).toLowerCase();
+
     return nodes.map(node => {
         if (!node) return null;
-        const filteredChildren = filterTree(node.children || [], term);
-        const matchesSelf = String(node.name || '').toLowerCase().includes(lowerTerm);
-        if (matchesSelf || filteredChildren.length > 0) return { ...node, children: filteredChildren, forceOpen: filteredChildren.length > 0 || !term };
+        
+        const hasChildren = node.children && node.children.length > 0;
+        const filteredChildren = hasChildren ? filterTree(node.children, term) : [];
+        
+        let searchableText = "";
+        const name = node.name || "";
+        const commonName = node.commonName || "";
+        const designation = node.designation || "";
+        const buildingDesignation = node.buildingDesignation || "";
+        
+        searchableText = `${name} ${commonName} ${designation} ${buildingDesignation}`.toLowerCase();
+
+        const matchesSelf = searchableText.includes(lowerTerm);
+        const hasMatchingChildren = filteredChildren.length > 0;
+
+        if (matchesSelf || hasMatchingChildren) {
+            return {
+                ...node,
+                children: filteredChildren,
+                forceOpen: hasMatchingChildren && !!term, // Only force open if searching and children match
+            };
+        }
         return null;
     }).filter(Boolean);
 }
+
+    

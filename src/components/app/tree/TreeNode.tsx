@@ -1,70 +1,77 @@
 'use client';
 import React, { useState, useEffect } from 'react';
-import { Building2, Layers, DoorOpen, Cuboid, ChevronRight, Globe, FileText } from 'lucide-react';
-import { AppButton as Button } from '../common/AppButton';
+import { Building2, Layers, DoorOpen, Package, ChevronRight, Table as TableIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-const TreeNode = ({ node, level = 0, theme, onShowProperties, onShowMap }: {node: any, level?: number, theme: Record<string,string>, onShowProperties: (node:any)=>void, onShowMap: (node:any)=>void}) => {
-    const [isOpen, setIsOpen] = useState(level === 0 || !!node.forceOpen);
-    
-    useEffect(() => { 
-        if(node.forceOpen) setIsOpen(true); 
-    }, [node.forceOpen]);
-    
-    if (!node) return null;
-    
-    const getIcon = () => {
-        switch (node.type) {
-            case 'building':
-                return <Building2 size={14} className="text-blue-500"/>;
-            case 'level':
-                return <Layers size={14} className="text-green-600"/>;
-            case 'space':
-                return <DoorOpen size={14} className="text-orange-500"/>;
-            case 'asset':
-                return <Cuboid size={14} className="text-purple-500"/>;
-            default:
-                return <Cuboid size={14} className="text-gray-500"/>;
+const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, level: number, onShowMatrix: (node: any) => void, onNodeClick: (node: any) => void }) => {
+    const [isOpen, setIsOpen] = useState(level < 1 || !!node.forceOpen);
+
+    useEffect(() => {
+        if (node.forceOpen) {
+            setIsOpen(true);
         }
-    };
+    }, [node.forceOpen]);
 
+    const isBuilding = node.type === 'building';
+    const isLevel = node.type === 'level';
+    const isSpace = node.type === 'space';
+    const isAsset = node.type === 'asset';
     const hasChildren = node.children && node.children.length > 0;
 
     const handleToggle = (e: React.MouseEvent) => {
         e.stopPropagation();
-        if(hasChildren) {
-            setIsOpen(!isOpen);
+        setIsOpen(!isOpen);
+    };
+
+    const handleNodeClick = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (node.type === 'building' || (node.type === 'group' && level === 0) || !hasChildren) {
+          onNodeClick(node);
+        } else {
+          setIsOpen(!isOpen);
         }
     };
 
+    const Icon = isBuilding ? Building2 : isLevel ? Layers : isSpace ? DoorOpen : Package;
+    const color = isBuilding ? 'text-blue-500' : isLevel ? 'text-amber-500' : isSpace ? 'text-emerald-500' : 'text-purple-500';
+
     return (
         <div className="select-none">
-            <div 
-                className={`flex items-center justify-between p-2 rounded cursor-pointer hover:bg-zinc-800/50 transition-colors text-xs group border-b border-transparent hover:border-zinc-800`} 
-                style={{ paddingLeft: `${level * 1.25}rem` }} 
-                onClick={handleToggle}
+            <div
+                className="group flex items-center gap-2 p-2 rounded-md hover:bg-zinc-800 transition-colors cursor-pointer"
+                style={{ paddingLeft: `${level * 16 + (hasChildren ? 0 : 24)}px` }}
+                onClick={handleNodeClick}
             >
-                <div className="flex items-center gap-2 overflow-hidden flex-1">
-                    {hasChildren ? (
-                        <ChevronRight size={14} className={`text-zinc-500 transition-transform shrink-0 ${isOpen ? 'rotate-90' : ''}`} />
-                    ) : <span className="w-3.5 shrink-0" />}
-                    {getIcon()}
-                    <span className={`truncate font-medium ${level === 0 ? 'text-white' : 'text-zinc-300'}`}>{String(node.name || 'Unnamed')}</span>
-                </div>
-                
-                <div className="flex items-center gap-1 pl-2">
-                    {node.coordinates && onShowMap && (
-                         <Button variant="ghost" className="h-6 w-6 p-0 text-zinc-400 hover:text-blue-400 hover:bg-blue-500/10" onClick={(e) => { e.stopPropagation(); onShowMap(node); }} title="Visa på karta">
-                            <Globe size={14} />
-                        </Button>
-                    )}
-                    <Button variant="ghost" className="h-6 w-6 p-0 text-zinc-400 hover:text-white hover:bg-zinc-700" onClick={(e) => { e.stopPropagation(); onShowProperties(node); }} title="Visa egenskaper">
-                        <FileText size={14} />
-                    </Button>
+                {hasChildren && (
+                    <div onClick={handleToggle} className="p-1 -ml-1 text-zinc-500 hover:text-white">
+                        <ChevronRight size={14} className={`transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+                    </div>
+                )}
+                <Icon size={16} className={`${color} shrink-0`} />
+                <span className="truncate text-sm text-zinc-300 group-hover:text-white">{node.name || 'Unnamed'}</span>
+
+                <div className="flex-1" />
+
+                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-7 w-7 text-zinc-500 hover:text-emerald-400 hover:bg-zinc-800" onClick={(e) => { e.stopPropagation(); onShowMatrix(node); }}>
+                                    <TableIcon size={15} />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent><p>Show Properties</p></TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
                 </div>
             </div>
+
             {isOpen && hasChildren && (
-                <div className="border-l border-zinc-800 ml-3">
-                    {node.children.map((child: any) => <TreeNode key={child.id} node={child} level={level + 1} theme={theme} onShowProperties={onShowProperties} onShowMap={onShowMap} />)}
+                <div className="animate-in slide-in-from-top-1 duration-200">
+                    {node.children.map((child: any) => (
+                        <TreeNode key={child.id} node={child} level={level + 1} onShowMatrix={onShowMatrix} onNodeClick={onNodeClick} />
+                    ))}
                 </div>
             )}
         </div>
@@ -72,3 +79,5 @@ const TreeNode = ({ node, level = 0, theme, onShowProperties, onShowMap }: {node
 };
 
 export default TreeNode;
+
+    
