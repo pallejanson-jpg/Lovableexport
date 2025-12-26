@@ -1,3 +1,4 @@
+
 import { BUILDING_IMAGES, NORDIC_CITIES } from './constants';
 
 export const getRandomImage = (id: string | number) => {
@@ -26,42 +27,34 @@ export function buildTree(flatData: any[]) {
     const rootItems: any[] = [];
     const facilities: any[] = [];
 
-    // First pass: create a map of all items.
+    // First pass: create a map of all items and identify root nodes (buildings)
     flatData.forEach(item => {
         const id = item.fmGuid;
         if (!id) return;
-        itemMap[id] = { 
-            ...item,
-            id: id, 
-            children: [] 
-        };
+        
+        item.id = id;
+        item.children = [];
+        itemMap[id] = item;
+
+        // It's a building if it's objectType 2 and its fmGuid is its buildingFmGuid
+        if (item.objectType === 2 && item.fmGuid === item.buildingFmGuid) {
+            rootItems.push(item);
+        }
     });
 
-    // Second pass: link children to parents and identify root buildings.
+    // Second pass: link children to their parents
     Object.values(itemMap).forEach(item => {
         let parentId: string | null = null;
-        
-        if (item.objectType === 4 && item.spaceFmGuid) { // Asset -> Space
+        if (item.objectType === 4 && item.spaceFmGuid) { // Asset
             parentId = item.spaceFmGuid;
-        } else if (item.objectType === 3 && item.levelFmGuid) { // Space -> Level
+        } else if (item.objectType === 3 && item.levelFmGuid) { // Space
             parentId = item.levelFmGuid;
-        } else if (item.objectType === 2 && item.fmGuid !== item.buildingFmGuid) { // Level -> Building
-             // This logic needs to be robust, sometimes a level's parent building might not be in the map if data is partial
+        } else if (item.objectType === 2 && item.fmGuid !== item.buildingFmGuid) { // Level
             parentId = item.buildingFmGuid;
         }
-
+        
         if (parentId && itemMap[parentId]) {
-            // Avoid duplicates if data is messy
-            if (!itemMap[parentId].children.some((child: any) => child.id === item.id)) {
-                itemMap[parentId].children.push(item);
-            }
-        } else if (item.objectType === 2) {
-             // It's a building, add to root
-             if (item.fmGuid === item.buildingFmGuid) { // Ensure it is a top-level building
-                 if (!rootItems.some(root => root.id === item.id)) {
-                    rootItems.push(item);
-                 }
-             }
+            itemMap[parentId].children.push(item);
         }
     });
     
@@ -69,25 +62,22 @@ export function buildTree(flatData: any[]) {
     const finalTree = rootItems.map(building => {
         building.name = building.buildingCommonName || building.name || 'Unnamed Building';
         building.type = 'building';
-        building.image = getRandomImage(building.id);
         
-        if (!building.coordinates?.lat) {
-            building.coordinates = getRandomizedCoordinates();
-        }
+        // Add image and coordinates if missing
+        if (!building.image) building.image = getRandomImage(building.id);
+        if (!building.coordinates?.lat) building.coordinates = getRandomizedCoordinates();
         
-        // Calculate area from all spaces within the building
         const area = flatData
             .filter(d => d.buildingFmGuid === building.id && d.objectType === 3 && (d.NTA || d.area))
             .reduce((sum, space) => sum + (parseFloat(space.NTA) || parseFloat(space.area) || 0), 0);
         building.area = area > 0 ? `${area.toFixed(0)} m²` : 'N/A';
         
-        // Add to facilities list for portfolio view
         facilities.push({ ...building });
 
-        // Sort levels by designation
+        // Sort levels
         building.children.sort((a: any, b: any) => (a.levelDesignation || a.designation || '').localeCompare(b.levelDesignation || b.designation || '', undefined, { numeric: true }));
 
-        // Process children recursively for naming and typing
+        // Process children recursively
         building.children.forEach((level: any) => {
              level.name = level.commonName || level.levelDesignation || level.designation;
              level.type = 'level';

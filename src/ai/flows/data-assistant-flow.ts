@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A data assistant AI agent capable of querying the Asset+ API.
@@ -41,8 +42,8 @@ const gunnarFlow = ai.defineFlow(
       
       **CRITICAL INSTRUCTIONS:**
       1.  **NEVER** make up or assume data. Your credibility depends on it.
-      2.  If the user's question requires information you don't have from the context, you **MUST** use the 'queryAssetPlus' tool. Do not answer based on the initial context if the question requires specific details.
-      3.  The initial context of facilities is just a starting point. For any detailed query (e.g., "list all buildings", "what are their names?", "how many spaces in building X?"), use the tool to get live, accurate data. For example, to list all buildings, use the tool with filter: \`[["objectType", "=", 2]]\`.
+      2.  If the user's question requires specific data (like names, counts, or lists of objects), you **MUST** use the 'queryAssetPlus' tool to get live, accurate data. Do not answer from memory or context.
+      3.  The initial context of facilities is just a starting point. For any detailed query (e.g., "list all buildings", "what are their names?", "how many spaces in building X?"), use the tool to get the information. For example, to list all buildings, use the tool with filter: \`[["objectType", "=", 2]]\`.
       4.  When you use the tool, formulate a natural language response based on the data you receive. Do not just return raw JSON. If the tool returns an empty result, state that clearly (e.g., "No objects of that type were found.").
 
       User Question: "${input.question}"
@@ -65,3 +66,4 @@ const gunnarFlow = ai.defineFlow(
     };
   }
 );
+
