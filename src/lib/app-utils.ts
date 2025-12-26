@@ -23,42 +23,53 @@ export function buildTree(flatData: any[]) {
         return { tree: [], facilities: [] };
     }
 
-    const hierarchy: { [key: string]: any } = {};
     const allItems: { [key: string]: any } = {};
+    const rootItems: any[] = [];
     const facilities: any[] = [];
 
-    // First pass: create nodes for all items and index them
+    // First pass: create nodes for all items and index them by their own fmGuid
     flatData.forEach(item => {
         const id = item.fmGuid;
-        if (!id) return;
-        allItems[id] = {
-            ...item,
-            id: id,
-            children: []
-        };
+        if (id) {
+            allItems[id] = { 
+                ...item, 
+                id: id,
+                children: [] 
+            };
+        }
     });
 
     // Second pass: link children to parents
     Object.values(allItems).forEach(item => {
         let parentId;
-        if (item.objectType === 4 && item.spaceFmGuid) { // Asset in a Space
-            parentId = item.spaceFmGuid;
-        } else if (item.objectType === 3 && item.levelFmGuid) { // Space on a Level
+        
+        // This logic correctly identifies parent-child relationships
+        if (item.objectType === 3) { // A space's parent is a level
             parentId = item.levelFmGuid;
-        } else if (item.objectType === 2 && item.buildingFmGuid && item.fmGuid !== item.buildingFmGuid) { // Level in a Building
+        } else if (item.objectType === 4) { // An asset's parent is a space
+             parentId = item.spaceFmGuid;
+        } else if (item.levelFmGuid && item.buildingFmGuid && item.levelFmGuid !== item.buildingFmGuid) { // A level's parent is a building
             parentId = item.buildingFmGuid;
-        } else if (item.objectType === 2 && item.fmGuid === item.buildingFmGuid) { // It's a building (root)
-             hierarchy[item.id] = item;
+        } else if (item.buildingFmGuid && item.fmGuid === item.buildingFmGuid) {
+            // This is a building, it's a root item
+            rootItems.push(item);
         }
 
         if (parentId && allItems[parentId]) {
-            allItems[parentId].children.push(item);
+            if (!allItems[parentId].children.some((child:any) => child.id === item.id)) {
+                allItems[parentId].children.push(item);
+            }
+        } else if (item.objectType === 2 && item.fmGuid === item.buildingFmGuid) {
+            // It's a building (root item), handled above
+        } else if (!rootItems.some(r => r.id === item.id)) {
+            // If it has no parent and isn't a root building, it might be a top-level item itself
+            // but for this structure, we focus on buildings as roots.
         }
     });
     
-    const tree = Object.values(hierarchy).map(building => {
-        // Assign type and sort children
-        building.type = 'group';
+    // Final assembly: process root items into the final tree
+    const tree = rootItems.map(building => {
+        building.type = 'group'; // or 'building'
         building.name = building.buildingCommonName || building.buildingDesignation || 'Unnamed Building';
         building.image = getRandomImage(building.id);
         if (!building.coordinates?.lat) {
@@ -71,6 +82,19 @@ export function buildTree(flatData: any[]) {
         building.area = area > 0 ? `${area.toFixed(0)} m²` : 'N/A';
         
         facilities.push(building);
+
+        // Populate levels from the allItems map
+        building.children = flatData
+            .filter(item => item.buildingFmGuid === building.id && item.levelFmGuid && item.levelFmGuid !== building.id)
+            .map(levelItem => allItems[levelItem.fmGuid])
+            .filter(Boolean) // Remove undefined
+            .reduce((acc: any[], current: any) => { // Remove duplicates
+                if (!acc.find((item: any) => item.id === current.id)) {
+                    acc.push(current);
+                }
+                return acc;
+            }, []);
+
 
         building.children.sort((a: any, b: any) => (a.designation || '').localeCompare(b.designation || '', undefined, { numeric: true }));
 
