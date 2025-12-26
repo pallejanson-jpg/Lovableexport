@@ -90,7 +90,15 @@ function AppContent() {
             const payload = {
                 outputType: "raw",
                 apiKey: config.subscriptionKey,
-                filter: [["objectType", "=", 1], "or", ["objectType", "=", 2]]
+                filter: [
+                    ["objectType", "=", 1],
+                    "or",
+                    ["objectType", "=", 2],
+                    "or",
+                    ["objectType", "=", 3],
+                    "or",
+                    ["objectType", "=", 4]
+                ]
             };
 
             const dataRes = await fetch(`${baseUrl}PublishDataServiceGetMerged`, {
@@ -393,6 +401,12 @@ function AppContent() {
                     </header>
                     <main className="flex-1 relative overflow-auto bg-[#050505] flex flex-col md:flex-row">
                         <div className="flex-1 overflow-auto h-full">{renderContent()}</div>
+                         <aside className="w-80 border-l border-zinc-800 bg-zinc-900/50 p-6 hidden lg:block">
+                            <h3 className="text-lg font-bold text-white mb-4">Höger Meny</h3>
+                            <div className="text-sm text-zinc-400">
+                                Innehållet för den högra menyn kan placeras här.
+                            </div>
+                        </aside>
                     </main>
                 </div>
                  <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={(c) => setAppConfigs(c)} />
