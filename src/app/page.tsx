@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import ErrorBoundary from '@/components/app/ErrorBoundary';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
-import { buildTree, filterTree, getRandomImage } from '@/lib/app-utils';
+import { buildTree, filterTree, getRandomImage, getRandomizedCoordinates } from '@/lib/app-utils';
 import { queryAssetPlus, updateAssetPlus } from '@/services/asset-plus-service';
 import { AppButton } from '@/components/app/common/AppButton';
 import { ScrollArea } from '@/components/app/common/ScrollArea';
