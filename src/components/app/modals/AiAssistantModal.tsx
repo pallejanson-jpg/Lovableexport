@@ -5,8 +5,8 @@ import { AppButton as Button } from '../common/AppButton';
 import { askGunnar } from '@/ai/flows/data-assistant-flow';
 import type { AskGunnarInput } from '@/ai/schema/data-assistant-schema';
 
-const AiAssistantModal = ({ isOpen, onClose, facilities }: {isOpen: boolean, onClose: ()=>void, facilities: any[]}) => {
-    const [assistantType, setAssistantType] = useState<string | null>(null);
+const AiAssistantModal = ({ isOpen, onClose, facilities, initialAssistant }: {isOpen: boolean, onClose: ()=>void, facilities: any[], initialAssistant: string | null}) => {
+    const [assistantType, setAssistantType] = useState<string | null>(initialAssistant);
     const [messages, setMessages] = useState<any[]>([]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -15,6 +15,13 @@ const AiAssistantModal = ({ isOpen, onClose, facilities }: {isOpen: boolean, onC
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     };
+
+    useEffect(() => {
+        if (isOpen && initialAssistant) {
+            setAssistantType(initialAssistant);
+             setMessages([{role: initialAssistant, content: `Hello! I am ${initialAssistant.charAt(0).toUpperCase() + initialAssistant.slice(1)}. How can I help you today?`}]);
+        }
+    }, [isOpen, initialAssistant]);
 
     useEffect(scrollToBottom, [messages]);
 
@@ -28,7 +35,7 @@ const AiAssistantModal = ({ isOpen, onClose, facilities }: {isOpen: boolean, onC
 
         try {
             if (assistantType === 'gunnar') {
-                const aiResponse = await askGunnar({ question: input, facilities: facilities });
+                const aiResponse = await askGunnar({ question: input, facilities: facilities || [] });
                 setMessages(prev => [...prev, { role: 'gunnar', content: aiResponse.answer }]);
             } else {
                  setMessages(prev => [...prev, { role: 'ilean', content: "I'm still under development." }]);
@@ -45,6 +52,11 @@ const AiAssistantModal = ({ isOpen, onClose, facilities }: {isOpen: boolean, onC
         setMessages([]);
         setAssistantType(null);
     }
+    
+    const selectAssistant = (type: string) => {
+        setAssistantType(type);
+        setMessages([{role: type, content: `Hello! I am ${type.charAt(0).toUpperCase() + type.slice(1)}. How can I help you today?`}]);
+    };
 
     if (!isOpen) return null;
 
@@ -58,11 +70,11 @@ const AiAssistantModal = ({ isOpen, onClose, facilities }: {isOpen: boolean, onC
                 {!assistantType ? (
                     <div className="space-y-4">
                         <p className="text-zinc-400 text-sm mb-4">Choose your assistant:</p>
-                        <button onClick={() => { setAssistantType('ilean'); setMessages([{role: 'ilean', content: "Hello! I am Ilean. How can I help you today?"}]) }} className="w-full bg-zinc-800 hover:bg-zinc-700 p-4 rounded-xl flex items-center gap-4 transition-all group">
+                        <button onClick={() => selectAssistant('ilean')} className="w-full bg-zinc-800 hover:bg-zinc-700 p-4 rounded-xl flex items-center gap-4 transition-all group">
                             <div className="w-10 h-10 bg-blue-500/20 rounded-full flex items-center justify-center text-blue-400 group-hover:bg-blue-500 group-hover:text-white"><FileQuestion size={20} /></div>
                             <div className="text-left"><div className="font-bold">Ilean</div><div className="text-xs text-zinc-500">Document Assistant</div></div>
                         </button>
-                        <button onClick={() => { setAssistantType('gunnar'); setMessages([{role: 'gunnar', content: "Hello! I am Gunnar. How can I help you today?"}]) }} className="w-full bg-zinc-800 hover:bg-zinc-700 p-4 rounded-xl flex items-center gap-4 transition-all group">
+                        <button onClick={() => selectAssistant('gunnar')} className="w-full bg-zinc-800 hover:bg-zinc-700 p-4 rounded-xl flex items-center gap-4 transition-all group">
                             <div className="w-10 h-10 bg-green-500/20 rounded-full flex items-center justify-center text-green-400 group-hover:bg-green-500 group-hover:text-white"><Database size={20} /></div>
                             <div className="text-left"><div className="font-bold">Gunnar</div><div className="text-xs text-zinc-500">Data Assistant</div></div>
                         </button>
@@ -119,5 +131,3 @@ const AiAssistantModal = ({ isOpen, onClose, facilities }: {isOpen: boolean, onC
 };
 
 export default AiAssistantModal;
-
-    

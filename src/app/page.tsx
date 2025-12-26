@@ -58,6 +58,7 @@ function AppContent() {
     const [syncStatus, setSyncStatus] = useState('idle'); // 'idle', 'loading', 'success', 'error'
     const [statusMessage, setStatusMessage] = useState<{type: string, text: string} | null>(null);
     const [isAiOpen, setIsAiOpen] = useState(false);
+    const [aiAssistantType, setAiAssistantType] = useState<string | null>(null);
     const [isAssetsOpen, setIsAssetsOpen] = useState(false);
     const [isRoomsOpen, setIsRoomsOpen] = useState(false);
     const [isCreateAssetOpen, setIsCreateAssetOpen] = useState(false);
@@ -153,6 +154,11 @@ function AppContent() {
         setAssetsFacility(facility);
         setIsCreateAssetOpen(true);
     };
+    
+    const handleLaunchAssistant = (type: 'gunnar' | 'ilean') => {
+        setAiAssistantType(type);
+        setIsAiOpen(true);
+    };
 
     const handleSaveNewAsset = async (newAssetData: any) => {
         // Here you would implement the API call to Asset+ to create the asset
@@ -195,7 +201,36 @@ function AppContent() {
             );
         }
 
-        if (activeApp === 'home') return <div className="h-full relative overflow-hidden"><div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)', filter: 'brightness(0.3)' }} /><div className="relative h-full flex flex-col items-center justify-center text-center p-8 space-y-6"><h1 className="text-4xl md:text-7xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to my SWG</h1><p className="max-w-xl text-zinc-300 text-lg md:text-xl opacity-90">Your digital backbone for digital twin and property data</p></div></div>;
+        if (activeApp === 'home') return (
+            <div className="h-full relative overflow-hidden flex flex-col">
+                <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)', filter: 'brightness(0.3)' }} />
+                <div className="relative flex-1 flex flex-col items-center justify-center text-center p-8 space-y-6">
+                    <h1 className="text-4xl md:text-7xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to my SWG</h1>
+                    <p className="max-w-xl text-zinc-300 text-lg md:text-xl opacity-90">Your digital backbone for digital twin and property data</p>
+                </div>
+                 <div className="relative pb-10">
+                    <div className="max-w-4xl mx-auto px-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                           <button onClick={() => handleLaunchAssistant('gunnar')} className="bg-zinc-900/50 backdrop-blur-md border border-zinc-800 hover:border-green-500/50 p-6 rounded-2xl flex items-center gap-6 transition-all group text-left">
+                                <div className="w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center text-green-400 group-hover:bg-green-500 group-hover:text-white shrink-0 transition-colors"><Database size={32} /></div>
+                                <div>
+                                    <div className="font-bold text-white text-lg">Gunnar</div>
+                                    <div className="text-sm text-zinc-400">Ask me anything about your property data. I can query Asset+ in real-time.</div>
+                                </div>
+                            </button>
+                             <button onClick={() => handleLaunchAssistant('ilean')} className="bg-zinc-900/50 backdrop-blur-md border border-zinc-800 hover:border-blue-500/50 p-6 rounded-2xl flex items-center gap-6 transition-all group text-left">
+                                <div className="w-16 h-16 bg-blue-500/10 rounded-full flex items-center justify-center text-blue-400 group-hover:bg-blue-500 group-hover:text-white shrink-0 transition-colors"><FileQuestion size={32} /></div>
+                                <div>
+                                    <div className="font-bold text-white text-lg">Ilean</div>
+                                    <div className="text-sm text-zinc-400">Your document assistant. Ask me to find, summarize or analyze documents.</div>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+        
         if (activeApp === 'portfolio') {
             if (viewMode === 'map' || viewMode === '360') return <CesiumViewer facilities={facilities} onSearchAndZoom={zoomTarget} viewMode={viewMode} activeFacility={viewing360Facility} onSelectFacility={(f: any) => setSelectedFacility(f)} />;
             return (
@@ -225,7 +260,7 @@ function AppContent() {
                     <div className="p-4 md:p-6 border-b border-zinc-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                         <div className="flex-shrink-0">
                             <h2 className="text-base font-black italic uppercase whitespace-nowrap text-white">Building Navigator</h2>
-                            <p className="text-xs text-zinc-500">Building &gt; Level &gt; Space</p>
+                             <p className="text-xs text-zinc-500">Building &gt; Level &gt; Space</p>
                         </div>
                         <div className="w-full sm:w-auto flex gap-2">
                             <div className="relative flex-1 sm:flex-initial">
@@ -357,7 +392,7 @@ function AppContent() {
                             <div className="absolute top-4 right-4 md:hidden w-full flex justify-end px-2 mb-4">
                                 <AppButton variant="ghost" onClick={() => setRightSidebarOpen(false)}><XIcon size={24} /></AppButton>
                             </div>
-                            <AppButton variant="ghost" title="AI Assistant" onClick={() => { setIsAiOpen(true); setRightSidebarOpen(false); }}><Bot size={24} className="text-purple-500"/></AppButton>
+                            <AppButton variant="ghost" title="AI Assistant" onClick={() => { setIsAiOpen(true); setAiAssistantType(null); setRightSidebarOpen(false); }}><Bot size={24} className="text-purple-500"/></AppButton>
                             <AppButton variant="ghost" title="Support Center"><HelpCircle size={24} className="text-blue-500"/></AppButton>
                             <AppButton variant="ghost" title="Chat"><MessageSquare size={24} className="text-orange-500"/></AppButton>
                         </aside>
@@ -365,7 +400,7 @@ function AppContent() {
                 </div>
                 <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={(c: any) => setAppConfigs(c)} />
                 <FacilityEditModal isOpen={isFacilityEditOpen} onClose={() => setFacilityEditOpen(false)} facility={editingFacility} onSave={handleSaveFacility} />
-                <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} facilities={facilities} />
+                <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} facilities={facilities} initialAssistant={aiAssistantType} />
                 <AssetListModal isOpen={isAssetsOpen} onClose={() => setIsAssetsOpen(false)} facility={assetsFacility} />
                 <RoomListModal isOpen={isRoomsOpen} onClose={() => setIsRoomsOpen(false)} facility={assetsFacility} />
                 <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={assetsFacility} onSave={handleSaveNewAsset} />
@@ -383,3 +418,4 @@ App.contextType = AppContext;
     
 
     
+
