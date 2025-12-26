@@ -21,7 +21,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 
 import ErrorBoundary from '@/components/app/ErrorBoundary';
-import { AppButton as Button } from '@/components/app/common/AppButton';
+import { AppButton } from '@/components/app/common/AppButton';
 import { ScrollArea } from '@/components/app/common/ScrollArea';
 import InsightsDashboard from '@/components/app/views/InsightsDashboard';
 import TreeNode from '@/components/app/tree/TreeNode';
@@ -233,23 +233,23 @@ function AppContent() {
             );
         }
 
-        if (activeApp === 'home') return <div className="h-full relative overflow-hidden"><div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)', filter: 'brightness(0.3)' }} /><div className="relative h-full flex flex-col items-center justify-center text-center p-8 space-y-6"><h1 className="text-4xl md:text-7xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to<br/>My SWG</h1><p className="max-w-xl text-zinc-300 text-lg md:text-xl opacity-90">Your digital backbone for digital twin and property data</p></div></div>;
+        if (activeApp === 'home') return <div className="h-full relative overflow-hidden"><div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)', filter: 'brightness(0.3)' }} /><div className="relative h-full flex flex-col items-center justify-center text-center p-8 space-y-6"><h1 className="text-4xl md:text-7xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Build generative AI features <br/> directly into your mobile and web apps</h1><p className="max-w-xl text-zinc-300 text-lg md:text-xl opacity-90">Your digital backbone for digital twin and property data</p></div></div>;
         if (activeApp === 'portfolio') {
             if (viewMode === 'map' || viewMode === '360') return <CesiumViewer facilities={facilities} onSearchAndZoom={zoomTarget} viewMode={viewMode} activeFacility={viewing360Facility} onSelectFacility={(f: any) => setSelectedFacility(f)} />;
             return (
                 <ScrollArea className="h-full p-4 md:p-8">
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
                         <h2 className={`text-xl font-bold tracking-tight ${t.text}`}>Portfolio Overview</h2>
-                        <Button variant="primary" onClick={() => { setEditingFacility({name: 'New Property'}); setFacilityEditOpen(true); }} className="w-full sm:w-auto text-xs">
+                        <AppButton variant="primary" onClick={() => { setEditingFacility({name: 'New Property'}); setFacilityEditOpen(true); }} className="w-full sm:w-auto text-xs">
                             <Plus size={16} className="mr-2" /> Add Property
-                        </Button>
+                        </AppButton>
                     </div>
                     {isLoadingData ? <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-blue-500" size={48} /></div> : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                             {facilities.length > 0 ? facilities.map(f => (
                                 <div key={f.buildingBimObjectId || Math.random()} onClick={() => setSelectedFacility(f)} className={`${t.card} border ${t.border} rounded-xl overflow-hidden group hover:border-blue-500/50 transition-all shadow-lg hover:shadow-blue-500/10 cursor-pointer flex flex-col`}>
-                                    <div className="h-28 bg-zinc-800 relative"><img src={f.image || getRandomImage(f.buildingBimObjectId)} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" alt="" /><div className="absolute top-2 right-2 flex gap-1"><Button variant="ghost" className="h-7 w-7 p-0 bg-black/50 backdrop-blur text-white" onClick={(e) => { e.stopPropagation(); handleEditFacility(f); }} title="Edit Details"><Edit3 size={12} /></Button></div><div className="absolute bottom-2 left-2 bg-black/60 backdrop-blur px-2 py-0.5 rounded text-[9px] font-bold text-white uppercase">{f.stats?.energy || 'N/A Energy'}</div></div>
-                                    <div className="p-3 flex flex-col flex-1"><h3 className={`text-xs font-bold mb-1 ${t.text} truncate`}>{String(f.buildingMetaDataName || f.name)}</h3><p className={`text-[10px] font-mono mb-2 ${t.textSec} truncate`}>{String(f.buildingBimObjectId)}</p><div className="flex justify-between items-end border-t border-zinc-800 pt-2 mt-auto"><div className="space-y-0"><p className="text-[10px] text-zinc-500 uppercase font-black">Area</p><p className="text-xs text-blue-500 font-bold">{f.area || 'N/A'}</p></div><Button onClick={(e) => { e.stopPropagation(); setSelectedFacility(f); }} variant="ghost" className="text-xs uppercase font-bold text-blue-600 flex items-center gap-1 h-7">View <ArrowUpRight size={12}/></Button></div></div>
+                                    <div className="h-28 bg-zinc-800 relative"><img src={f.image || getRandomImage(f.buildingBimObjectId)} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" alt="" /><div className="absolute top-2 right-2 flex gap-1"><AppButton variant="ghost" className="h-7 w-7 p-0 bg-black/50 backdrop-blur text-white" onClick={(e) => { e.stopPropagation(); handleEditFacility(f); }} title="Edit Details"><Edit3 size={12} /></AppButton></div><div className="absolute bottom-2 left-2 bg-black/60 backdrop-blur px-2 py-0.5 rounded text-[9px] font-bold text-white uppercase">{f.stats?.energy || 'N/A Energy'}</div></div>
+                                    <div className="p-3 flex flex-col flex-1"><h3 className={`text-xs font-bold mb-1 ${t.text} truncate`}>{String(f.buildingMetaDataName || f.name)}</h3><p className={`text-[10px] font-mono mb-2 ${t.textSec} truncate`}>{String(f.buildingBimObjectId)}</p><div className="flex justify-between items-end border-t border-zinc-800 pt-2 mt-auto"><div className="space-y-0"><p className="text-[10px] text-zinc-500 uppercase font-black">Area</p><p className="text-xs text-blue-500 font-bold">{f.area || 'N/A'}</p></div><AppButton onClick={(e) => { e.stopPropagation(); setSelectedFacility(f); }} variant="ghost" className="text-xs uppercase font-bold text-blue-600 flex items-center gap-1 h-7">View <ArrowUpRight size={12}/></AppButton></div></div>
                                 </div>
                             )) : <div className="col-span-1 md:col-span-2 lg:col-span-4 text-center text-zinc-500 p-10 font-mono text-sm">Inga byggnader hittades. Kontrollera din anslutning till Asset+.</div>}
                         </div>
@@ -262,7 +262,7 @@ function AppContent() {
                 <div className={`h-full flex flex-col ${t.bg}`}>
                     <div className="p-4 md:p-6 border-b border-zinc-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                         <div className="flex-shrink-0">
-                            <h2 className="text-xl font-black italic uppercase whitespace-nowrap text-white">Building Navigator</h2>
+                            <h2 className="text-base font-black italic uppercase whitespace-nowrap text-white">Building Navigator</h2>
                             <p className="text-xs text-zinc-500">Building &gt; Level &gt; Space</p>
                         </div>
                         <div className="w-full sm:w-auto flex gap-2">
@@ -270,7 +270,7 @@ function AppContent() {
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/>
                                 <input className={`${t.input} border ${t.border} rounded-full pl-9 pr-4 py-1.5 text-xs w-full sm:w-64 outline-none ${t.text}`} placeholder="Filter units..." value={treeSearch} onChange={e => setTreeSearch(e.target.value)} />
                             </div>
-                            <Button onClick={() => updateData(true)} variant="ghost" title="Refresh Hierarchy">{isLoadingData ? <Loader2 className="animate-spin" size={16}/> : <RefreshCw size={16}/>}</Button>
+                            <AppButton onClick={() => updateData(true)} variant="ghost" title="Refresh Hierarchy">{isLoadingData ? <Loader2 className="animate-spin" size={16}/> : <RefreshCw size={16}/>}</AppButton>
                         </div>
                     </div>
                     <ScrollArea className="flex-1 p-4 md:p-6">
@@ -330,12 +330,12 @@ function AppContent() {
                         </button>
                     </div>
                     <nav className="flex-1 px-2 space-y-2 mt-4 flex flex-col gap-2">
-                        <Button onClick={() => { setActiveApp('home'); setIsSidebarExpanded(false); }} variant={activeApp === 'home' ? 'primary' : 'ghost'} className={`w-full !justify-start gap-3 pl-5 text-white ${activeApp === 'home' ? 'bg-zinc-800' : 'opacity-70 hover:opacity-100 hover:bg-zinc-800'}`} title={isSidebarExpanded ? "" : "Dashboard"}><Home size={20} className="shrink-0" /><span className={`font-bold text-xs whitespace-nowrap transition-opacity duration-300 ${isSidebarExpanded ? 'opacity-100' : 'opacity-0 md:hidden'}`}>Hem</span></Button>
+                        <AppButton onClick={() => { setActiveApp('home'); setIsSidebarExpanded(false); }} variant={activeApp === 'home' ? 'primary' : 'ghost'} className={`w-full !justify-start gap-3 pl-5 text-white ${activeApp === 'home' ? 'bg-zinc-800' : 'opacity-70 hover:opacity-100 hover:bg-zinc-800'}`} title={isSidebarExpanded ? "" : "Dashboard"}><Home size={20} className="shrink-0" /><span className={`font-bold text-xs whitespace-nowrap transition-opacity duration-300 ${isSidebarExpanded ? 'opacity-100' : 'opacity-0 md:hidden'}`}>Hem</span></AppButton>
                         <div className={`h-px ${t.border} my-4 mx-2 opacity-50`} />
                         {Object.entries(appConfigs).map(([key, cfg]) => { 
                             const IconComp = cfg.icon; 
                             return (
-                                <Button 
+                                <AppButton 
                                     key={key} 
                                     onClick={() => { 
                                         if (cfg.openMode === 'external' && cfg.url) {
@@ -352,7 +352,7 @@ function AppContent() {
                                     <IconComp size={20} className="shrink-0" />
                                     <span className={`text-xs font-medium whitespace-nowrap transition-opacity duration-300 ${isSidebarExpanded ? 'opacity-100' : 'opacity-0 md:hidden'}`}>{String(cfg.label)}</span>
                                     {!isSidebarExpanded && cfg.openMode === 'external' && <div className="absolute right-1 top-1 w-1.5 h-1.5 rounded-full bg-blue-500"/>}
-                                </Button>
+                                </AppButton>
                             );
                         })}
                     </nav>
@@ -362,17 +362,17 @@ function AppContent() {
                         <div className="flex items-center gap-2">
                             <button onClick={toggleSidebar} className="md:hidden p-2 rounded-lg hover:bg-zinc-800 text-zinc-400 transition-colors"><MenuIcon size={20}/></button>
                             <div className={`flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
-                                <Button title="Portfolio View" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={activeApp === 'portfolio' && viewMode === 'grid' ? 'primary' : 'ghost'} className="h-8 px-3 text-xs"><LayoutGrid size={14}/></Button>
-                                <Button title="3D Digital Twin Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={activeApp === 'portfolio' && viewMode === 'map' ? 'primary' : 'ghost'} className="h-8 px-3 text-xs"><Globe size={14}/></Button>
-                                <Button title="Building Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 px-3 text-xs"><Network size={14}/></Button>
+                                <AppButton title="Portfolio View" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={activeApp === 'portfolio' && viewMode === 'grid' ? 'primary' : 'ghost'} className="h-8 px-3 text-xs"><LayoutGrid size={14}/></AppButton>
+                                <AppButton title="3D Digital Twin Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={activeApp === 'portfolio' && viewMode === 'map' ? 'primary' : 'ghost'} className="h-8 px-3 text-xs"><Globe size={14}/></AppButton>
+                                <AppButton title="Building Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 px-3 text-xs"><Network size={14}/></AppButton>
                             </div>
-                            <Button title="Sync Data" onClick={() => updateData(true)} variant="ghost" className="h-9 w-9 p-0">
+                            <AppButton title="Sync Data" onClick={() => updateData(true)} variant="ghost" className="h-9 w-9 p-0">
                                 {syncStatus === 'loading' ? <Loader2 size={16} className="animate-spin text-blue-500" /> : 
                                  syncStatus === 'success' ? <CheckCircle size={16} className="text-green-500" /> :
                                  syncStatus === 'error' ? <XCircle size={16} className="text-red-500" /> :
                                  syncStatus === 'warning' ? <AlertCircle size={16} className="text-orange-500" /> :
                                  <RefreshCw size={16} className={t.text} />}
-                            </Button>
+                            </AppButton>
                             {statusMessage && <div className={`hidden md:block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider animate-in slide-in-from-left-4 duration-300 ${statusMessage.type === 'success' ? 'bg-green-500/10 text-green-500 border border-green-500/20' : statusMessage.type === 'warning' ? 'bg-orange-500/10 text-orange-500 border border-orange-500/20' : 'bg-red-500/10 text-red-500 border border-red-500/20'}`}>{statusMessage.text}</div>}
                         </div>
                         <div className="flex items-center gap-2 sm:gap-3">
@@ -393,11 +393,11 @@ function AppContent() {
                             ${isRightSidebarOpen ? 'translate-x-0' : 'translate-x-full'}
                         `}>
                             <div className="absolute top-4 right-4 md:hidden w-full flex justify-end px-2 mb-4">
-                                <Button variant="ghost" onClick={() => setRightSidebarOpen(false)}><XIcon size={24} /></Button>
+                                <AppButton variant="ghost" onClick={() => setRightSidebarOpen(false)}><XIcon size={24} /></AppButton>
                             </div>
-                            <Button variant="ghost" title="AI Assistant" onClick={() => { setIsAiOpen(true); setRightSidebarOpen(false); }}><Bot size={24} className="text-purple-500"/></Button>
-                            <Button variant="ghost" title="Support Center"><HelpCircle size={24} className="text-blue-500"/></Button>
-                            <Button variant="ghost" title="Chat"><MessageSquare size={24} className="text-orange-500"/></Button>
+                            <AppButton variant="ghost" title="AI Assistant" onClick={() => { setIsAiOpen(true); setRightSidebarOpen(false); }}><Bot size={24} className="text-purple-500"/></AppButton>
+                            <AppButton variant="ghost" title="Support Center"><HelpCircle size={24} className="text-blue-500"/></AppButton>
+                            <AppButton variant="ghost" title="Chat"><MessageSquare size={24} className="text-orange-500"/></AppButton>
                         </aside>
                     </main>
                 </div>
@@ -408,10 +408,12 @@ function AppContent() {
                 <RoomListModal isOpen={isRoomsOpen} onClose={() => setIsRoomsOpen(false)} facility={assetsFacility} appConfigs={appConfigs} />
                 <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={assetsFacility} onSave={handleSaveNewAsset} />
 
-                {mockInsightsOpen && (<div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"><div className="bg-zinc-900 border border-zinc-800 w-full max-w-lg rounded-2xl p-6 text-white text-center"><BarChart size={48} className="mx-auto text-blue-500 mb-4"/><h2 className="text-2xl font-bold mb-2">Building Insights</h2><p className="text-zinc-400 mb-6">Energy efficiency is 12% above average this month.</p><Button onClick={() => setMockInsightsOpen(false)}>Close</Button></div></div>)}
+                {mockInsightsOpen && (<div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"><div className="bg-zinc-900 border border-zinc-800 w-full max-w-lg rounded-2xl p-6 text-white text-center"><BarChart size={48} className="mx-auto text-blue-500 mb-4"/><h2 className="text-2xl font-bold mb-2">Building Insights</h2><p className="text-zinc-400 mb-6">Energy efficiency is 12% above average this month.</p><AppButton onClick={() => setMockInsightsOpen(false)}>Close</AppButton></div></div>)}
             </div>
         </AppContext.Provider>
     );
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
+
+    

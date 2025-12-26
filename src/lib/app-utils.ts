@@ -132,3 +132,5 @@ export function filterTree(nodes: any[], term: string): any[] {
         return null;
     }).filter(Boolean);
 }
+
+    
