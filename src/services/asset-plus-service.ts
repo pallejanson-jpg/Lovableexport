@@ -1,3 +1,4 @@
+
 'use server';
 
 import { DEFAULT_APP_CONFIGS } from '@/lib/constants';
@@ -46,8 +47,7 @@ export async function queryAssetPlus(filter?: any): Promise<any> {
     };
 
     if (filter) {
-        // The filter must be wrapped in an additional array for the API
-        payload.filter = [filter];
+        payload.filter = filter;
     }
 
     const dataResponse = await fetch(`${config.url}/PublishDataServiceGetMerged`, {
