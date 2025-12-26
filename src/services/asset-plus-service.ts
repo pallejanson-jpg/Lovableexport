@@ -33,18 +33,21 @@ async function getAssetPlusToken() {
 }
 
 /**
- * Queries the Asset+ API with a given filter.
- * @param filter - The filter to apply to the query, following the Asset+ API's filter format.
+ * Queries the Asset+ API. If no filter is provided, it fetches all objects.
+ * @param filter - Optional filter to apply to the query.
  * @returns The data returned from the API.
  */
-export async function queryAssetPlus(filter: any[]): Promise<any> {
+export async function queryAssetPlus(filter?: any): Promise<any> {
     const config = DEFAULT_APP_CONFIGS.asset_plus;
     const accessToken = await getAssetPlusToken();
 
-    const payload = {
-        outputType: "raw",
-        filter: filter
+    const payload: { outputType: string; filter?: any } = {
+        outputType: "raw"
     };
+
+    if (filter) {
+        payload.filter = filter;
+    }
 
     const dataResponse = await fetch(`${config.url}/PublishDataServiceGetMerged`, {
         method: 'POST',
@@ -66,6 +69,7 @@ export async function queryAssetPlus(filter: any[]): Promise<any> {
     const result = await dataResponse.json();
     return result.data || [];
 }
+
 
 /**
  * Updates an object in Asset+

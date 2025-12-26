@@ -67,17 +67,7 @@ function AppContent() {
         if (manual) toast({ title: "Uppdaterar data...", description: "Ansluter till Asset+ API." });
 
         try {
-            const filter = [[
-                ["objectType", "=", 1],
-                "or",
-                ["objectType", "=", 2],
-                "or",
-                ["objectType", "=", 3],
-                "or",
-                ["objectType", "=", 4]
-            ]];
-            
-            const dataArray = await queryAssetPlus(filter);
+            const dataArray = await queryAssetPlus();
 
             const normalizedData = dataArray.map((item: any) => ({
                 ...item
