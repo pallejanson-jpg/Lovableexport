@@ -1,3 +1,4 @@
+
 'use client';
 import React, { useRef, useMemo, useEffect } from 'react';
 import { BoxSelect, Video } from 'lucide-react';
@@ -60,7 +61,7 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
                     const pickedObject = viewer.scene.pick(click.position);
                     if ((window as any).Cesium.defined(pickedObject) && pickedObject.id && pickedObject.id.facilityId) {
                          const facilityId = pickedObject.id.facilityId;
-                         const facility = safeFacilities.find(f => f.buildingBimObjectId === facilityId);
+                         const facility = safeFacilities.find(f => f.fmGuid === facilityId);
                          if (facility && onSelectFacility) {
                              onSelectFacility(facility);
                          }
@@ -89,7 +90,7 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
                         const labelOffset = -1 * (64 * scale + 10);
 
                         viewer.entities.add({
-                            facilityId: f.buildingBimObjectId, 
+                            facilityId: f.fmGuid, 
                             position: (window as any).Cesium.Cartesian3.fromDegrees(f.coordinates.lng, f.coordinates.lat),
                             billboard: {
                                 image: `data:image/svg+xml;charset=utf-8,
