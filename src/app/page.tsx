@@ -116,6 +116,8 @@ function AppContent() {
             // Fetches all relevant data for the tree (buildings, levels, spaces)
             const dataArray = await fetchAssetPlusData();
 
+            console.log('Fetched data:', dataArray); // <-- ADDED THIS LINE
+
             const normalizedData = dataArray.map((item: any) => ({
                 ...item
             }));
@@ -412,3 +414,4 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
+
