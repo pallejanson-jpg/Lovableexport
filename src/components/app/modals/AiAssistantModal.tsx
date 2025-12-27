@@ -61,7 +61,7 @@ const AiAssistantModal = ({ isOpen, onClose, facilities, initialAssistant }: {is
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <div className="bg-zinc-900/80 backdrop-blur-lg border border-zinc-700/80 w-full max-w-md h-[70vh] rounded-2xl overflow-hidden flex flex-col p-6 text-white shadow-2xl">
                 <div className="flex justify-between items-center mb-6 shrink-0">
                     <h2 className="text-xl font-bold flex items-center gap-2"><Sparkles className="text-purple-500" /> AI Assistant</h2>
