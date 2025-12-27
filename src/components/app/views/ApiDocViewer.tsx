@@ -1,7 +1,7 @@
 'use client';
 import React, { useState, useMemo } from 'react';
 import { ScrollArea } from '../common/ScrollArea';
-import { Search, Code } from 'lucide-react';
+import { Search, Code, ChevronRight } from 'lucide-react';
 import openApiSpec from '@/lib/openapi.json';
 
 const ApiDocViewer = () => {
@@ -119,7 +119,7 @@ const ApiDocViewer = () => {
                                 <div className="space-y-3">
                                     <h4 className="text-sm font-bold text-zinc-300">Responses</h4>
                                     <div className="space-y-2">
-                                    {Object.entries(endpoint.responses).map(([code, resp]) => (
+                                    {Object.entries(endpoint.responses).map(([code, resp]: [string, any]) => (
                                         <div key={code} className="p-3 bg-zinc-900 border border-zinc-800 rounded-lg">
                                             <p className="text-xs font-bold mb-2">
                                                 <span className={`px-2 py-0.5 rounded-full mr-2 ${parseInt(code) >= 400 ? 'bg-red-500/20 text-red-400' : 'bg-green-500/20 text-green-400'}`}>{code}</span>

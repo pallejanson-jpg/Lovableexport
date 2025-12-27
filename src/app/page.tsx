@@ -183,7 +183,8 @@ function AppContent() {
 
     const renderContent = () => {
         if (activeApp === 'insights') return <InsightsDashboard />;
-        if (activeApp === 'api_docs') return <ApiDocViewer />;
+        // ApiDocViewer is now in the right sidebar
+        // if (activeApp === 'api_docs') return <ApiDocViewer />;
 
         if (selectedFacility) {
             return (
@@ -273,8 +274,6 @@ function AppContent() {
                                 </AppButton>
                             );
                         })}
-                         <div className={`h-px bg-zinc-800 my-2 mx-1`} />
-                        <AppButton onClick={() => { setActiveApp('api_docs'); }} variant={activeApp === 'api_docs' ? 'default' : 'ghost'} className="w-full !justify-start gap-3" title={isSidebarExpanded ? "" : "API Docs"}><Code size={18} /><span className={`${!isSidebarExpanded && 'hidden'}`}>API Docs</span></AppButton>
                     </nav>
                 </aside>
                 
@@ -297,11 +296,8 @@ function AppContent() {
                     </header>
                     <main className="flex-1 relative overflow-auto bg-[#050505] flex flex-row">
                         <div className="flex-1 overflow-auto h-full">{renderContent()}</div>
-                         <aside className="w-80 border-l border-zinc-800 bg-zinc-900/50 p-6 hidden lg:block">
-                            <h3 className="text-lg font-bold text-white mb-4">Right Menu</h3>
-                            <div className="text-sm text-zinc-400">
-                                Content for the right menu can be placed here.
-                            </div>
+                         <aside className="w-[500px] border-l border-zinc-800 bg-zinc-900/50 lg:block flex flex-col">
+                            <ApiDocViewer />
                         </aside>
                     </main>
                 </div>
