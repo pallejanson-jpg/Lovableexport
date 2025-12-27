@@ -38,26 +38,16 @@ const getFreshToken = async (): Promise<string> => {
 };
 
 /**
- * Fetches asset data from the AssetPlus API. If no filter is provided, it fetches a default
- * set of objects (buildings, levels, spaces, assets).
- * @param filter - Optional filter to apply to the query.
+ * Performs a single API call to fetch data based on a filter.
+ * @param token - The authentication token.
+ * @param filter - The filter to apply to the query.
  * @returns The data returned from the API.
  */
-export async function fetchAssetPlusData(filter?: any): Promise<any[]> {
-    const token = await getFreshToken();
-
-    // The filter from the working Tree app fetches buildings, levels, and spaces.
-    // This is a good default for the navigator tree. If a specific filter is passed, use it instead.
-    const defaultFilter = [
-        ["objectType", "=", 2], "or", 
-        ["objectType", "=", 3], "or",
-        ["objectType", "=", 4]
-    ];
-    
+const performApiCall = async (token: string, filter: any): Promise<any[]> => {
     const payload = { 
         outputType: "raw", 
         apiKey: DEFAULT_CONFIG.subscriptionKey, 
-        filter: filter || defaultFilter
+        filter: filter
     };
 
     const apiUrl = `${DEFAULT_CONFIG.apiUrl.replace(/\/+$/, '')}/PublishDataServiceGetMerged`;
@@ -75,13 +65,46 @@ export async function fetchAssetPlusData(filter?: any): Promise<any[]> {
 
     if (!response.ok) {
         const errorBody = await response.text();
-        console.error("Asset+ API Error:", errorBody);
+        console.error(`Asset+ API Error for filter ${JSON.stringify(filter)}:`, errorBody);
         throw new Error(`API Error: ${response.status} - ${errorBody}`);
     }
 
     const result = await response.json(); 
     return result.data || [];
+};
+
+/**
+ * Fetches asset data from the AssetPlus API. If no filter is provided, it fetches a default
+ * set of objects (buildings, levels, spaces, assets) by making separate calls for each object type
+ * to avoid server-side memory limits.
+ * @param filter - Optional specific filter. If not provided, fetches all default types.
+ * @returns The consolidated data returned from the API.
+ */
+export async function fetchAssetPlusData(filter?: any): Promise<any[]> {
+    const token = await getFreshToken();
+
+    // If a specific filter is provided, use it directly.
+    if (filter) {
+        return await performApiCall(token, filter);
+    }
+
+    // If no filter is provided, fetch all object types in separate calls to avoid memory limits on the server.
+    const objectTypesToFetch = [2, 3, 4]; // 2=Buildings, 3=Spaces, 4=Assets
+    const allData: any[] = [];
+
+    // Use Promise.all to run requests in parallel.
+    const promises = objectTypesToFetch.map(objectType => 
+        performApiCall(token, [["objectType", "=", objectType]])
+    );
+
+    const results = await Promise.all(promises);
+
+    // Flatten the array of arrays into a single array.
+    results.forEach(data => allData.push(...data));
+
+    return allData;
 }
+
 
 /**
  * Updates an object in Asset+
