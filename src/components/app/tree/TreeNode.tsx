@@ -13,10 +13,24 @@ const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, l
         }
     }, [node.forceOpen]);
 
-    const isBuilding = node.type === 'building' || node.type === 'group';
-    const isLevel = node.type === 'level';
-    const isSpace = node.type === 'space';
-    const isAsset = node.type === 'asset';
+    const getIcon = (objectType: number) => {
+        switch (objectType) {
+            case 2: return Building2;
+            case 3: return DoorOpen; // Representing a space/room
+            case 4: return Package; // Representing an asset
+            default: return Layers; // Fallback for levels or other types
+        }
+    }
+    
+    const getColor = (objectType: number) => {
+         switch (objectType) {
+            case 2: return 'text-blue-500';
+            case 3: return 'text-emerald-500';
+            case 4: return 'text-purple-500';
+            default: return 'text-amber-500';
+        }
+    }
+
     const hasChildren = node.children && node.children.length > 0;
 
     const handleToggle = (e: React.MouseEvent) => {
@@ -26,18 +40,12 @@ const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, l
 
     const handleNodeClick = (e: React.MouseEvent) => {
         e.stopPropagation();
-        // For buildings/groups, trigger the main node click (facility landing page)
-        // For items without children (assets), also trigger the main click (edit modal)
-        if (node.type === 'building' || node.type === 'group' || !hasChildren) {
-          onNodeClick(node);
-        } else {
-          // For levels/spaces with children, toggle open/close
-          setIsOpen(!isOpen);
-        }
+        onNodeClick(node);
     };
 
-    const Icon = isBuilding ? Building2 : isLevel ? Layers : isSpace ? DoorOpen : Package;
-    const color = isBuilding ? 'text-blue-500' : isLevel ? 'text-amber-500' : isSpace ? 'text-emerald-500' : 'text-purple-500';
+    const Icon = getIcon(node.objectType);
+    const color = getColor(node.objectType);
+    const nodeName = node.commonName || node.name || 'Unnamed';
 
     return (
         <div className="select-none">
@@ -52,7 +60,7 @@ const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, l
                     </div>
                 )}
                 <Icon size={16} className={`${color} shrink-0`} />
-                <span className="truncate text-sm text-zinc-300 group-hover:text-white">{node.name || 'Unnamed'}</span>
+                <span className="truncate text-sm text-zinc-300 group-hover:text-white">{nodeName}</span>
 
                 <div className="flex-1" />
 
@@ -73,7 +81,7 @@ const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, l
             {isOpen && hasChildren && (
                 <div className="animate-in slide-in-from-top-1 duration-200">
                     {node.children.map((child: any) => (
-                        <TreeNode key={child.id} node={child} level={level + 1} onShowMatrix={onShowMatrix} onNodeClick={onNodeClick} />
+                        <TreeNode key={child.fmGuid} node={child} level={level + 1} onShowMatrix={onShowMatrix} onNodeClick={onNodeClick} />
                     ))}
                 </div>
             )}
@@ -82,5 +90,5 @@ const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, l
 };
 
 export default TreeNode;
-    
+
     

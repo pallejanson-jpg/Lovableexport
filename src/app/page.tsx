@@ -33,6 +33,7 @@ import CreateAssetModal from '@/components/app/modals/CreateAssetModal';
 import ApiDocViewer from '@/components/app/views/ApiDocViewer';
 import { updateAssetPlus } from '@/services/asset-plus-service';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import TreeNode from '@/components/app/tree/TreeNode';
 
 export const AppContext = React.createContext<{ theme: string; allData?: any[] }>({ theme: 'dark', allData: [] });
 
@@ -58,6 +59,7 @@ function AppContent() {
     const [isRoomListOpen, setIsRoomListOpen] = useState(false);
     const [isCreateAssetOpen, setIsCreateAssetOpen] = useState(false);
     const [modalFacility, setModalFacility] = useState<any>(null);
+    const [treeData, setTreeData] = useState<any[]>([]);
 
     const t = THEMES[theme];
 
@@ -65,13 +67,13 @@ function AppContent() {
         setIsLoadingData(true);
         try {
             // Ensure we are only fetching buildings (objectType=2)
-            const facilityObjects = await fetchAssetPlusData([["objectType", "=", "2"]]);
+            const facilityObjects = await fetchAssetPlusData([["objectType", "=", 2]]);
             
             if (facilityObjects.length === 0) {
                  toast({
                     variant: "default",
                     title: "Inga byggnader hittades",
-                    description: "API-anropet lyckades men returnerade inga byggnader.",
+                    description: "API-anropet lyckades men returnerade inga byggnader. Kontrollera API-konfigurationen.",
                 });
                 setFacilities([]);
                 return;
@@ -105,6 +107,36 @@ function AppContent() {
     useEffect(() => {
         fetchPortfolioData();
     }, [fetchPortfolioData]);
+    
+     const buildTree = (items: any[]) => {
+        const tree = [];
+        const map: { [key: string]: any } = {};
+
+        // Pass 1: Create a map of all items by their ID and initialize children array
+        items.forEach(item => {
+            map[item.fmGuid] = { ...item, children: [] };
+        });
+
+        // Pass 2: Link children to their parents
+        items.forEach(item => {
+            if (item.parentFmGuid && map[item.parentFmGuid]) {
+                map[item.parentFmGuid].children.push(map[item.fmGuid]);
+            }
+        });
+        
+        // Pass 3: Find root nodes (buildings, objectType 2)
+        const roots = items.filter(item => item.objectType === 2).map(item => map[item.fmGuid]);
+
+        return roots;
+    };
+    
+    useEffect(() => {
+        if (activeApp === 'navigation' && facilities.length > 0) {
+            const allItems = [...facilities]; // Should include all levels/spaces/assets
+            const constructedTree = buildTree(allItems);
+            setTreeData(constructedTree);
+        }
+    }, [activeApp, facilities]);
 
     const handleSaveObject = async (updatedData: any) => {
         try {
@@ -193,7 +225,7 @@ function AppContent() {
                     onClose={() => setSelectedFacility(null)}
                     onEdit={(f:any) => setEditingObject(f)}
                     onOpenMap={() => { setActiveApp('portfolio'); setViewMode('map'); setZoomTarget(selectedFacility.coordinates); setSelectedFacility(null); }}
-                    onOpenNavigator={(f:any) => { alert('Navigator is temporarily disabled.'); setSelectedFacility(null); }}
+                    onOpenNavigator={(f:any) => { setActiveApp('navigation'); setSelectedFacility(null); }}
                     onOpen2D={() => { setActiveApp('portfolio'); setViewMode('2d'); setSelectedFacility(null); }}
                     onOpen3D={() => { setActiveApp('portfolio'); setViewMode('3d'); setSelectedFacility(null); }}
                     onShowInsights={() => setActiveApp('insights')}
@@ -228,11 +260,21 @@ function AppContent() {
         }
         if (activeApp === 'navigation') {
             return (
-                <div className={`h-full flex flex-col items-center justify-center ${t.bg} text-zinc-500`}>
-                    <Network size={40} className="mb-4" />
-                    <h3 className="text-lg font-bold">Navigator Disabled</h3>
-                    <p className="text-sm">This feature is temporarily unavailable.</p>
-                </div>
+                 <ScrollArea className="h-full p-4">
+                    <h2 className={`text-2xl font-bold tracking-tight ${t.text} mb-4`}>Navigator</h2>
+                    {treeData.length > 0 ? (
+                        treeData.map(rootNode => (
+                            <TreeNode 
+                                key={rootNode.fmGuid} 
+                                node={rootNode}
+                                onNodeClick={(node) => setEditingObject(node)}
+                                onShowMatrix={(node) => console.log("Show matrix for", node)}
+                             />
+                        ))
+                    ) : (
+                         <div className="text-center text-zinc-500 p-10">No tree data to display. Select a facility first.</div>
+                    )}
+                </ScrollArea>
             );
         }
 
@@ -255,26 +297,25 @@ function AppContent() {
     return (
         <AppContext.Provider value={{ theme, allData }}>
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
-
-                {isSidebarExpanded && <div className="fixed inset-0 bg-black/50 z-20 md:hidden backdrop-blur-sm transition-opacity" onClick={() => setIsSidebarExpanded(false)} />}
-                
-                <aside className={`fixed md:static inset-y-0 left-0 z-30 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-56' : '-translate-x-full md:translate-x-0 md:w-16'} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
+                <aside className={`fixed md:static inset-y-0 left-0 z-30 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-56' : '-translate-x-full w-0 md:w-16'} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
                     <div className="p-2 flex h-16 border-b border-zinc-800 items-center justify-center">
                         <AppButton onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} variant="ghost" className="h-10 w-10"> <MenuIcon size={20} /> </AppButton>
                     </div>
-                    <nav className="flex-1 p-2 space-y-1">
-                        <AppButton onClick={() => { setActiveApp('home'); setSelectedFacility(null); }} variant={activeApp === 'home' ? 'default' : 'ghost'} className={`w-full !justify-start gap-3`} title={isSidebarExpanded ? "" : "Home"}><Home size={18} /><span className={`${!isSidebarExpanded && 'hidden'}`}>Home</span></AppButton>
-                        <div className={`h-px bg-zinc-800 my-2 mx-1`} />
-                        {Object.entries(appConfigs).map(([key, cfg]) => {
-                            const IconComp = cfg.icon || Box;
-                            return (
-                                <AppButton key={key} onClick={() => { if (cfg.openMode === 'external' && cfg.url) { window.open(cfg.url, '_blank'); } else { setActiveApp(key); } }} variant={activeApp === key ? 'default' : 'ghost'} className="w-full !justify-start gap-3" title={isSidebarExpanded ? "" : String(cfg.label)} >
-                                    <IconComp size={18} /> <span className={`${!isSidebarExpanded && 'hidden'}`}>{String(cfg.label)}</span>
-                                    {cfg.openMode === 'external' && <ExternalLink size={12} className={`ml-auto ${!isSidebarExpanded && 'hidden'}`} />}
-                                </AppButton>
-                            );
-                        })}
-                    </nav>
+                    <div className={`transition-opacity duration-200 ${isSidebarExpanded ? 'opacity-100' : 'opacity-0 md:opacity-100'}`}>
+                        <nav className="flex-1 p-2 space-y-1">
+                            <AppButton onClick={() => { setActiveApp('home'); setSelectedFacility(null); }} variant={activeApp === 'home' ? 'default' : 'ghost'} className={`w-full !justify-start gap-3`} title={isSidebarExpanded ? "" : "Home"}><Home size={18} /><span className={`${!isSidebarExpanded && 'hidden md:hidden'}`}>Home</span></AppButton>
+                            <div className={`h-px bg-zinc-800 my-2 mx-1`} />
+                            {Object.entries(appConfigs).map(([key, cfg]) => {
+                                const IconComp = cfg.icon || Box;
+                                return (
+                                    <AppButton key={key} onClick={() => { if (cfg.openMode === 'external' && cfg.url) { window.open(cfg.url, '_blank'); } else { setActiveApp(key); } }} variant={activeApp === key ? 'default' : 'ghost'} className="w-full !justify-start gap-3" title={isSidebarExpanded ? "" : String(cfg.label)} >
+                                        <IconComp size={18} /> <span className={`${!isSidebarExpanded && 'hidden md:hidden'}`}>{String(cfg.label)}</span>
+                                        {cfg.openMode === 'external' && <ExternalLink size={12} className={`ml-auto ${!isSidebarExpanded && 'hidden md:hidden'}`} />}
+                                    </AppButton>
+                                );
+                            })}
+                        </nav>
+                    </div>
                 </aside>
                 
                 <div className="flex-1 flex flex-col min-w-0 w-full relative">
@@ -332,3 +373,5 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
+
+    
