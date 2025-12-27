@@ -65,7 +65,7 @@ function AppContent() {
         setIsLoadingData(true);
         try {
             // Ensure we are only fetching buildings (objectType=2)
-            const facilityObjects = await fetchAssetPlusData([["objectType", "=", 2]]);
+            const facilityObjects = await fetchAssetPlusData([["objectType", "=", "2"]]);
             
             if (facilityObjects.length === 0) {
                  toast({
@@ -296,7 +296,7 @@ function AppContent() {
                     </header>
                     <main className="flex-1 relative overflow-auto bg-[#050505] flex flex-row">
                         <div className="flex-1 overflow-auto h-full">{renderContent()}</div>
-                         <aside className="w-[500px] border-l border-zinc-800 bg-zinc-900/50 hidden lg:flex flex-col">
+                         <aside className="w-[500px] border-l border-zinc-800 bg-zinc-900/50 lg:flex flex-col hidden">
                             <Accordion type="single" collapsible defaultValue="item-2" className="w-full">
                                 <AccordionItem value="item-1">
                                     <AccordionTrigger className="p-4 bg-zinc-900 font-bold text-sm"><div className="flex items-center gap-3"><LifeBuoy className="text-blue-500" size={18}/> Support</div></AccordionTrigger>
@@ -332,5 +332,3 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
-
-    
