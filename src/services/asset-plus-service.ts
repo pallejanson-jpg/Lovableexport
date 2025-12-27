@@ -48,8 +48,8 @@ const getFreshToken = async (): Promise<string> => {
 export async function fetchAssetPlusData(): Promise<any[]> {
     const token = await getFreshToken();
 
-    // This filter fetches objects of type 2 (Building)
-    const filter = [["objectType", "=", 2]];
+    // This filter fetches objects of type 1 (Complex)
+    const filter = [["objectType", "=", 1]];
     
     const payload = { 
         outputType: "raw", 
