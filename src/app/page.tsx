@@ -86,6 +86,7 @@ function AppContent() {
             facilitiesWithImages.sort((a,b) => (a.name || "").localeCompare(b.name || ""));
             setFacilities(facilitiesWithImages);
             setAllData(facilityObjects); // Store all data for other components
+            console.log("Fetched data:", facilityObjects);
 
         } catch (e: any) {
              toast({

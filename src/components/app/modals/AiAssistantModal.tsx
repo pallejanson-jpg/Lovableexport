@@ -1,3 +1,4 @@
+
 'use client';
 import React, { useState, useRef, useEffect, useContext } from 'react';
 import { Sparkles, FileQuestion, Database, ArrowLeft, Send, X as XIcon, Loader2, Bot } from 'lucide-react';
@@ -131,3 +132,5 @@ const AiAssistantModal = ({ isOpen, onClose, facilities, initialAssistant }: {is
 };
 
 export default AiAssistantModal;
+
+    
