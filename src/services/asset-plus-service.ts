@@ -42,24 +42,24 @@ const getFreshToken = async (): Promise<string> => {
 
 
 /**
- * Fetches asset data from the AssetPlus API. 
- * This version is simplified to only fetch buildings (objectType = 2) as a test.
- * @param filter - An optional filter. If not provided, it defaults to fetching buildings.
+ * Fetches asset data from the AssetPlus API based on object types.
+ * @param objectTypes - An array of object type numbers to fetch.
  * @returns The consolidated data returned from the API.
  */
-export async function fetchAssetPlusData(filter?: any): Promise<any[]> {
+export async function fetchAssetPlusData(): Promise<any[]> {
     const token = await getFreshToken();
 
-    // Default to fetching only buildings if no specific filter is provided.
-    const effectiveFilter = filter || [["objectType", "=", 2]];
+    // This filter fetches objects of type 1 (Complex)
+    const filter = [["objectType", "=", 1]];
     
     const payload = { 
         outputType: "raw", 
         apiKey: DEFAULT_CONFIG.subscriptionKey,
-        filter: effectiveFilter 
+        filter: filter 
     };
 
     const apiUrl = `${DEFAULT_CONFIG.apiUrl.replace(/\/+$/, '')}/PublishDataServiceGetMerged`;
+    console.log("Fetching from Asset+ with payload:", JSON.stringify(payload));
 
     const response = await fetch(apiUrl, { 
         method: 'POST', 
