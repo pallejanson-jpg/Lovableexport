@@ -114,13 +114,23 @@ function AppContent() {
     
     const buildTree = (items: any[]) => {
         if (!items || items.length === 0) return [];
-        return items;
+        const itemMap = new Map(items.map(item => [item.fmGuid, { ...item, children: [] }]));
+        const roots: any[] = [];
+
+        for (const item of itemMap.values()) {
+            if (item.parentFmGuid && itemMap.has(item.parentFmGuid)) {
+                itemMap.get(item.parentFmGuid)!.children.push(item);
+            } else {
+                roots.push(item);
+            }
+        }
+        return roots;
     };
     
     useEffect(() => {
         if (activeApp === 'navigation') {
             const fetchAllForTree = async () => {
-                const allItems = await fetchAssetPlusData([["objectType", "=", 0]]); 
+                const allItems = await fetchAssetPlusData([["objectType", "=", 2], "or", ["objectType", "=", 1]]); 
                 const constructedTree = buildTree(allItems);
                 setTreeData(constructedTree);
             };
@@ -276,7 +286,7 @@ function AppContent() {
                              />
                         ))
                     ) : (
-                         <div className="text-center text-zinc-500 p-10">No entities found.</div>
+                         <div className="text-center text-zinc-500 p-10">No entities to display in the navigator.</div>
                     )}
                 </ScrollArea>
             );
@@ -379,3 +389,5 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
+
+    
