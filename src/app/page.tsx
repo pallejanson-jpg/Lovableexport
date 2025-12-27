@@ -11,7 +11,7 @@ import {
     Network, Server, Bot, Table as TableIcon, DoorOpen,
     Maximize2 as Maximize2Icon, Minimize2 as Minimize2Icon,
     Plus, Edit3, ArrowUpRight, BarChart, View, Cuboid,
-    MoreVertical as MoreVerticalIcon, Radar, Code
+    MoreVertical as MoreVerticalIcon, Radar, Code, LifeBuoy, BookOpen
 } from 'lucide-react';
 import ErrorBoundary from '@/components/app/ErrorBoundary';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
@@ -32,6 +32,7 @@ import SpaceListModal from '@/components/app/modals/SpaceListModal';
 import CreateAssetModal from '@/components/app/modals/CreateAssetModal';
 import ApiDocViewer from '@/components/app/views/ApiDocViewer';
 import { updateAssetPlus } from '@/services/asset-plus-service';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 export const AppContext = React.createContext<{ theme: string; allData?: any[] }>({ theme: 'dark', allData: [] });
 
@@ -183,9 +184,7 @@ function AppContent() {
 
     const renderContent = () => {
         if (activeApp === 'insights') return <InsightsDashboard />;
-        // ApiDocViewer is now in the right sidebar
-        // if (activeApp === 'api_docs') return <ApiDocViewer />;
-
+        
         if (selectedFacility) {
             return (
                 <FacilityLandingPage
@@ -296,8 +295,27 @@ function AppContent() {
                     </header>
                     <main className="flex-1 relative overflow-auto bg-[#050505] flex flex-row">
                         <div className="flex-1 overflow-auto h-full">{renderContent()}</div>
-                         <aside className="w-[500px] border-l border-zinc-800 bg-zinc-900/50 lg:block flex flex-col">
-                            <ApiDocViewer />
+                         <aside className="w-[500px] border-l border-zinc-800 bg-zinc-900/50 hidden lg:block flex-col">
+                            <Accordion type="single" collapsible defaultValue="item-2" className="w-full">
+                                <AccordionItem value="item-1">
+                                    <AccordionTrigger className="p-4 bg-zinc-900 font-bold text-sm"><div className="flex items-center gap-3"><LifeBuoy className="text-blue-500" size={18}/> Support</div></AccordionTrigger>
+                                    <AccordionContent className="p-4 text-center text-zinc-500 text-xs">
+                                        Support functionality coming soon.
+                                    </AccordionContent>
+                                </AccordionItem>
+                                <AccordionItem value="item-2">
+                                    <AccordionTrigger className="p-4 bg-zinc-900 font-bold text-sm"><div className="flex items-center gap-3"><BookOpen className="text-cyan-500" size={18}/> Dokumentation</div></AccordionTrigger>
+                                    <AccordionContent className="p-0 h-[60vh]">
+                                        <ApiDocViewer />
+                                    </AccordionContent>
+                                </AccordionItem>
+                                <AccordionItem value="item-3">
+                                    <AccordionTrigger className="p-4 bg-zinc-900 font-bold text-sm"><div className="flex items-center gap-3"><MessageSquare className="text-purple-500" size={18}/> Chat</div></AccordionTrigger>
+                                    <AccordionContent className="p-4 text-center text-zinc-500 text-xs">
+                                        Chat functionality coming soon.
+                                    </AccordionContent>
+                                </AccordionItem>
+                            </Accordion>
                         </aside>
                     </main>
                 </div>
