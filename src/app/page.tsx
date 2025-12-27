@@ -66,20 +66,23 @@ function AppContent() {
     const fetchPortfolioData = useCallback(async () => {
         setIsLoadingData(true);
         try {
-            // Ensure we are only fetching buildings (objectType=2)
+            // API call to fetch buildings.
             const facilityObjects = await fetchAssetPlusData([["objectType", "=", 2]]);
             
-            if (facilityObjects.length === 0) {
+            if (!facilityObjects || facilityObjects.length === 0) {
                  toast({
                     variant: "default",
                     title: "Inga byggnader hittades",
-                    description: "API-anropet lyckades men returnerade inga byggnader. Kontrollera API-konfigurationen.",
+                    description: "API-anropet lyckades men returnerade inga byggnader. Kontrollera API-konfigurationen och att det finns byggnader (objectType=2).",
                 });
                 setFacilities([]);
                 return;
             }
 
-            const facilitiesWithImages = facilityObjects.map((f:any) => ({
+            // **Client-side safeguard filter** to ensure only objectType 2 is processed.
+            const buildingsOnly = facilityObjects.filter((obj: any) => obj.objectType === 2);
+
+            const facilitiesWithImages = buildingsOnly.map((f:any) => ({
                 ...f,
                 name: f.commonName || f.buildingCommonName || f.name || 'Unnamed Building',
                 image: f.image || getRandomImage(f.fmGuid),
@@ -90,7 +93,7 @@ function AppContent() {
             facilitiesWithImages.sort((a,b) => (a.name || "").localeCompare(b.name || ""));
             setFacilities(facilitiesWithImages);
             setAllData(facilityObjects); // Store all data for other components
-            console.log("Fetched data:", facilityObjects);
+            console.log("Fetched and filtered buildings:", facilitiesWithImages);
 
         } catch (e: any) {
              toast({
@@ -160,23 +163,35 @@ function AppContent() {
     };
 
     const handleSearch = (e: React.KeyboardEvent) => {
-        if (e.key === 'Enter') {
+        if (e.key !== 'Enter') return;
+        
+        if (activeApp === 'portfolio' && viewMode === 'grid') {
+            // No action on enter needed, filtering happens live.
+        } else {
+            // For map and other views, zoom to the first match.
             const term = globalSearch.toLowerCase();
             const match = facilities.find(f => (f.name || f.buildingMetaDataName || '').toLowerCase().includes(term));
             if (match && match.coordinates) {
-                if (activeApp === 'portfolio' && viewMode === 'map') {
-                    setZoomTarget(match.coordinates);
-                } else {
-                    setActiveApp('portfolio');
-                    setViewMode('map');
-                    setZoomTarget(match.coordinates);
+                if (activeApp !== 'portfolio' || viewMode !== 'map') {
+                     setActiveApp('portfolio');
+                     setViewMode('map');
                 }
-                toast({ title: `Found: ${match.name}` });
+                setZoomTarget(match.coordinates);
+                toast({ title: `Hittade: ${match.name}` });
             } else {
-                toast({ variant: "destructive", title: 'Building not found.' });
+                toast({ variant: "destructive", title: 'Byggnad hittades ej.' });
             }
         }
     };
+
+    // Filter facilities for the grid view based on the search term
+    const filteredFacilities = useMemo(() => {
+        if (!globalSearch || !(activeApp === 'portfolio' && viewMode === 'grid')) {
+            return facilities;
+        }
+        const term = globalSearch.toLowerCase();
+        return facilities.filter(f => (f.name || f.buildingMetaDataName || '').toLowerCase().includes(term));
+    }, [globalSearch, facilities, activeApp, viewMode]);
     
     const openAssistant = (type: string) => {
         setAiAssistantType(type);
@@ -243,9 +258,9 @@ function AppContent() {
                 <ScrollArea className="h-full p-8">
                     <div className="flex justify-between items-center mb-8"><h2 className={`text-3xl font-bold tracking-tight ${t.text}`}>Portfolio Overview</h2><AppButton variant="primary" onClick={() => { setEditingObject({}); }}><Plus size={18} className="mr-2" /> Add Building</AppButton></div>
                     {isLoadingData ? <div className="flex flex-col items-center justify-center h-64 gap-2 text-zinc-500"><Loader2 className="animate-spin text-blue-500" size={48} /><span className="font-medium">Loading buildings...</span></div> :
-                     facilities.length > 0 ? (
+                     filteredFacilities.length > 0 ? (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                            {facilities.map((f: any) => (
+                            {filteredFacilities.map((f: any) => (
                                 <div key={f.fmGuid || Math.random()} onClick={() => setSelectedFacility(f)} className={`${t.card} border ${t.border} rounded-2xl overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-xl cursor-pointer`}>
                                     <div className="h-40 bg-zinc-800 relative"><img src={f.image || getRandomImage(f.fmGuid)} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" alt={f.name} /><div className="absolute top-2 right-2 flex gap-1"><AppButton variant="ghost" className="bg-black/40 backdrop-blur text-white h-8 w-8 p-0" onClick={(e) => { e.stopPropagation(); setEditingObject(f); }} title="Edit"><Edit3 size={14} /></AppButton></div></div>
                                     <div className="p-4"><h3 className={`text-lg font-bold mb-1 ${t.text}`}>{f.name}</h3><p className={`text-xs font-mono mb-3 ${t.textSec}`}>{f.fmGuid}</p><div className="flex justify-between items-end border-t border-zinc-800 pt-3"><div className="space-y-0"><p className="text-[10px] text-zinc-500 uppercase font-black">Area</p><p className="text-xs text-blue-500 font-bold">{f.area}</p></div><AppButton variant="ghost" className="text-xs uppercase font-bold text-blue-600 flex items-center gap-1 -mr-2">View <ArrowUpRight size={12} /></AppButton></div></div>
@@ -253,7 +268,9 @@ function AppContent() {
                             ))}
                         </div>
                     ) : (
-                         <div className="col-span-full text-center text-zinc-500 p-10 font-mono">No buildings found.</div>
+                         <div className="col-span-full text-center text-zinc-500 p-10 font-mono">
+                             {globalSearch ? `No buildings found for "${globalSearch}".` : "No buildings found."}
+                         </div>
                     )}
                 </ScrollArea>
             );
@@ -297,11 +314,11 @@ function AppContent() {
     return (
         <AppContext.Provider value={{ theme, allData }}>
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
-                <aside className={`fixed md:static inset-y-0 left-0 z-30 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-56' : '-translate-x-full w-0 md:w-16'} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
+                <aside className={`fixed md:static inset-y-0 left-0 z-30 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-56' : '-translate-x-full md:-translate-x-full'} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
                     <div className="p-2 flex h-16 border-b border-zinc-800 items-center justify-center">
                         <AppButton onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} variant="ghost" className="h-10 w-10"> <MenuIcon size={20} /> </AppButton>
                     </div>
-                    <div className={`transition-opacity duration-200 ${isSidebarExpanded ? 'opacity-100' : 'opacity-0 md:opacity-100'}`}>
+                    <div className={`transition-opacity duration-200 ${isSidebarExpanded ? 'opacity-100' : 'opacity-0 md:opacity-0'}`}>
                         <nav className="flex-1 p-2 space-y-1">
                             <AppButton onClick={() => { setActiveApp('home'); setSelectedFacility(null); }} variant={activeApp === 'home' ? 'default' : 'ghost'} className={`w-full !justify-start gap-3`} title={isSidebarExpanded ? "" : "Home"}><Home size={18} /><span className={`${!isSidebarExpanded && 'hidden md:hidden'}`}>Home</span></AppButton>
                             <div className={`h-px bg-zinc-800 my-2 mx-1`} />
@@ -321,6 +338,7 @@ function AppContent() {
                 <div className="flex-1 flex flex-col min-w-0 w-full relative">
                     <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-10 shrink-0`}>
                         <div className="flex items-center gap-2">
+                             <AppButton onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} variant="ghost" className="md:hidden h-10 w-10"> <MenuIcon size={20} /> </AppButton>
                              <div className={`flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
                                 <AppButton title="Portfolio" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={(activeApp === 'portfolio' && viewMode === 'grid') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><LayoutGrid size={16}/></AppButton>
                                 <AppButton title="Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={(activeApp === 'portfolio' && viewMode === 'map') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Globe size={16}/></AppButton>
