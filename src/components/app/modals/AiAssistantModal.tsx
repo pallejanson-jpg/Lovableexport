@@ -62,7 +62,7 @@ const AiAssistantModal = ({ isOpen, onClose, facilities, initialAssistant }: {is
 
     return (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-zinc-900 border border-zinc-800 w-full max-w-md h-[70vh] rounded-2xl overflow-hidden flex flex-col p-6 text-white shadow-2xl">
+            <div className="bg-zinc-900/80 backdrop-blur-lg border border-zinc-700/80 w-full max-w-md h-[70vh] rounded-2xl overflow-hidden flex flex-col p-6 text-white shadow-2xl">
                 <div className="flex justify-between items-center mb-6 shrink-0">
                     <h2 className="text-xl font-bold flex items-center gap-2"><Sparkles className="text-purple-500" /> AI Assistant</h2>
                     <Button onClick={() => { onClose(); resetChat(); }} variant="ghost"><XIcon size={20} /></Button>
@@ -70,11 +70,11 @@ const AiAssistantModal = ({ isOpen, onClose, facilities, initialAssistant }: {is
                 {!assistantType ? (
                     <div className="space-y-4">
                         <p className="text-zinc-400 text-sm mb-4">Choose your assistant:</p>
-                        <button onClick={() => selectAssistant('ilean')} className="w-full bg-zinc-800 hover:bg-zinc-700 p-4 rounded-xl flex items-center gap-4 transition-all group">
+                        <button onClick={() => selectAssistant('ilean')} className="w-full bg-zinc-800/80 hover:bg-zinc-700/90 p-4 rounded-xl flex items-center gap-4 transition-all group border border-white/10">
                             <div className="w-10 h-10 bg-blue-500/20 rounded-full flex items-center justify-center text-blue-400 group-hover:bg-blue-500 group-hover:text-white"><FileQuestion size={20} /></div>
                             <div className="text-left"><div className="font-bold">Ilean</div><div className="text-xs text-zinc-500">Document Assistant</div></div>
                         </button>
-                        <button onClick={() => selectAssistant('gunnar')} className="w-full bg-zinc-800 hover:bg-zinc-700 p-4 rounded-xl flex items-center gap-4 transition-all group">
+                        <button onClick={() => selectAssistant('gunnar')} className="w-full bg-zinc-800/80 hover:bg-zinc-700/90 p-4 rounded-xl flex items-center gap-4 transition-all group border border-white/10">
                             <div className="w-10 h-10 bg-green-500/20 rounded-full flex items-center justify-center text-green-400 group-hover:bg-green-500 group-hover:text-white"><Database size={20} /></div>
                             <div className="text-left"><div className="font-bold">Gunnar</div><div className="text-xs text-zinc-500">Data Assistant</div></div>
                         </button>
@@ -93,26 +93,26 @@ const AiAssistantModal = ({ isOpen, onClose, facilities, initialAssistant }: {is
                                             <Bot size={16} />
                                         </div>
                                     )}
-                                    <div className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm ${msg.role === 'user' ? 'bg-blue-600 text-white rounded-br-none' : 'bg-zinc-800 text-zinc-200 rounded-bl-none'}`}>
+                                    <div className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm ${msg.role === 'user' ? 'bg-blue-600 text-white rounded-br-none' : 'bg-zinc-800/90 text-zinc-200 rounded-bl-none'}`}>
                                         {msg.content}
                                     </div>
                                 </div>
                             ))}
                             {isLoading && (
                                 <div className="flex gap-3 items-start justify-start">
-                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-zinc-800`}>
+                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-zinc-800/90`}>
                                         <Loader2 size={16} className="animate-spin text-zinc-400" />
                                     </div>
-                                    <div className="max-w-[80%] rounded-2xl px-4 py-2 text-sm bg-zinc-800 text-zinc-400 italic rounded-bl-none">
+                                    <div className="max-w-[80%] rounded-2xl px-4 py-2 text-sm bg-zinc-800/90 text-zinc-400 italic rounded-bl-none">
                                         Thinking...
                                     </div>
                                 </div>
                             )}
                             <div ref={messagesEndRef} />
                         </div>
-                        <div className="flex gap-2 pt-4 border-t border-zinc-800 shrink-0">
+                        <div className="flex gap-2 pt-4 border-t border-zinc-700/80 shrink-0">
                             <input 
-                                className="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-purple-500" 
+                                className="flex-1 bg-zinc-800/90 border border-zinc-700/80 rounded-lg px-3 py-2 text-sm outline-none focus:border-purple-500" 
                                 placeholder="Type a message..." 
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
