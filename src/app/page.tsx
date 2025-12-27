@@ -112,35 +112,25 @@ function AppContent() {
         fetchPortfolioData();
     }, [fetchPortfolioData]);
     
+    // New tree building logic: Only show buildings with a parent complex.
     const buildTree = (items: any[]) => {
         if (!items || items.length === 0) return [];
-        const map: { [key: string]: any } = {};
-        const roots: any[] = [];
+        
+        // Filter for buildings (objectType 2) that have a parentFmGuid (belong to a complex)
+        const buildingsInComplex = items.filter(item => 
+            item.objectType === 2 && item.parentFmGuid
+        );
 
-        // First pass: create a map of all items
-        items.forEach(item => {
-            map[item.fmGuid] = { ...item, children: [] };
-        });
-
-        // Second pass: link children to their parents
-        items.forEach(item => {
-            if (item.parentFmGuid && map[item.parentFmGuid]) {
-                map[item.parentFmGuid].children.push(map[item.fmGuid]);
-            } else if (item.objectType === 2) {
-                // If it's a building and has no parent, it's a root
-                roots.push(map[item.fmGuid]);
-            }
-        });
-
-        return roots;
+        // For this logic, the tree is a flat list of qualifying buildings.
+        return buildingsInComplex;
     };
     
     useEffect(() => {
         if (activeApp === 'navigation') {
             const fetchAllForTree = async () => {
-                // Fetch all object types required for the tree (Buildings, Levels, Spaces)
+                // Fetch all buildings
                 const allItems = await fetchAssetPlusData([
-                    ["objectType", "in", [2, 3]]
+                    ["objectType", "=", 2]
                 ]); 
                 const constructedTree = buildTree(allItems);
                 setTreeData(constructedTree);
@@ -297,7 +287,7 @@ function AppContent() {
                              />
                         ))
                     ) : (
-                         <div className="text-center text-zinc-500 p-10">No tree data to display. Select a facility first.</div>
+                         <div className="text-center text-zinc-500 p-10">No buildings belonging to a complex found.</div>
                     )}
                 </ScrollArea>
             );
