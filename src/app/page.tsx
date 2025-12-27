@@ -39,7 +39,7 @@ export const AppContext = React.createContext<{ theme: string; allData?: any[] }
 
 function AppContent() {
     const { toast } = useToast();
-    const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
+    const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
     const [theme, setTheme] = useState('dark');
     const [activeApp, setActiveApp] = useState('home');
     const [viewMode, setViewMode] = useState('grid');
@@ -134,20 +134,15 @@ function AppContent() {
     };
     
     useEffect(() => {
-        if (activeApp === 'navigation' && facilities.length > 0) {
-            // For the navigator, we may want to fetch all object types for a full tree.
-            // For now, we build the tree from whatever is loaded.
+        if (activeApp === 'navigation') {
             const fetchAllForTree = async () => {
                 const allItems = await fetchAssetPlusData([]); // Fetch all objects
                 const constructedTree = buildTree(allItems);
                 setTreeData(constructedTree);
             };
-            // Or, build from what's available
-            const constructedTree = buildTree(allData);
-            setTreeData(constructedTree);
-
+            fetchAllForTree();
         }
-    }, [activeApp, allData]);
+    }, [activeApp]);
 
     const handleSaveObject = async (updatedData: any) => {
         try {
@@ -322,11 +317,11 @@ function AppContent() {
     return (
         <AppContext.Provider value={{ theme, allData }}>
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
-                <aside className={`fixed md:static inset-y-0 left-0 z-30 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-56' : '-translate-x-full md:w-16'} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
+                <aside className={`fixed md:static inset-y-0 left-0 z-30 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-56' : '-translate-x-full md:translate-x-0 md:w-16'} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
                     <div className="p-2 flex h-16 border-b border-zinc-800 items-center justify-center">
                         <AppButton onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} variant="ghost" className="h-10 w-10"> <MenuIcon size={20} /> </AppButton>
                     </div>
-                    <div className={`transition-opacity duration-200 ${isSidebarExpanded || isSidebarExpanded ? 'opacity-100' : 'opacity-0 md:opacity-100'}`}>
+                    <div className={`transition-opacity duration-200 ${isSidebarExpanded ? 'opacity-100' : 'opacity-0 md:opacity-100'}`}>
                         <nav className="flex-1 p-2 space-y-1">
                             <AppButton onClick={() => { setActiveApp('home'); setSelectedFacility(null); }} variant={activeApp === 'home' ? 'default' : 'ghost'} className={`w-full !justify-start gap-3`} title={isSidebarExpanded ? "" : "Home"}><Home size={18} /><span className={`${!isSidebarExpanded && 'hidden'}`}>Home</span></AppButton>
                             <div className={`h-px bg-zinc-800 my-2 mx-1`} />
