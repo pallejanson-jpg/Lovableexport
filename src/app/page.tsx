@@ -112,24 +112,25 @@ function AppContent() {
         fetchPortfolioData();
     }, [fetchPortfolioData]);
     
-     const buildTree = (items: any[]) => {
-        const tree: any[] = [];
+    const buildTree = (items: any[]) => {
+        if (!items || items.length === 0) return [];
         const map: { [key: string]: any } = {};
+        const roots: any[] = [];
 
-        // Pass 1: Create a map of all items by their ID and initialize children array
+        // First pass: create a map of all items
         items.forEach(item => {
             map[item.fmGuid] = { ...item, children: [] };
         });
 
-        // Pass 2: Link children to their parents
+        // Second pass: link children to their parents
         items.forEach(item => {
             if (item.parentFmGuid && map[item.parentFmGuid]) {
                 map[item.parentFmGuid].children.push(map[item.fmGuid]);
+            } else if (item.objectType === 2) {
+                // If it's a building and has no parent, it's a root
+                roots.push(map[item.fmGuid]);
             }
         });
-        
-        // Pass 3: Find root nodes (buildings, objectType 2)
-        const roots = items.filter(item => item.objectType === 2).map(item => map[item.fmGuid]);
 
         return roots;
     };
@@ -137,7 +138,10 @@ function AppContent() {
     useEffect(() => {
         if (activeApp === 'navigation') {
             const fetchAllForTree = async () => {
-                const allItems = await fetchAssetPlusData([]); // Fetch all objects
+                // Fetch all object types required for the tree (Buildings, Levels, Spaces)
+                const allItems = await fetchAssetPlusData([
+                    ["objectType", "in", [2, 3]]
+                ]); 
                 const constructedTree = buildTree(allItems);
                 setTreeData(constructedTree);
             };
@@ -318,7 +322,7 @@ function AppContent() {
     return (
         <AppContext.Provider value={{ theme, allData }}>
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
-                <aside className={`fixed md:static inset-y-0 left-0 z-30 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-56' : '-translate-x-full md:translate-x-0 md:w-16'} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
+                <aside className={`fixed md:static inset-y-0 left-0 z-30 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-48' : '-translate-x-full md:translate-x-0 md:w-16'} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
                     <div className="p-2 flex h-16 border-b border-zinc-800 items-center justify-center">
                         <AppButton onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} variant="ghost" className="h-10 w-10"> <MenuIcon size={20} /> </AppButton>
                     </div>
@@ -360,7 +364,7 @@ function AppContent() {
                     </header>
                     <main className="flex-1 relative overflow-auto bg-[#050505] flex flex-row">
                         <div className="flex-1 overflow-auto h-full">{renderContent()}</div>
-                         <aside className={`transition-all duration-300 ${isRightSidebarExpanded ? 'w-[500px]' : 'w-0'} border-l border-zinc-800 bg-zinc-900/50 flex flex-col overflow-hidden`}>
+                         <aside className={`transition-all duration-300 ${isRightSidebarExpanded ? 'w-96' : 'w-0'} border-l border-zinc-800 bg-zinc-900/50 flex flex-col overflow-hidden`}>
                             <Accordion type="single" collapsible defaultValue="item-2" className="w-full">
                                 <AccordionItem value="item-1">
                                     <AccordionTrigger className="p-4 bg-zinc-900 font-bold text-sm"><div className="flex items-center gap-3"><LifeBuoy className="text-blue-500" size={18}/> Support</div></AccordionTrigger>
@@ -396,7 +400,3 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
-
-    
-
-    

@@ -5,19 +5,14 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, level: number, onShowMatrix: (node: any) => void, onNodeClick: (node: any) => void }) => {
-    const [isOpen, setIsOpen] = useState(level < 1 || !!node.forceOpen);
-
-    useEffect(() => {
-        if (node.forceOpen) {
-            setIsOpen(true);
-        }
-    }, [node.forceOpen]);
+    const [isOpen, setIsOpen] = useState(false); // Default to collapsed
 
     const getIcon = (objectType: number) => {
         switch (objectType) {
             case 2: return Building2;
             case 3: return DoorOpen; // Representing a space/room
-            case 4: return Package; // Representing an asset
+            // Assets (objectType 4) are currently excluded from the tree, but we keep the icon
+            case 4: return Package;
             default: return Layers; // Fallback for levels or other types
         }
     }
@@ -90,5 +85,3 @@ const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, l
 };
 
 export default TreeNode;
-
-    
