@@ -112,26 +112,15 @@ function AppContent() {
         fetchPortfolioData();
     }, [fetchPortfolioData]);
     
-    // New tree building logic: Only show buildings with a parent complex.
     const buildTree = (items: any[]) => {
         if (!items || items.length === 0) return [];
-        
-        // Filter for buildings (objectType 2) that have a parentFmGuid (belong to a complex)
-        const buildingsInComplex = items.filter(item => 
-            item.objectType === 2 && item.parentFmGuid
-        );
-
-        // For this logic, the tree is a flat list of qualifying buildings.
-        return buildingsInComplex;
+        return items;
     };
     
     useEffect(() => {
         if (activeApp === 'navigation') {
             const fetchAllForTree = async () => {
-                // Fetch all buildings
-                const allItems = await fetchAssetPlusData([
-                    ["objectType", "=", 2]
-                ]); 
+                const allItems = await fetchAssetPlusData([["objectType", "=", 0]]); 
                 const constructedTree = buildTree(allItems);
                 setTreeData(constructedTree);
             };
@@ -287,7 +276,7 @@ function AppContent() {
                              />
                         ))
                     ) : (
-                         <div className="text-center text-zinc-500 p-10">No buildings belonging to a complex found.</div>
+                         <div className="text-center text-zinc-500 p-10">No entities found.</div>
                     )}
                 </ScrollArea>
             );
