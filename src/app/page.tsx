@@ -46,7 +46,6 @@ function AppContent() {
     const [selectedFacility, setSelectedFacility] = useState<any>(null);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
     const [isLoadingData, setIsLoadingData] = useState(false);
-    const [syncStatus, setSyncStatus] = useState<'idle' | 'loading' | 'success' | 'error' | 'warning'>('idle');
     const [isAiOpen, setIsAiOpen] = useState(false);
     const [aiAssistantType, setAiAssistantType] = useState<string | null>(null);
     const [globalSearch, setGlobalSearch] = useState('');
@@ -61,28 +60,20 @@ function AppContent() {
 
     const t = THEMES[theme];
 
-    const fetchPortfolioData = useCallback(async (manual = false) => {
+    const fetchPortfolioData = useCallback(async () => {
         setIsLoadingData(true);
-        setSyncStatus('loading');
-        if (manual) toast({ title: "Updating data...", description: "Connecting to Asset+ API." });
-
         try {
-            const allObjects = await fetchAssetPlusData();
-            console.log('Fetched data:', allObjects);
-            setAllData(allObjects);
-
-            if (allObjects.length === 0) {
+            const facilityObjects = await fetchAssetPlusData();
+            
+            if (facilityObjects.length === 0) {
                  toast({
                     variant: "default",
                     title: "Inga byggnader hittades",
                     description: "API-anropet lyckades men returnerade inga byggnader.",
                 });
-                setSyncStatus('warning');
                 setFacilities([]);
                 return;
             }
-
-            const facilityObjects = allObjects.filter((item: any) => item.objectType === 2);
 
             const facilitiesWithImages = facilityObjects.map((f:any) => ({
                 ...f,
@@ -94,13 +85,7 @@ function AppContent() {
             
             facilitiesWithImages.sort((a,b) => (a.name || "").localeCompare(b.name || ""));
             setFacilities(facilitiesWithImages);
-            setSyncStatus('success');
-            if (manual) {
-                toast({
-                    title: "Sync successful!",
-                    description: `Fetched ${facilityObjects.length} buildings.`,
-                });
-            }
+            setAllData(facilityObjects); // Store all data for other components
 
         } catch (e: any) {
              toast({
@@ -108,12 +93,8 @@ function AppContent() {
                 title: "Portfolio could not be loaded",
                 description: e.message || 'Unknown error fetching buildings',
             });
-            setSyncStatus('error');
         } finally {
             setIsLoadingData(false);
-             if (manual) {
-                setTimeout(() => setSyncStatus('idle'), 5000);
-            }
         }
     }, [toast]);
 
@@ -127,7 +108,7 @@ function AppContent() {
             await updateAssetPlus(updatedData);
             toast({ title: "Saved!", description: `${updatedData.name || 'Object'} has been updated.` });
             setEditingObject(null);
-            await fetchPortfolioData(false);
+            await fetchPortfolioData();
         } catch (e: any) {
             toast({ variant: "destructive", title: "Save failed", description: e.message });
         }
@@ -228,7 +209,6 @@ function AppContent() {
                 <ScrollArea className="h-full p-8">
                     <div className="flex justify-between items-center mb-8"><h2 className={`text-3xl font-bold tracking-tight ${t.text}`}>Portfolio Overview</h2><AppButton variant="primary" onClick={() => { setEditingObject({}); }}><Plus size={18} className="mr-2" /> Add Building</AppButton></div>
                     {isLoadingData ? <div className="flex flex-col items-center justify-center h-64 gap-2 text-zinc-500"><Loader2 className="animate-spin text-blue-500" size={48} /><span className="font-medium">Loading buildings...</span></div> :
-                     syncStatus === 'error' ? <div className="col-span-full text-center text-red-500 bg-red-500/10 p-10 font-mono rounded-lg border border-red-500/20">Portfolio could not be loaded. Check API settings.</div> :
                      facilities.length > 0 ? (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                             {facilities.map((f: any) => (
@@ -305,9 +285,6 @@ function AppContent() {
                                 <AppButton title="Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={(activeApp === 'portfolio' && viewMode === 'map') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Globe size={16}/></AppButton>
                                 <AppButton title="Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Network size={16}/></AppButton>
                             </div>
-                             <AppButton title="Synchronize Data" onClick={() => fetchPortfolioData(true)} variant="ghost" className="h-9 w-9 p-0">
-                                {syncStatus === 'loading' ? <Loader2 size={18} className="animate-spin text-blue-500" /> : <RefreshCw size={18} className="text-zinc-400" />}
-                            </AppButton>
                         </div>
                         <div className="flex items-center gap-2 sm:gap-3">
                             <div className="relative group hidden sm:block"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/><input className={`${t.input} border ${t.border} rounded-full pl-9 pr-4 py-1.5 text-xs w-56 outline-none ${t.text} transition-all focus:ring-1 focus:ring-blue-600`} placeholder="Search buildings..." value={globalSearch} onChange={(e) => setGlobalSearch(e.target.value)} onKeyDown={handleSearch} /></div>
