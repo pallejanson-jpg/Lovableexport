@@ -1,78 +1,87 @@
 
 'use server';
 
-import { DEFAULT_APP_CONFIGS } from '@/lib/constants';
-
-// This is a simplified representation. A real implementation should handle token caching and refreshing.
-async function getAssetPlusToken() {
-    const config = DEFAULT_APP_CONFIGS.asset_plus;
-    if (!config.url || !config.authUrl || !config.clientId || !config.username || !config.password) {
-        throw new Error("Asset+ configuration is incomplete.");
-    }
-
-    const tokenParams = new URLSearchParams();
-    tokenParams.append('grant_type', 'password');
-    tokenParams.append('client_id', config.clientId);
-    tokenParams.append('username', config.username);
-    tokenParams.append('password', config.password);
-
-    const tokenResponse = await fetch(config.authUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: tokenParams,
-        cache: 'no-store' // Avoid caching token requests
-    });
-
-    if (!tokenResponse.ok) {
-        const errorBody = await tokenResponse.text();
-        console.error("Asset+ Authentication failed:", errorBody);
-        throw new Error(`Authentication failed: ${tokenResponse.status}`);
-    }
-    
-    const tokenData = await tokenResponse.json();
-    return tokenData.access_token;
-}
+const DEFAULT_CONFIG = {
+  tokenUrl: "https://sso-test.serviceworksglobal.cloud/realms/AssetPlusStaging/protocol/openid-connect/token",
+  apiUrl: "https://stage-demo-asset-plus.serviceworksglobal.cloud/api/v1/AssetDB",
+  clientId: "asset-api",
+  subscriptionKey: "e132b81e-45ba-43a3-8513-83d77ab2dbb7",
+  username: "paljanson@swg.com",
+  password: "Huggej2050!" 
+};
 
 /**
- * Queries the Asset+ API. If no filter is provided, it fetches all objects.
+ * Fetches a fresh authentication token from Asset+.
+ * This function is not exposed to the client.
+ */
+const getFreshToken = async (): Promise<string> => {
+    const params = new URLSearchParams();
+    params.append('grant_type', 'password');
+    params.append('client_id', DEFAULT_CONFIG.clientId);
+    params.append('username', DEFAULT_CONFIG.username);
+    params.append('password', DEFAULT_CONFIG.password);
+
+    const response = await fetch(DEFAULT_CONFIG.tokenUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params,
+        cache: 'no-store'
+    });
+
+    if (!response.ok) {
+        const errorBody = await response.text();
+        console.error("Asset+ Token Renewal failed:", errorBody);
+        throw new Error(`Could not renew token: ${response.status}`);
+    }
+    const data = await response.json();
+    return data.access_token;
+};
+
+/**
+ * Fetches asset data from the AssetPlus API. If no filter is provided, it fetches a default
+ * set of objects (buildings, levels, spaces, assets).
  * @param filter - Optional filter to apply to the query.
  * @returns The data returned from the API.
  */
-export async function queryAssetPlus(filter?: any): Promise<any> {
-    const config = DEFAULT_APP_CONFIGS.asset_plus;
-    const accessToken = await getAssetPlusToken();
+export async function fetchAssetPlusData(filter?: any): Promise<any[]> {
+    const token = await getFreshToken();
 
-    const payload: { apiKey: string, outputType: string; filter?: any } = {
-        apiKey: config.subscriptionKey,
-        outputType: "raw"
+    // The filter from the working Tree app fetches buildings, levels, and spaces.
+    // This is a good default for the navigator tree. If a specific filter is passed, use it instead.
+    const defaultFilter = [
+        ["objectType", "=", 2], "or", 
+        ["objectType", "=", 3], "or",
+        ["objectType", "=", 4]
+    ];
+    
+    const payload = { 
+        outputType: "raw", 
+        apiKey: DEFAULT_CONFIG.subscriptionKey, 
+        filter: filter || defaultFilter
     };
 
-    // Only add filter to payload if it is provided and valid
-    if (filter) {
-        payload.filter = filter;
-    }
+    const apiUrl = `${DEFAULT_CONFIG.apiUrl.replace(/\/+$/, '')}/PublishDataServiceGetMerged`;
 
-    const dataResponse = await fetch(`${config.url}/PublishDataServiceGetMerged`, {
-        method: 'POST',
-        headers: {
-            'Authorization': `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
-            'Ocp-Apim-Subscription-Key': config.subscriptionKey
-        },
+    const response = await fetch(apiUrl, { 
+        method: 'POST', 
+        headers: { 
+            'Authorization': `Bearer ${token}`, 
+            'Content-Type': 'application/json', 
+            'Ocp-Apim-Subscription-Key': DEFAULT_CONFIG.subscriptionKey 
+        }, 
         body: JSON.stringify(payload),
-        cache: 'no-store' // Ensure fresh data for each query
+        cache: 'no-store'
     });
 
-    if (!dataResponse.ok) {
-        const errorBody = await dataResponse.text();
-        console.error("Asset+ Data Fetch failed:", errorBody);
-        throw new Error(`Data fetch failed: ${dataResponse.status}`);
+    if (!response.ok) {
+        const errorBody = await response.text();
+        console.error("Asset+ API Error:", errorBody);
+        throw new Error(`API Error: ${response.status} - ${errorBody}`);
     }
-    
-    const result = await dataResponse.json();
+
+    const result = await response.json(); 
     return result.data || [];
 }
-
 
 /**
  * Updates an object in Asset+
@@ -84,16 +93,14 @@ export async function updateAssetPlus(data: any): Promise<any> {
         throw new Error("fmGuid is required to update an object in Asset+.");
     }
     
-    const config = DEFAULT_APP_CONFIGS.asset_plus;
-    const accessToken = await getAssetPlusToken();
+    const accessToken = await getFreshToken();
 
-    // According to openapi.json, EditObject is a PUT request
-    const updateResponse = await fetch(`${config.url}/EditObject?hasFileUpload=false`, {
+    const updateResponse = await fetch(`${DEFAULT_CONFIG.apiUrl}/EditObject?hasFileUpload=false`, {
         method: 'PUT',
         headers: {
             'Authorization': `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
-            'Ocp-Apim-Subscription-Key': config.subscriptionKey
+            'Ocp-Apim-Subscription-Key': DEFAULT_CONFIG.subscriptionKey
         },
         body: JSON.stringify(data),
         cache: 'no-store'
@@ -106,37 +113,4 @@ export async function updateAssetPlus(data: any): Promise<any> {
     }
 
     return await updateResponse.json();
-}
-
-/**
- * Fetches property data for BIM objects using their fmGuids.
- * @param params - An object containing fmGuids to query.
- * @returns An array of property data for the requested objects.
- */
-export async function getBimObjectPropertyData(params: { fmGuids: string[] }): Promise<any[]> {
-    const config = DEFAULT_APP_CONFIGS.asset_plus;
-    const accessToken = await getAssetPlusToken();
-
-    const payload = {
-        fmGuids: params.fmGuids,
-    };
-
-    const response = await fetch(`${config.url}/GetBimObjectPropertyData`, {
-        method: 'POST',
-        headers: {
-            'Authorization': `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
-            'Ocp-Apim-Subscription-Key': config.subscriptionKey,
-        },
-        body: JSON.stringify(payload),
-        cache: 'no-store',
-    });
-
-    if (!response.ok) {
-        const errorBody = await response.text();
-        console.error("Asset+ GetBimObjectPropertyData failed:", errorBody);
-        throw new Error(`GetBimObjectPropertyData failed: ${response.status} - ${errorBody}`);
-    }
-
-    return await response.json();
 }

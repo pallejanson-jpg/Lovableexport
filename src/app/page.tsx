@@ -1,6 +1,6 @@
 
 'use client';
-import React, { useState, useEffect, useRef, useCallback, useContext, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { 
     MessageSquare, Search, Sparkles, LayoutDashboard, Box, Settings, 
     User, Bell, Database, FileQuestion, CheckCircle2, 
@@ -16,7 +16,7 @@ import {
 import ErrorBoundary from '@/components/app/ErrorBoundary';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
 import { buildTree, filterTree, getRandomImage, getRandomizedCoordinates } from '@/lib/app-utils';
-import { queryAssetPlus, updateAssetPlus } from '@/services/asset-plus-service';
+import { fetchAssetPlusData, updateAssetPlus } from '@/services/asset-plus-service';
 import { AppButton } from '@/components/app/common/AppButton';
 import { ScrollArea } from '@/components/app/common/ScrollArea';
 import CesiumViewer from '@/components/app/map/CesiumViewer';
@@ -66,8 +66,22 @@ function AppContent() {
         setIsLoadingData(true);
         setSyncStatus('loading');
         try {
-            const allObjects = await queryAssetPlus([["objectType", "=", 2]]);
+            // This specialized filter fetches only objects of type 2 (Buildings)
+            const buildingFilter = [["objectType", "=", 2]];
+            const allObjects = await fetchAssetPlusData(buildingFilter);
+
             console.log(`API found ${allObjects.length} buildings.`);
+
+            if (allObjects.length === 0) {
+                 toast({
+                    variant: "default",
+                    title: "Inga byggnader hittades",
+                    description: "API-anropet lyckades men returnerade inga byggnader.",
+                });
+                setSyncStatus('warning');
+                setTreeData({ tree: [], facilities: [] });
+                return;
+            }
 
             const facilitiesWithImages = allObjects.map((f:any) => ({
                 ...f,
@@ -99,7 +113,8 @@ function AppContent() {
         if (manual) toast({ title: "Updating data...", description: "Connecting to Asset+ API." });
 
         try {
-            const dataArray = await queryAssetPlus(); // Fetch all data
+            // Fetches all relevant data for the tree (buildings, levels, spaces)
+            const dataArray = await fetchAssetPlusData();
 
             const normalizedData = dataArray.map((item: any) => ({
                 ...item
@@ -155,7 +170,12 @@ function AppContent() {
             await updateAssetPlus(updatedData);
             toast({ title: "Saved!", description: `${updatedData.name || 'Object'} has been updated.` });
             setEditingObject(null);
-            await fetchPortfolioData(); // Refresh portfolio data
+            // Decide whether to refresh portfolio or full tree
+            if (updatedData.objectType === 2) {
+                await fetchPortfolioData();
+            } else {
+                await updateData(false); // Quick refresh of the tree data
+            }
         } catch (e: any) {
             toast({ variant: "destructive", title: "Save failed", description: e.message });
         }

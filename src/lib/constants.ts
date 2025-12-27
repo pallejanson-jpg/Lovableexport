@@ -1,3 +1,4 @@
+
 export const CESIUM_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI3MzYxODRjMi0xMjRhLTQxYWQtYWE1Zi1mMjc3ZjNkOWExYjMiLCJpZCI6MjgyMTIyLCJpYXQiOjE3NDEzMzMwMzB9.Dg4SiqhsUDZNi0qRXDPRziso3xpEkyZYKom_iUGjSLM";
 
 export const NORDIC_CITIES = [
@@ -35,29 +36,13 @@ export const THEMES: Record<string, Record<string, string>> = {
 
 import { BarChart2, Building2, Box, Zap, Archive, Radar } from 'lucide-react';
 
+// The API specific configs have been moved to the asset-plus-service.ts file
+// to centralize the API logic. This object now only contains app-level display configs.
 export const DEFAULT_APP_CONFIGS: Record<string, any> = {
-    insights: { label: 'Insights', url: '', icon: BarChart2, username: '', password: '', openMode: 'internal' },
-    fma_plus: { label: 'FMA+', url: 'https://swg-demo.bim.cloud/', icon: Building2, username: '', password: '', openMode: 'external' },
-    asset_plus: { 
-        label: 'Asset+', 
-        url: 'https://stage-demo-asset-plus.serviceworksglobal.cloud/api/v1/AssetDB', 
-        icon: Box, 
-        authUrl: 'https://sso-test.serviceworksglobal.cloud/realms/AssetPlusStaging/protocol/openid-connect/token', 
-        clientId: 'asset-api', 
-        subscriptionKey: 'e132b81e-45ba-43a3-8513-83d77ab2dbb7', 
-        username: 'paljanson@swg.com', 
-        password: 'Huggej2050!',
-        openMode: 'internal'
-    },
-    iot: { 
-        label: 'IOT+', 
-        url: 'https://api.swg-group.productinuse.com', 
-        icon: Zap, 
-        authUrl: 'https://api.swg-group.productinuse.com/api-token-auth/',
-        email: '', 
-        password: '', 
-        openMode: 'internal' 
-    },
-    original_archive: { label: 'Archive', url: '', icon: Archive, username: '', password: '', openMode: 'internal' },
-    radar: { label: 'Radar', url: '', icon: Radar, username: '', password: '', openMode: 'internal' },
+    insights: { label: 'Insights', url: '', icon: BarChart2, openMode: 'internal' },
+    fma_plus: { label: 'FMA+', url: 'https://swg-demo.bim.cloud/', icon: Building2, openMode: 'external' },
+    asset_plus: { label: 'Asset+', url: '', icon: Box, openMode: 'internal' },
+    iot: { label: 'IOT+', url: '', icon: Zap, openMode: 'internal' },
+    original_archive: { label: 'Archive', url: '', icon: Archive, openMode: 'internal' },
+    radar: { label: 'Radar', url: '', icon: Radar, openMode: 'internal' },
 };

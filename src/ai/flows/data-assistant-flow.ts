@@ -10,7 +10,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import type { AskGunnarInput, AskGunnarOutput } from '@/ai/schema/data-assistant-schema';
 import { AskGunnarInputSchema, AskGunnarOutputSchema } from '@/ai/schema/data-assistant-schema';
-import { queryAssetPlus } from '@/services/asset-plus-service';
+import { fetchAssetPlusData } from '@/services/asset-plus-service';
 
 export async function askGunnar(input: AskGunnarInput): Promise<AskGunnarOutput> {
   return gunnarFlow(input);
@@ -25,7 +25,7 @@ const assetPlusTool = ai.defineTool(
     }),
     outputSchema: z.any(),
   },
-  async (input) => await queryAssetPlus(input.filter)
+  async (input) => await fetchAssetPlusData(input.filter)
 );
 
 const gunnarFlow = ai.defineFlow(
@@ -66,4 +66,3 @@ const gunnarFlow = ai.defineFlow(
     };
   }
 );
-

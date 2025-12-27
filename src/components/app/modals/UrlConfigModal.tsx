@@ -1,3 +1,4 @@
+
 'use client';
 import React, { useState, useEffect } from 'react';
 import { Box, Zap, KeyRound, Loader2, X as XIcon, LayoutDashboard, ExternalLink, Smartphone, Globe } from 'lucide-react';
@@ -10,72 +11,8 @@ const UrlConfigModal = ({ isOpen, onClose, configs, onSave }: { isOpen: boolean,
     const [localConfigs, setLocalConfigs] = useState(configs);
     const [tab, setTab] = useState('apps');
     const [selectedApp, setSelectedApp] = useState(Object.keys(configs)[0]);
-    const [assetPlusTestStatus, setAssetPlusTestStatus] = useState<'idle' | 'testing' | 'success' | 'fail'>('idle');
-    const [iotTestStatus, setIotTestStatus] = useState<'idle' | 'testing' | 'success' | 'fail'>('idle');
 
     useEffect(() => { if (configs) setLocalConfigs(configs); }, [configs]);
-
-    const handleAssetPlusTest = async () => {
-        setAssetPlusTestStatus('testing');
-        try {
-            const config = localConfigs.asset_plus;
-            if (!config.url || !config.authUrl || !config.clientId || !config.username || !config.password) {
-                throw new Error("Asset+ configuration is incomplete.");
-            }
-
-            const tokenParams = new URLSearchParams();
-            tokenParams.append('grant_type', 'password');
-            tokenParams.append('client_id', config.clientId);
-            tokenParams.append('username', config.username);
-            tokenParams.append('password', config.password);
-
-            const tokenResponse = await fetch(config.authUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: tokenParams
-            });
-
-            if (!tokenResponse.ok) throw new Error(`Authentication failed: ${tokenResponse.status}`);
-            setAssetPlusTestStatus('success');
-
-        } catch (e) {
-            setAssetPlusTestStatus('fail');
-        } finally {
-            setTimeout(() => setAssetPlusTestStatus('idle'), 3000);
-        }
-    };
-    
-    const handleIotTest = async () => {
-        setIotTestStatus('testing');
-        try {
-            const config = localConfigs.iot;
-            if (!config.authUrl || !config.email || !config.password) {
-                throw new Error("IoT+ configuration is incomplete.");
-            }
-            
-            const response = await fetch(config.authUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: config.email, password: config.password })
-            });
-
-            if (!response.ok) {
-                 throw new Error(`Authentication failed: ${response.status}`);
-            }
-
-            const data = await response.json();
-            if (data.token) {
-                 setIotTestStatus('success');
-            } else {
-                throw new Error('Token not found in response');
-            }
-
-        } catch(e) {
-            setIotTestStatus('fail');
-        } finally {
-            setTimeout(() => setIotTestStatus('idle'), 3000);
-        }
-    }
 
     const handleChange = (appId: string, field: string, value: string) => {
         setLocalConfigs(prev => ({ ...prev, [appId]: { ...prev[appId], [field]: value } }));
@@ -84,18 +21,6 @@ const UrlConfigModal = ({ isOpen, onClose, configs, onSave }: { isOpen: boolean,
     if (!isOpen || !localConfigs) return null;
 
     const currentAppConfig = localConfigs[selectedApp];
-    const getTestButtonStatus = (status: 'idle' | 'testing' | 'success' | 'fail') => {
-        switch (status) {
-            case 'testing': return { text: 'Testar...', variant: 'default', disabled: true, icon: <Loader2 size={12} className="animate-spin" /> };
-            case 'success': return { text: 'Anslutning OK', variant: 'primary', disabled: true, icon: <KeyRound size={12} /> };
-            case 'fail': return { text: 'Misslyckades', variant: 'destructive', disabled: false, icon: <KeyRound size={12} /> };
-            default: return { text: 'Testa Token', variant: 'default', disabled: false, icon: <KeyRound size={12} /> };
-        }
-    };
-
-    const assetPlusStatus = getTestButtonStatus(assetPlusTestStatus);
-    const iotStatus = getTestButtonStatus(iotTestStatus);
-
 
     return (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -149,17 +74,6 @@ const UrlConfigModal = ({ isOpen, onClose, configs, onSave }: { isOpen: boolean,
                                             <input className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors" value={currentAppConfig.url || ''} onChange={e => handleChange(selectedApp, 'url', e.target.value)} placeholder="https://..." />
                                         </div>
 
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div>
-                                                <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block">Användarnamn</label>
-                                                <input className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors" value={currentAppConfig.username || currentAppConfig.email || ''} onChange={e => handleChange(selectedApp, currentAppConfig.email ? 'email' : 'username', e.target.value)} />
-                                            </div>
-                                            <div>
-                                                <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block">Lösenord</label>
-                                                <input type="password" className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors" value={currentAppConfig.password || ''} onChange={e => handleChange(selectedApp, 'password', e.target.value)} />
-                                            </div>
-                                        </div>
-
                                         <div className="pt-4 border-t border-zinc-800">
                                             <label className="text-[10px] uppercase font-bold text-zinc-500 mb-2 block">Öppningsläge</label>
                                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -189,52 +103,18 @@ const UrlConfigModal = ({ isOpen, onClose, configs, onSave }: { isOpen: boolean,
                         </>
                     ) : tab === 'api' ? (
                         <ScrollArea className="flex-1 p-6 space-y-6 bg-zinc-900">
-                            <div className="p-4 bg-zinc-950 border border-zinc-800 rounded-xl space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <h3 className="text-sm font-bold text-blue-400 flex items-center gap-2"><Box size={16} /> Asset+ API Configuration</h3>
-                                    <Button onClick={handleAssetPlusTest} variant={assetPlusStatus.variant as any} className="h-8 text-[10px] gap-2" disabled={assetPlusStatus.disabled}>
-                                        {assetPlusStatus.icon} {assetPlusStatus.text}
-                                    </Button>
-                                </div>
-                                <div className="space-y-4">
-                                    <div><label className="text-[10px] uppercase font-bold text-zinc-500">Auth URL</label><input className="w-full bg-zinc-900 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none" value={localConfigs.asset_plus?.authUrl || ''} onChange={e => handleChange('asset_plus', 'authUrl', e.target.value)} /></div>
-                                    <div><label className="text-[10px] uppercase font-bold text-zinc-500">API URL</label><input className="w-full bg-zinc-900 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none" value={localConfigs.asset_plus?.url || ''} onChange={e => handleChange('asset_plus', 'url', e.target.value)} /></div>
-                                    <div><label className="text-[10px] uppercase font-bold text-zinc-500">Client ID</label><input className="w-full bg-zinc-900 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none" value={localConfigs.asset_plus?.clientId || ''} onChange={e => handleChange('asset_plus', 'clientId', e.target.value)} /></div>
-                                    <div><label className="text-[10px] uppercase font-bold text-zinc-500">Subscription Key</label><input className="w-full bg-zinc-900 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none" value={localConfigs.asset_plus?.subscriptionKey || ''} onChange={e => handleChange('asset_plus', 'subscriptionKey', e.target.value)} /></div>
-                                    
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <label className="text-[10px] uppercase font-bold text-zinc-500">Username</label>
-                                            <input className="w-full bg-zinc-900 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none" value={localConfigs.asset_plus?.username || ''} onChange={e => handleChange('asset_plus', 'username', e.target.value)} />
-                                        </div>
-                                        <div>
-                                            <label className="text-[10px] uppercase font-bold text-zinc-500">Password</label>
-                                            <input type="password" className="w-full bg-zinc-900 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none" value={localConfigs.asset_plus?.password || ''} onChange={e => handleChange('asset_plus', 'password', e.target.value)} />
-                                        </div>
-                                    </div>
-                                </div>
+                             <div className="p-4 bg-zinc-950 border border-zinc-800 rounded-xl space-y-4">
+                                <h3 className="text-sm font-bold text-blue-400 flex items-center gap-2"><Box size={16} /> Asset+ API Configuration</h3>
+                                <p className="text-xs text-zinc-400">
+                                    API configuration is now managed centrally in the code for stability. 
+                                    Please consult the file <code>src/services/asset-plus-service.ts</code> to view or modify credentials.
+                                </p>
                             </div>
-
                            <div className="p-4 bg-zinc-950 border border-zinc-800 rounded-xl space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <h3 className="text-sm font-bold text-yellow-400 flex items-center gap-2"><Zap size={16} /> IoT+ API Configuration</h3>
-                                    <Button onClick={handleIotTest} variant={iotStatus.variant as any} className="h-8 text-[10px] gap-2" disabled={iotStatus.disabled}>
-                                        {iotStatus.icon} {iotStatus.text}
-                                    </Button>
-                                </div>
-                                <div className="space-y-4">
-                                    <div><label className="text-[10px] uppercase font-bold text-zinc-500">Auth URL</label><input className="w-full bg-zinc-900 border border-zinc-800 rounded p-2 text-sm focus:border-yellow-500 outline-none" value={localConfigs.iot?.authUrl || ''} onChange={e => handleChange('iot', 'authUrl', e.target.value)} /></div>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <label className="text-[10px] uppercase font-bold text-zinc-500">Email</label>
-                                            <input className="w-full bg-zinc-900 border border-zinc-800 rounded p-2 text-sm focus:border-yellow-500 outline-none" value={localConfigs.iot?.email || ''} onChange={e => handleChange('iot', 'email', e.target.value)} />
-                                        </div>
-                                        <div>
-                                            <label className="text-[10px] uppercase font-bold text-zinc-500">Password</label>
-                                            <input type="password" className="w-full bg-zinc-900 border border-zinc-800 rounded p-2 text-sm focus:border-yellow-500 outline-none" value={localConfigs.iot?.password || ''} onChange={e => handleChange('iot', 'password', e.target.value)} />
-                                        </div>
-                                    </div>
-                                </div>
+                                <h3 className="text-sm font-bold text-yellow-400 flex items-center gap-2"><Zap size={16} /> IoT+ API Configuration</h3>
+                                 <p className="text-xs text-zinc-400">
+                                    This section is a placeholder for IoT+ API settings.
+                                </p>
                             </div>
                         </ScrollArea>
                     ) : (
