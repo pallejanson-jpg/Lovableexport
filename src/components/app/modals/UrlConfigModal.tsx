@@ -1,10 +1,11 @@
 
 'use client';
 import React, { useState, useEffect } from 'react';
-import { Box, Zap, KeyRound, Loader2, X as XIcon, LayoutDashboard, ExternalLink, Smartphone, Globe } from 'lucide-react';
+import { Box, Zap, KeyRound, Loader2, X as XIcon, LayoutDashboard, ExternalLink, Smartphone, Globe, Tag } from 'lucide-react';
 import { AppButton as Button } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { CESIUM_TOKEN } from '@/lib/constants';
+import LabelManager from '../views/LabelManager';
 
 
 const UrlConfigModal = ({ isOpen, onClose, configs, onSave }: { isOpen: boolean, onClose: ()=>void, configs: Record<string, any>, onSave: (configs: Record<string,any>)=>void }) => {
@@ -22,109 +23,122 @@ const UrlConfigModal = ({ isOpen, onClose, configs, onSave }: { isOpen: boolean,
 
     const currentAppConfig = localConfigs[selectedApp];
 
+    const renderTabContent = () => {
+        switch (tab) {
+            case 'apps':
+                return (
+                    <>
+                        <div className="w-full md:w-64 max-h-48 md:max-h-full border-b md:border-b-0 md:border-r border-zinc-800 bg-zinc-950/50 p-2 overflow-y-auto flex-shrink-0">
+                            {Object.entries(localConfigs).map(([key, config]) => {
+                                const Icon = config.icon || Box;
+                                return (
+                                    <button
+                                        key={key}
+                                        onClick={() => setSelectedApp(key)}
+                                        className={`w-full text-left px-4 py-3 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors mb-1 ${selectedApp === key ? 'bg-blue-600 text-white shadow-lg' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}
+                                    >
+                                        <Icon size={16} />
+                                        {config.label || key}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <ScrollArea className="flex-1 p-4 md:p-8 bg-zinc-900">
+                            <div className="max-w-xl mx-auto space-y-8">
+                                <div className="flex items-center gap-4 mb-6 pb-6 border-b border-zinc-800">
+                                    <div className="h-12 w-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
+                                        {currentAppConfig.icon ? <currentAppConfig.icon size={24} /> : <Box size={24}/>}
+                                    </div>
+                                    <div>
+                                        <h3 className="text-xl font-bold">{currentAppConfig.label || 'Unknown App'}</h3>
+                                        <p className="text-xs text-zinc-500 uppercase tracking-wider">Konfiguration</p>
+                                    </div>
+                                </div>
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block">Visningsnamn (Label)</label>
+                                        <input className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors" value={currentAppConfig.label || ''} onChange={e => handleChange(selectedApp, 'label', e.target.value)} />
+                                    </div>
+                                    <div>
+                                        <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block">URL / Endpoint</label>
+                                        <input className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors" value={currentAppConfig.url || ''} onChange={e => handleChange(selectedApp, 'url', e.target.value)} placeholder="https://..." />
+                                    </div>
+                                    <div className="pt-4 border-t border-zinc-800">
+                                        <label className="text-[10px] uppercase font-bold text-zinc-500 mb-2 block">Öppningsläge</label>
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                            <button 
+                                                onClick={() => handleChange(selectedApp, 'openMode', 'internal')}
+                                                className={`p-3 rounded-lg border text-sm font-medium flex items-center justify-center gap-2 ${currentAppConfig.openMode === 'internal' ? 'bg-blue-600 border-blue-600 text-white' : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'}`}
+                                            >
+                                                <LayoutDashboard size={16} /> Internt
+                                            </button>
+                                            <button 
+                                                onClick={() => handleChange(selectedApp, 'openMode', 'external')}
+                                                className={`p-3 rounded-lg border text-sm font-medium flex items-center justify-center gap-2 ${currentAppConfig.openMode === 'external' ? 'bg-blue-600 border-blue-600 text-white' : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'}`}
+                                            >
+                                                <ExternalLink size={16} /> Extern Flik
+                                            </button>
+                                            <button 
+                                                onClick={() => handleChange(selectedApp, 'openMode', 'mobile')}
+                                                className={`p-3 rounded-lg border text-sm font-medium flex items-center justify-center gap-2 ${currentAppConfig.openMode === 'mobile' ? 'bg-blue-600 border-blue-600 text-white' : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'}`}
+                                            >
+                                                <Smartphone size={16} /> Mobilapp
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </ScrollArea>
+                    </>
+                );
+            case 'labels':
+                return <LabelManager />;
+            case 'map':
+                return (
+                    <ScrollArea className="flex-1 p-6 space-y-6 overflow-y-auto">
+                         <div className="p-4 bg-zinc-950 border border-zinc-800 rounded-xl space-y-4">
+                            <h3 className="text-sm font-bold text-purple-400 flex items-center gap-2"><Globe size={16} /> Cesium Configuration</h3>
+                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">Ion Access Token</label><input className="w-full bg-zinc-900 border border-zinc-800 rounded p-2 text-sm" value={CESIUM_TOKEN} readOnly /></div>
+                        </div>
+                    </ScrollArea>
+                );
+            case 'api':
+                return (
+                    <ScrollArea className="flex-1 p-6 space-y-6 bg-zinc-900">
+                         <div className="p-4 bg-zinc-950 border border-zinc-800 rounded-xl space-y-4">
+                            <h3 className="text-sm font-bold text-blue-400 flex items-center gap-2"><Box size={16} /> Asset+ API Configuration</h3>
+                            <p className="text-xs text-zinc-400">
+                                API configuration is now managed centrally in the code for stability. 
+                                Please consult the file <code>src/services/asset-plus-service.ts</code> to view or modify credentials.
+                            </p>
+                        </div>
+                       <div className="p-4 bg-zinc-950 border border-zinc-800 rounded-xl space-y-4">
+                            <h3 className="text-sm font-bold text-yellow-400 flex items-center gap-2"><Zap size={16} /> IoT+ API Configuration</h3>
+                             <p className="text-xs text-zinc-400">
+                                This section is a placeholder for IoT+ API settings.
+                            </p>
+                        </div>
+                    </ScrollArea>
+                );
+            default:
+                return null;
+        }
+    };
+
+
     return (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
              <div className="bg-zinc-900 border border-zinc-800 w-full max-w-4xl rounded-2xl overflow-hidden flex flex-col max-h-[90vh] text-white">
                 <div className="p-4 border-b border-zinc-800 flex justify-between items-center"><h2 className="text-xl font-bold">Applikationsinställningar</h2><Button onClick={onClose} variant="ghost"><XIcon size={20} /></Button></div>
                 <div className="flex border-b border-zinc-800">
                     <button onClick={() => setTab('apps')} className={`px-6 py-3 text-sm font-medium ${tab === 'apps' ? 'border-b-2 border-blue-500 text-blue-500' : 'text-zinc-500'}`}>Appar</button>
+                    <button onClick={() => setTab('labels')} className={`px-6 py-3 text-sm font-medium ${tab === 'labels' ? 'border-b-2 border-blue-500 text-blue-500' : 'text-zinc-500'}`}>Labels</button>
                     <button onClick={() => setTab('map')} className={`px-6 py-3 text-sm font-medium ${tab === 'map' ? 'border-b-2 border-blue-500 text-blue-500' : 'text-zinc-500'}`}>Kartor</button>
                     <button onClick={() => setTab('api')} className={`px-6 py-3 text-sm font-medium ${tab === 'api' ? 'border-b-2 border-blue-500 text-blue-500' : 'text-zinc-500'}`}>API</button>
                 </div>
                 
                 <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
-                    {tab === 'apps' ? (
-                        <>
-                            <div className="w-full md:w-64 max-h-48 md:max-h-full border-b md:border-b-0 md:border-r border-zinc-800 bg-zinc-950/50 p-2 overflow-y-auto flex-shrink-0">
-                                {Object.entries(localConfigs).map(([key, config]) => {
-                                    const Icon = config.icon || Box;
-                                    return (
-                                        <button
-                                            key={key}
-                                            onClick={() => setSelectedApp(key)}
-                                            className={`w-full text-left px-4 py-3 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors mb-1 ${selectedApp === key ? 'bg-blue-600 text-white shadow-lg' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}
-                                        >
-                                            <Icon size={16} />
-                                            {config.label || key}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-
-                            <ScrollArea className="flex-1 p-4 md:p-8 bg-zinc-900">
-                                <div className="max-w-xl mx-auto space-y-8">
-                                    <div className="flex items-center gap-4 mb-6 pb-6 border-b border-zinc-800">
-                                        <div className="h-12 w-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
-                                            {currentAppConfig.icon ? <currentAppConfig.icon size={24} /> : <Box size={24}/>}
-                                        </div>
-                                        <div>
-                                            <h3 className="text-xl font-bold">{currentAppConfig.label || 'Unknown App'}</h3>
-                                            <p className="text-xs text-zinc-500 uppercase tracking-wider">Konfiguration</p>
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-4">
-                                        <div>
-                                            <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block">Visningsnamn (Label)</label>
-                                            <input className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors" value={currentAppConfig.label || ''} onChange={e => handleChange(selectedApp, 'label', e.target.value)} />
-                                        </div>
-
-                                        <div>
-                                            <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block">URL / Endpoint</label>
-                                            <input className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors" value={currentAppConfig.url || ''} onChange={e => handleChange(selectedApp, 'url', e.target.value)} placeholder="https://..." />
-                                        </div>
-
-                                        <div className="pt-4 border-t border-zinc-800">
-                                            <label className="text-[10px] uppercase font-bold text-zinc-500 mb-2 block">Öppningsläge</label>
-                                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                                <button 
-                                                    onClick={() => handleChange(selectedApp, 'openMode', 'internal')}
-                                                    className={`p-3 rounded-lg border text-sm font-medium flex items-center justify-center gap-2 ${currentAppConfig.openMode === 'internal' ? 'bg-blue-600 border-blue-600 text-white' : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'}`}
-                                                >
-                                                    <LayoutDashboard size={16} /> Internt
-                                                </button>
-                                                <button 
-                                                    onClick={() => handleChange(selectedApp, 'openMode', 'external')}
-                                                    className={`p-3 rounded-lg border text-sm font-medium flex items-center justify-center gap-2 ${currentAppConfig.openMode === 'external' ? 'bg-blue-600 border-blue-600 text-white' : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'}`}
-                                                >
-                                                    <ExternalLink size={16} /> Extern Flik
-                                                </button>
-                                                <button 
-                                                    onClick={() => handleChange(selectedApp, 'openMode', 'mobile')}
-                                                    className={`p-3 rounded-lg border text-sm font-medium flex items-center justify-center gap-2 ${currentAppConfig.openMode === 'mobile' ? 'bg-blue-600 border-blue-600 text-white' : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'}`}
-                                                >
-                                                    <Smartphone size={16} /> Mobilapp
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </ScrollArea>
-                        </>
-                    ) : tab === 'api' ? (
-                        <ScrollArea className="flex-1 p-6 space-y-6 bg-zinc-900">
-                             <div className="p-4 bg-zinc-950 border border-zinc-800 rounded-xl space-y-4">
-                                <h3 className="text-sm font-bold text-blue-400 flex items-center gap-2"><Box size={16} /> Asset+ API Configuration</h3>
-                                <p className="text-xs text-zinc-400">
-                                    API configuration is now managed centrally in the code for stability. 
-                                    Please consult the file <code>src/services/asset-plus-service.ts</code> to view or modify credentials.
-                                </p>
-                            </div>
-                           <div className="p-4 bg-zinc-950 border border-zinc-800 rounded-xl space-y-4">
-                                <h3 className="text-sm font-bold text-yellow-400 flex items-center gap-2"><Zap size={16} /> IoT+ API Configuration</h3>
-                                 <p className="text-xs text-zinc-400">
-                                    This section is a placeholder for IoT+ API settings.
-                                </p>
-                            </div>
-                        </ScrollArea>
-                    ) : (
-                        <ScrollArea className="flex-1 p-6 space-y-6 overflow-y-auto">
-                             <div className="p-4 bg-zinc-950 border border-zinc-800 rounded-xl space-y-4">
-                                <h3 className="text-sm font-bold text-purple-400 flex items-center gap-2"><Globe size={16} /> Cesium Configuration</h3>
-                                <div><label className="text-[10px] uppercase font-bold text-zinc-500">Ion Access Token</label><input className="w-full bg-zinc-900 border border-zinc-800 rounded p-2 text-sm" value={CESIUM_TOKEN} readOnly /></div>
-                            </div>
-                        </ScrollArea>
-                    )}
+                   {renderTabContent()}
                 </div>
                 <div className="p-4 border-t border-zinc-800 flex justify-end gap-3"><Button onClick={onClose} variant="ghost">Avbryt</Button><Button onClick={() => { onSave(localConfigs); onClose(); }} variant="primary">Spara Ändringar</Button></div>
              </div>
