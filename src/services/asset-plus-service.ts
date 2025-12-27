@@ -42,8 +42,7 @@ export async function queryAssetPlus(filter?: any): Promise<any> {
     const config = DEFAULT_APP_CONFIGS.asset_plus;
     const accessToken = await getAssetPlusToken();
 
-    const payload: { apiKey: string, outputType: string; filter?: any } = {
-        apiKey: config.subscriptionKey,
+    const payload: { outputType: string; filter?: any } = {
         outputType: "raw"
     };
 
@@ -140,3 +139,4 @@ export async function getBimObjectPropertyData(params: { fmGuids: string[] }): P
 
     return await response.json();
 }
+
