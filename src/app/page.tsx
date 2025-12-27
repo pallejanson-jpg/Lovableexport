@@ -262,7 +262,7 @@ function AppContent() {
                         <AppButton onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} variant="ghost" className="h-10 w-10"> <MenuIcon size={20} /> </AppButton>
                     </div>
                     <nav className="flex-1 p-2 space-y-1">
-                        <AppButton onClick={() => { setActiveApp('home'); }} variant={activeApp === 'home' ? 'default' : 'ghost'} className={`w-full !justify-start gap-3`} title={isSidebarExpanded ? "" : "Home"}><Home size={18} /><span className={`${!isSidebarExpanded && 'hidden'}`}>Home</span></AppButton>
+                        <AppButton onClick={() => { setActiveApp('home'); setSelectedFacility(null); }} variant={activeApp === 'home' ? 'default' : 'ghost'} className={`w-full !justify-start gap-3`} title={isSidebarExpanded ? "" : "Home"}><Home size={18} /><span className={`${!isSidebarExpanded && 'hidden'}`}>Home</span></AppButton>
                         <div className={`h-px bg-zinc-800 my-2 mx-1`} />
                         {Object.entries(appConfigs).map(([key, cfg]) => {
                             const IconComp = cfg.icon || Box;
