@@ -1,6 +1,9 @@
 
 'use server';
 
+// This file contains the service to interact with the Asset+ API.
+// It is used to fetch and update data related to buildings, spaces, and assets.
+
 const DEFAULT_CONFIG = {
   tokenUrl: "https://sso-test.serviceworksglobal.cloud/realms/AssetPlusStaging/protocol/openid-connect/token",
   apiUrl: "https://stage-demo-asset-plus.serviceworksglobal.cloud/api/v1/AssetDB",
@@ -37,16 +40,23 @@ const getFreshToken = async (): Promise<string> => {
     return data.access_token;
 };
 
+
 /**
- * Performs a single API call to fetch data based on a filter.
- * @param token - The authentication token.
- * @param filter - The filter to apply to the query.
- * @returns The data returned from the API.
+ * Fetches asset data from the AssetPlus API. 
+ * This version is simplified to only fetch buildings (objectType = 2) as a test.
+ * @param filter - An optional filter. If not provided, it defaults to fetching buildings.
+ * @returns The consolidated data returned from the API.
  */
-const performApiCall = async (token: string, filter: any): Promise<any[]> => {
+export async function fetchAssetPlusData(filter?: any): Promise<any[]> {
+    const token = await getFreshToken();
+
+    // Default to fetching only buildings if no specific filter is provided.
+    const effectiveFilter = filter || [["objectType", "=", 2]];
+    
     const payload = { 
         outputType: "raw", 
-        filter: filter
+        apiKey: DEFAULT_CONFIG.subscriptionKey,
+        filter: effectiveFilter 
     };
 
     const apiUrl = `${DEFAULT_CONFIG.apiUrl.replace(/\/+$/, '')}/PublishDataServiceGetMerged`;
@@ -55,7 +65,7 @@ const performApiCall = async (token: string, filter: any): Promise<any[]> => {
         method: 'POST', 
         headers: { 
             'Authorization': `Bearer ${token}`, 
-            'Content-Type': 'application/json', 
+            'Content-Type': 'application/json',
             'Ocp-Apim-Subscription-Key': DEFAULT_CONFIG.subscriptionKey 
         }, 
         body: JSON.stringify(payload),
@@ -64,46 +74,13 @@ const performApiCall = async (token: string, filter: any): Promise<any[]> => {
 
     if (!response.ok) {
         const errorBody = await response.text();
-        console.error(`Asset+ API Error for filter ${JSON.stringify(filter)}:`, errorBody);
+        console.error("Asset+ API Error:", errorBody);
         throw new Error(`API Error: ${response.status} - ${errorBody}`);
     }
 
     const result = await response.json(); 
     return result.data || [];
-};
-
-/**
- * Fetches asset data from the AssetPlus API. If no filter is provided, it fetches a default
- * set of objects (buildings, levels, spaces) by making separate calls for each object type
- * to avoid server-side memory limits.
- * @param filter - Optional specific filter. If not provided, fetches all default types.
- * @returns The consolidated data returned from the API.
- */
-export async function fetchAssetPlusData(filter?: any): Promise<any[]> {
-    const token = await getFreshToken();
-
-    // If a specific filter is provided, use it directly.
-    if (filter) {
-        return await performApiCall(token, filter);
-    }
-
-    // Fetch all relevant object types in separate calls to avoid memory limits on the server.
-    const objectTypesToFetch = [2, 3]; // 2=Buildings, 3=Spaces
-    const allData: any[] = [];
-
-    // Use Promise.all to run requests in parallel.
-    const promises = objectTypesToFetch.map(objectType => 
-        performApiCall(token, [["objectType", "=", objectType]])
-    );
-
-    const results = await Promise.all(promises);
-
-    // Flatten the array of arrays into a single array.
-    results.forEach(data => allData.push(...data));
-
-    return allData;
 }
-
 
 /**
  * Updates an object in Asset+
