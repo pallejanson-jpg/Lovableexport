@@ -1,13 +1,13 @@
 
-
 'use client';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { DoorClosed, X as XIcon, Loader2, Save, Pencil, Lock, Search, ArrowDown, ArrowUp } from 'lucide-react';
 import { AppButton as Button } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { useToast } from '@/hooks/use-toast';
+import { fetchAssetPlusData, updateAssetPlus } from '@/services/asset-plus-service';
 
-const RoomListModal = ({ isOpen, onClose, facility, allData }: {isOpen:boolean, onClose:()=>void, facility:any, allData: any[]}) => {
+const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:()=>void, facility:any}) => {
     const [allRooms, setAllRooms] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -17,19 +17,39 @@ const RoomListModal = ({ isOpen, onClose, facility, allData }: {isOpen:boolean, 
     const { toast } = useToast();
 
     useEffect(() => {
-        if (isOpen && facility && allData) {
-            setLoading(true);
-            const facilityRooms = allData.filter(item => item.buildingFmGuid === facility.fmGuid && item.objectType === 3);
-            setAllRooms(facilityRooms);
-            setLoading(false);
-        }
-    }, [isOpen, facility, allData]);
+        const fetchSpaces = async () => {
+            if (isOpen && facility?.fmGuid) {
+                setLoading(true);
+                setError(null);
+                try {
+                    const filter = [["buildingFmGuid", "=", facility.fmGuid], "and", ["objectType", "=", 3]];
+                    const facilityRooms = await fetchAssetPlusData(filter);
+                    setAllRooms(facilityRooms);
+                } catch (e: any) {
+                    setError('Failed to load spaces.');
+                    toast({
+                        variant: "destructive",
+                        title: "Could not load spaces",
+                        description: e.message || 'Unknown error fetching spaces',
+                    });
+                } finally {
+                    setLoading(false);
+                }
+            }
+        };
 
-    const handleSaveRoom = (updatedRoom: any) => {
-        // This is a mock save as we don't have a direct update service call here yet
-        setAllRooms(prev => prev.map(a => a.fmGuid === updatedRoom.fmGuid ? updatedRoom : a));
-        setEditingRoom(null);
-        toast({ title: "Room Saved", description: `${updatedRoom.commonName || 'Room'} has been updated (simulated).` });
+        fetchSpaces();
+    }, [isOpen, facility, toast]);
+
+    const handleSaveRoom = async (updatedRoom: any) => {
+        try {
+            await updateAssetPlus(updatedRoom);
+            setAllRooms(prev => prev.map(a => a.fmGuid === updatedRoom.fmGuid ? updatedRoom : a));
+            setEditingRoom(null);
+            toast({ title: "Room Saved", description: `${updatedRoom.commonName || 'Room'} has been updated.` });
+        } catch (e: any) {
+             toast({ variant: "destructive", title: "Save Failed", description: e.message });
+        }
     };
 
     const handleSort = (key: string) => {
@@ -162,4 +182,4 @@ const RoomListModal = ({ isOpen, onClose, facility, allData }: {isOpen:boolean, 
     );
 };
 
-export default RoomListModal;
+export default SpaceListModal;

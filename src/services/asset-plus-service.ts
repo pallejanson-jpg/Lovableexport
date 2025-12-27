@@ -42,15 +42,13 @@ const getFreshToken = async (): Promise<string> => {
 
 
 /**
- * Fetches asset data from the AssetPlus API based on object types.
+ * Fetches asset data from the AssetPlus API based on a filter.
+ * @param filter - The filter to apply to the data fetch.
  * @returns The consolidated data returned from the API.
  */
-export async function fetchAssetPlusData(): Promise<any[]> {
+export async function fetchAssetPlusData(filter: any[]): Promise<any[]> {
     const token = await getFreshToken();
 
-    // This filter fetches objects of type 1 (Complex)
-    const filter = [["objectType", "=", 1]];
-    
     const payload = { 
         outputType: "raw", 
         apiKey: DEFAULT_CONFIG.subscriptionKey,

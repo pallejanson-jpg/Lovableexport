@@ -7,11 +7,11 @@ import {
     Sun, Moon, MoreVertical, Menu as MenuIcon, Activity, Archive, X as XIcon, ExternalLink, 
     ChevronRight, FileText, ArrowLeft, MapPin, Home,
     Building2, LayoutGrid, Globe, AlertTriangle, Info,
-    User as UserIcon, KeyRound, RefreshCw, CheckCircle, HelpCircle,
+    User as UserIcon, KeyRound, CheckCircle, HelpCircle,
     Network, Server, Bot, Table as TableIcon, DoorOpen,
     Maximize2 as Maximize2Icon, Minimize2 as Minimize2Icon,
     Plus, Edit3, ArrowUpRight, BarChart, View, Cuboid,
-    MoreVertical as MoreVerticalIcon, Radar, Code
+    MoreVertical as MoreVerticalIcon, Radar, Code, RefreshCw
 } from 'lucide-react';
 import ErrorBoundary from '@/components/app/ErrorBoundary';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
@@ -28,7 +28,7 @@ import InsightsDashboard from '@/components/app/views/InsightsDashboard';
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from 'lucide-react';
 import AssetListModal from '@/components/app/modals/AssetListModal';
-import RoomListModal from '@/components/app/modals/RoomListModal';
+import SpaceListModal from '@/components/app/modals/SpaceListModal';
 import CreateAssetModal from '@/components/app/modals/CreateAssetModal';
 import ApiDocViewer from '@/components/app/views/ApiDocViewer';
 import { updateAssetPlus } from '@/services/asset-plus-service';
@@ -63,7 +63,7 @@ function AppContent() {
     const fetchPortfolioData = useCallback(async () => {
         setIsLoadingData(true);
         try {
-            const facilityObjects = await fetchAssetPlusData();
+            const facilityObjects = await fetchAssetPlusData([["objectType", "=", 2]]);
             
             if (facilityObjects.length === 0) {
                  toast({
@@ -205,7 +205,7 @@ function AppContent() {
         }
         if (activeApp === 'home') return renderHomePage();
         if (activeApp === 'portfolio') {
-            if (viewMode === 'map' || viewMode === '360' || viewMode === '2d' || viewMode === '3d') return <CesiumViewer facilities={facilities} onSearchAndZoom={zoomTarget} viewMode={viewMode} activeFacility={selectedFacility} onSelectFacility={(f:any) => setSelectedFacility(f)} />;
+            if (viewMode === 'map' || viewMode === '360' || viewMode === '2d' || viewMode === '3d') return <CesiumViewer facilities={facilities} onSearchAndZoom={zoomTarget} viewMode={viewMode} activeFacility={selectedFacility} onSelectFacility={setSelectedFacility} />;
             return (
                 <ScrollArea className="h-full p-8">
                     <div className="flex justify-between items-center mb-8"><h2 className={`text-3xl font-bold tracking-tight ${t.text}`}>Portfolio Overview</h2><AppButton variant="primary" onClick={() => { setEditingObject({}); }}><Plus size={18} className="mr-2" /> Add Building</AppButton></div>
@@ -305,11 +305,11 @@ function AppContent() {
                         </aside>
                     </main>
                 </div>
-                 <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={(c) => setAppConfigs(c)} />
+                <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={(c) => setAppConfigs(c)} />
                 {editingObject && <ObjectEditModal isOpen={!!editingObject} onClose={() => setEditingObject(null)} object={editingObject} onSave={handleSaveObject} />}
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} facilities={facilities} initialAssistant={aiAssistantType} />
                 {modalFacility && <AssetListModal isOpen={isAssetListOpen} onClose={() => setIsAssetListOpen(false)} facility={modalFacility} allData={allData} />}
-                {modalFacility && <RoomListModal isOpen={isRoomListOpen} onClose={() => setIsRoomListOpen(false)} facility={modalFacility} allData={allData} />}
+                {modalFacility && <SpaceListModal isOpen={isRoomListOpen} onClose={() => setIsRoomListOpen(false)} facility={modalFacility} />}
                 {modalFacility && <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={modalFacility} onSave={handleCreateAsset} />}
             </div>
         </AppContext.Provider>
@@ -317,5 +317,3 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
-
-    
