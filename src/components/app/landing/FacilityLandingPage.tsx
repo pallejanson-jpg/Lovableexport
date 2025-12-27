@@ -91,8 +91,6 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                             <div><label className="text-[10px] uppercase font-bold text-zinc-500">Namn</label><p className="font-medium text-white truncate">{facility.name}</p></div>
                             <div><label className="text-[10px] uppercase font-bold text-zinc-500">Adress</label><p className="font-medium text-white truncate">{facility.address || '-'}</p></div>
                             <div><label className="text-[10px] uppercase font-bold text-zinc-500">Area</label><p className="font-medium text-white">{facility.area || '-'}</p></div>
-                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">FmGUID</label><p className="font-mono text-xs text-zinc-400 truncate">{facility.fmGuid}</p></div>
-                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">Ivion Site ID</label><p className="font-mono text-sm text-green-400">{facility.ivionSiteId || 'Not Configured'}</p></div>
                         </div>
                     </div>
                 </ScrollArea>
@@ -102,5 +100,3 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 };
 
 export default FacilityLandingPage;
-
-    
