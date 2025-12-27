@@ -112,7 +112,7 @@ function AppContent() {
     }, [fetchPortfolioData]);
     
      const buildTree = (items: any[]) => {
-        const tree = [];
+        const tree: any[] = [];
         const map: { [key: string]: any } = {};
 
         // Pass 1: Create a map of all items by their ID and initialize children array
@@ -135,11 +135,19 @@ function AppContent() {
     
     useEffect(() => {
         if (activeApp === 'navigation' && facilities.length > 0) {
-            const allItems = [...facilities]; // Should include all levels/spaces/assets
-            const constructedTree = buildTree(allItems);
+            // For the navigator, we may want to fetch all object types for a full tree.
+            // For now, we build the tree from whatever is loaded.
+            const fetchAllForTree = async () => {
+                const allItems = await fetchAssetPlusData([]); // Fetch all objects
+                const constructedTree = buildTree(allItems);
+                setTreeData(constructedTree);
+            };
+            // Or, build from what's available
+            const constructedTree = buildTree(allData);
             setTreeData(constructedTree);
+
         }
-    }, [activeApp, facilities]);
+    }, [activeApp, allData]);
 
     const handleSaveObject = async (updatedData: any) => {
         try {
@@ -314,20 +322,20 @@ function AppContent() {
     return (
         <AppContext.Provider value={{ theme, allData }}>
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
-                <aside className={`fixed md:static inset-y-0 left-0 z-30 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-56' : '-translate-x-full md:-translate-x-full'} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
+                <aside className={`fixed md:static inset-y-0 left-0 z-30 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-56' : '-translate-x-full md:w-16'} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
                     <div className="p-2 flex h-16 border-b border-zinc-800 items-center justify-center">
                         <AppButton onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} variant="ghost" className="h-10 w-10"> <MenuIcon size={20} /> </AppButton>
                     </div>
-                    <div className={`transition-opacity duration-200 ${isSidebarExpanded ? 'opacity-100' : 'opacity-0 md:opacity-0'}`}>
+                    <div className={`transition-opacity duration-200 ${isSidebarExpanded || isSidebarExpanded ? 'opacity-100' : 'opacity-0 md:opacity-100'}`}>
                         <nav className="flex-1 p-2 space-y-1">
-                            <AppButton onClick={() => { setActiveApp('home'); setSelectedFacility(null); }} variant={activeApp === 'home' ? 'default' : 'ghost'} className={`w-full !justify-start gap-3`} title={isSidebarExpanded ? "" : "Home"}><Home size={18} /><span className={`${!isSidebarExpanded && 'hidden md:hidden'}`}>Home</span></AppButton>
+                            <AppButton onClick={() => { setActiveApp('home'); setSelectedFacility(null); }} variant={activeApp === 'home' ? 'default' : 'ghost'} className={`w-full !justify-start gap-3`} title={isSidebarExpanded ? "" : "Home"}><Home size={18} /><span className={`${!isSidebarExpanded && 'hidden'}`}>Home</span></AppButton>
                             <div className={`h-px bg-zinc-800 my-2 mx-1`} />
                             {Object.entries(appConfigs).map(([key, cfg]) => {
                                 const IconComp = cfg.icon || Box;
                                 return (
                                     <AppButton key={key} onClick={() => { if (cfg.openMode === 'external' && cfg.url) { window.open(cfg.url, '_blank'); } else { setActiveApp(key); } }} variant={activeApp === key ? 'default' : 'ghost'} className="w-full !justify-start gap-3" title={isSidebarExpanded ? "" : String(cfg.label)} >
-                                        <IconComp size={18} /> <span className={`${!isSidebarExpanded && 'hidden md:hidden'}`}>{String(cfg.label)}</span>
-                                        {cfg.openMode === 'external' && <ExternalLink size={12} className={`ml-auto ${!isSidebarExpanded && 'hidden md:hidden'}`} />}
+                                        <IconComp size={18} /> <span className={`${!isSidebarExpanded && 'hidden'}`}>{String(cfg.label)}</span>
+                                        {cfg.openMode === 'external' && <ExternalLink size={12} className={`ml-auto ${!isSidebarExpanded && 'hidden'}`} />}
                                     </AppButton>
                                 );
                             })}
@@ -355,7 +363,7 @@ function AppContent() {
                     </header>
                     <main className="flex-1 relative overflow-auto bg-[#050505] flex flex-row">
                         <div className="flex-1 overflow-auto h-full">{renderContent()}</div>
-                         <aside className="w-[500px] border-l border-zinc-800 bg-zinc-900/50 lg:flex flex-col hidden">
+                         <aside className="w-[500px] border-l border-zinc-800 bg-zinc-900/50 lg:flex flex-col">
                             <Accordion type="single" collapsible defaultValue="item-2" className="w-full">
                                 <AccordionItem value="item-1">
                                     <AccordionTrigger className="p-4 bg-zinc-900 font-bold text-sm"><div className="flex items-center gap-3"><LifeBuoy className="text-blue-500" size={18}/> Support</div></AccordionTrigger>
