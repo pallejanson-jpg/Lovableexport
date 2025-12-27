@@ -46,7 +46,6 @@ const getFreshToken = async (): Promise<string> => {
 const performApiCall = async (token: string, filter: any): Promise<any[]> => {
     const payload = { 
         outputType: "raw", 
-        apiKey: DEFAULT_CONFIG.subscriptionKey, 
         filter: filter
     };
 
@@ -75,7 +74,7 @@ const performApiCall = async (token: string, filter: any): Promise<any[]> => {
 
 /**
  * Fetches asset data from the AssetPlus API. If no filter is provided, it fetches a default
- * set of objects (buildings, levels, spaces, assets) by making separate calls for each object type
+ * set of objects (buildings, levels, spaces) by making separate calls for each object type
  * to avoid server-side memory limits.
  * @param filter - Optional specific filter. If not provided, fetches all default types.
  * @returns The consolidated data returned from the API.
@@ -88,8 +87,8 @@ export async function fetchAssetPlusData(filter?: any): Promise<any[]> {
         return await performApiCall(token, filter);
     }
 
-    // If no filter is provided, fetch all object types in separate calls to avoid memory limits on the server.
-    const objectTypesToFetch = [2, 3, 4]; // 2=Buildings, 3=Spaces, 4=Assets
+    // Fetch all relevant object types in separate calls to avoid memory limits on the server.
+    const objectTypesToFetch = [2, 3]; // 2=Buildings, 3=Spaces
     const allData: any[] = [];
 
     // Use Promise.all to run requests in parallel.
