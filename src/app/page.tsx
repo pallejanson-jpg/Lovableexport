@@ -66,11 +66,8 @@ function AppContent() {
         setIsLoadingData(true);
         setSyncStatus('loading');
         try {
-            // This specialized filter fetches only objects of type 2 (Buildings)
-            const buildingFilter = [["objectType", "=", 2]];
-            const allObjects = await fetchAssetPlusData(buildingFilter);
-
-            console.log(`API found ${allObjects.length} buildings.`);
+            const allObjects = await fetchAssetPlusData();
+            console.log('Fetched data:', allObjects);
 
             if (allObjects.length === 0) {
                  toast({
@@ -85,7 +82,7 @@ function AppContent() {
 
             const facilitiesWithImages = allObjects.map((f:any) => ({
                 ...f,
-                name: f.buildingCommonName || f.name || 'Unnamed Building',
+                name: f.commonName || f.buildingCommonName || f.name || 'Unnamed Building',
                 image: f.image || getRandomImage(f.fmGuid),
                  coordinates: f.coordinates?.lat ? f.coordinates : getRandomizedCoordinates(),
                 area: 'N/A' // Placeholder, will be calculated in buildTree if full data is loaded
@@ -414,4 +411,5 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
+
 
