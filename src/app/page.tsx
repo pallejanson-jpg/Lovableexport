@@ -526,7 +526,7 @@ function AppContent() {
                     <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-30 shrink-0 sticky top-0`}>
                         <div className="flex items-center gap-2">
                              <AppButton onClick={() => setActiveApp('home')} variant="ghost" className="md:hidden h-10 w-10 -ml-2"> <Home size={20} /> </AppButton>
-                             <div className={`flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
+                             <div className={`flex md:flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
                                 <AppButton title="Portfolio" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={(activeApp === 'portfolio' && viewMode === 'grid') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><LayoutGrid size={16}/></AppButton>
                                 <AppButton title="Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={(activeApp === 'portfolio' && viewMode === 'map') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Globe size={16}/></AppButton>
                                 <AppButton title="Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Network size={16}/></AppButton>
@@ -612,4 +612,3 @@ export default function App() { return <ErrorBoundary><AppContent /></ErrorBound
 
     
 
-    
