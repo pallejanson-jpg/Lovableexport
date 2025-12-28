@@ -34,6 +34,7 @@ import ApiDocViewer from '@/components/app/views/ApiDocViewer';
 import { updateAssetPlus } from '@/services/asset-plus-service';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import TreeNode from '@/components/app/tree/TreeNode';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 export const AppContext = React.createContext<{ theme: string; allData?: any[] }>({ theme: 'dark', allData: [] });
 
@@ -68,6 +69,7 @@ function AppContent() {
     const [modalFacility, setModalFacility] = useState<any>(null);
     const [treeData, setTreeData] = useState<any[]>([]);
     const [hoveredBuilding, setHoveredBuilding] = useState<string | null>(null);
+    const isMobile = useIsMobile();
 
     const t = THEMES[theme];
 
@@ -139,24 +141,20 @@ function AppContent() {
                     parent.children.push(item);
                 }
             } else {
-                 // It's a root if it has no parent in the map. This covers Sites.
                  if (item.category !== 'Building' || !item.parentFmGuid) { 
                     roots.push(item);
                  }
             }
         }
 
-        // Handle buildings that might not have been nested under a site correctly
         const unattachedBuildings = Array.from(itemMap.values()).filter(item => item.category === 'Building' && !roots.some(r => r.children.some((c:any) => c.fmGuid === item.fmGuid)) && !roots.some(r => r.fmGuid === item.fmGuid));
         const allRoots = [...roots, ...unattachedBuildings];
 
-        // Sort children for each root
         allRoots.forEach(root => {
             if(root.children) {
                 root.children.sort((a: any, b: any) => (a.name || "").localeCompare(b.name || ""));
             }
         });
-        // Sort roots
         allRoots.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
         
         return allRoots;
@@ -165,11 +163,10 @@ function AppContent() {
     useEffect(() => {
         if (activeApp === 'navigation') {
             const fetchAllForTree = async () => {
-                // Fetch all relevant object types to build the full tree
                 const allItems = await fetchAssetPlusData([
-                    ["objectType", "=", 2], // Sites and Buildings
+                    ["objectType", "=", 2],
                     "or",
-                    ["objectType", "=", 3]  // Spaces
+                    ["objectType", "=", 3]
                 ]);
                 const constructedTree = buildTree(allItems);
                 setTreeData(constructedTree);
@@ -204,7 +201,6 @@ function AppContent() {
         if (e.key !== 'Enter') return;
         
         if (activeApp === 'portfolio' && viewMode === 'grid') {
-            // No action on enter needed for the new design, filtering is live
         } else {
             const term = globalSearch.toLowerCase();
             const match = facilities.find(f => (f.name || f.buildingMetaDataName || '').toLowerCase().includes(term));
@@ -360,7 +356,12 @@ function AppContent() {
             return (
                  <ScrollArea className="h-full p-4">
                     <h2 className={`text-2xl font-bold tracking-tight ${t.text} mb-4`}>Navigator</h2>
-                    {treeData.length > 0 ? (
+                    {isLoadingData ? (
+                         <div className="flex flex-col items-center justify-center h-64 gap-2 text-zinc-500">
+                            <Loader2 className="animate-spin text-blue-500" size={32} />
+                            <span className="font-medium text-sm">Laddar navigator...</span>
+                        </div>
+                    ) : treeData.length > 0 ? (
                         treeData.map(rootNode => (
                             <TreeNode 
                                 key={rootNode.fmGuid} 
@@ -370,7 +371,7 @@ function AppContent() {
                              />
                         ))
                     ) : (
-                         <div className="text-center text-zinc-500 p-10">No entities to display in the navigator.</div>
+                         <div className="text-center text-zinc-500 p-10 text-sm">Inga objekt att visa i navigatorn.</div>
                     )}
                 </ScrollArea>
             );
@@ -391,11 +392,30 @@ function AppContent() {
 
         return <div className="h-full flex items-center justify-center text-zinc-500 font-medium italic">Application "{currentAppConfig?.label || activeApp}" has no URL configured.</div>;
     };
+    
+    const renderMobileNav = () => (
+        <div className={`fixed bottom-0 left-0 right-0 h-16 bg-zinc-900 border-t border-zinc-800 flex items-center justify-around px-2 z-50 md:hidden`}>
+            {Object.entries(appConfigs).slice(0, 5).map(([key, cfg]) => {
+                const IconComp = cfg.icon || Box;
+                return (
+                    <AppButton 
+                        key={key} 
+                        onClick={() => { if (cfg.openMode === 'external' && cfg.url) { window.open(cfg.url, '_blank'); } else { setActiveApp(key); } }}
+                        variant={'ghost'} 
+                        className={`flex-col !h-auto !w-auto !p-1 ${activeApp === key ? 'text-blue-500' : 'text-zinc-400'}`}
+                    >
+                        <IconComp size={20} />
+                        <span className="text-[10px]">{String(cfg.label)}</span>
+                    </AppButton>
+                );
+            })}
+        </div>
+    );
 
     return (
         <AppContext.Provider value={{ theme, allData }}>
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
-                <aside className={`fixed md:static inset-y-0 left-0 z-30 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-48' : '-translate-x-full md:translate-x-0 md:w-16'} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
+                <aside className={`fixed md:static inset-y-0 left-0 z-30 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-48' : '-translate-x-full md:translate-x-0 md:w-16'} ${isMobile ? 'hidden' : ''} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
                     <div className="p-2 flex h-16 border-b border-zinc-800 items-center justify-center">
                         <AppButton onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} variant="ghost" className="h-10 w-10"> <MenuIcon size={20} /> </AppButton>
                     </div>
@@ -417,9 +437,9 @@ function AppContent() {
                 </aside>
                 
                 <div className="flex-1 flex flex-col min-w-0 w-full relative">
-                    <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-40 shrink-0`}>
+                    <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-20 shrink-0`}>
                         <div className="flex items-center gap-2">
-                             <AppButton onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} variant="ghost" className="md:hidden h-10 w-10"> <MenuIcon size={20} /> </AppButton>
+                             <AppButton onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} variant="ghost" className={`${isMobile ? '' : 'md:hidden'} h-10 w-10`}> <MenuIcon size={20} /> </AppButton>
                              <div className={`flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
                                 <AppButton title="Portfolio" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={(activeApp === 'portfolio' && viewMode === 'grid') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><LayoutGrid size={16}/></AppButton>
                                 <AppButton title="Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={(activeApp === 'portfolio' && viewMode === 'map') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Globe size={16}/></AppButton>
@@ -436,7 +456,7 @@ function AppContent() {
                         </div>
                     </header>
                     <main className="flex-1 relative overflow-auto bg-[#050505] flex flex-row">
-                        <div className="flex-1 overflow-auto h-full">{renderContent()}</div>
+                        <div className={`flex-1 overflow-auto h-full ${isMobile ? 'pb-16' : ''}`}>{renderContent()}</div>
                          <aside className={`transition-all duration-300 ${isRightSidebarExpanded ? 'w-80' : 'w-0'} border-l border-zinc-800 bg-zinc-900/50 flex flex-col overflow-hidden`}>
                             <Accordion type="single" collapsible defaultValue="item-2" className="w-full">
                                 <AccordionItem value="item-1">
@@ -461,6 +481,7 @@ function AppContent() {
                         </aside>
                     </main>
                 </div>
+                {isMobile && renderMobileNav()}
                 <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={(c) => setAppConfigs(c)} />
                 {editingObject && <ObjectEditModal isOpen={!!editingObject} onClose={() => setEditingObject(null)} object={editingObject} onSave={handleSaveObject} />}
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} facilities={facilities} initialAssistant={aiAssistantType} />
@@ -473,9 +494,3 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
-
-    
-
-    
-
-    
