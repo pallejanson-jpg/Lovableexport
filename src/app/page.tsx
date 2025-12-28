@@ -11,7 +11,7 @@ import {
     Network, Server, Bot, Table as TableIcon, DoorOpen,
     Maximize2 as Maximize2Icon, Minimize2 as Minimize2Icon,
     Plus, Edit3, ArrowUpRight, BarChart, View, Cuboid,
-    MoreVertical as MoreVerticalIcon, Radar, Code, LifeBuoy, BookOpen
+    MoreVertical as MoreVerticalIcon, Radar, Code, LifeBuoy, BookOpen, PanelBottomOpen
 } from 'lucide-react';
 import ErrorBoundary from '@/components/app/ErrorBoundary';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
@@ -48,6 +48,7 @@ function AppContent() {
     const { toast } = useToast();
     const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
     const [isRightSidebarExpanded, setIsRightSidebarExpanded] = useState(false);
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [theme, setTheme] = useState('dark');
     const [activeApp, setActiveApp] = useState('home');
     const [viewMode, setViewMode] = useState('grid');
@@ -433,13 +434,13 @@ function AppContent() {
                 setActiveApp(key);
             }
             setMoreMenuOpen(false);
-            setIsRightSidebarExpanded(false);
+            setIsMobileMenuOpen(false);
         }
 
-        if (!isRightSidebarExpanded) return null;
+        if (!isMobileMenuOpen) return null;
 
         return (
-            <div className={`fixed bottom-0 left-0 right-0 h-14 bg-zinc-900 border-t border-zinc-800 z-50 md:hidden flex items-center`}>
+            <div className={`fixed bottom-0 left-0 right-0 h-14 bg-zinc-900 border-t border-zinc-800 z-40 md:hidden flex items-center`}>
                 <div className="flex items-center justify-around h-full px-2 w-full overflow-x-auto scrollbar-thin">
                     {primaryApps.map(([key, cfg]) => {
                         const IconComp = cfg.icon || Box;
@@ -485,6 +486,14 @@ function AppContent() {
     return (
         <AppContext.Provider value={{ theme, allData }}>
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
+                {isMobile && (
+                    <div className="fixed bottom-4 left-4 z-50">
+                         <AppButton onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} variant="primary" className="h-12 w-12 rounded-full shadow-lg">
+                            {isMobileMenuOpen ? <XIcon /> : <PanelBottomOpen />}
+                        </AppButton>
+                    </div>
+                )}
+
                 <aside className={`fixed md:static inset-y-0 left-0 z-40 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-48' : '-translate-x-full md:translate-x-0 md:w-16'} ${isMobile ? 'hidden' : ''} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
                     <div className="p-2 flex h-16 border-b border-zinc-800 items-center justify-center">
                         <AppButton onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} variant="ghost" className="h-10 w-10"> <MenuIcon size={20} /> </AppButton>
@@ -553,7 +562,7 @@ function AppContent() {
                     <main className="flex-1 relative overflow-auto bg-[#050505] flex flex-row">
                         <div className={`flex-1 overflow-auto h-full ${isMobile ? 'pb-14' : ''}`}>{renderContent()}</div>
                          <aside className={`transition-all duration-300 ${isRightSidebarExpanded ? 'w-80' : 'w-0'} border-l border-zinc-800 bg-zinc-900/50 flex flex-col overflow-hidden`}>
-                            <Accordion type="single" collapsible defaultValue="item-2" className="w-full">
+                            <Accordion type="single" collapsible className="w-full">
                                 <AccordionItem value="item-1">
                                     <AccordionTrigger className="p-4 bg-zinc-900 font-bold text-sm"><div className="flex items-center gap-3"><LifeBuoy className="text-blue-500" size={18}/> Support</div></AccordionTrigger>
                                     <AccordionContent className="p-4 text-center text-zinc-500 text-xs">
@@ -576,7 +585,7 @@ function AppContent() {
                         </aside>
                     </main>
                 </div>
-                {isMobile && renderMobileNav()}
+                {renderMobileNav()}
                 <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={(c) => setAppConfigs(c)} />
                 {editingObject && <ObjectEditModal isOpen={!!editingObject} onClose={() => setEditingObject(null)} object={editingObject} onSave={handleSaveObject} />}
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} facilities={facilities} initialAssistant={aiAssistantType} />
@@ -596,3 +605,4 @@ export default function App() { return <ErrorBoundary><AppContent /></ErrorBound
 
     
 
+    
