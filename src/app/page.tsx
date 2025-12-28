@@ -253,7 +253,7 @@ function AppContent() {
 
     const renderHomePage = () => {
         return (
-            <div className="h-full relative overflow-hidden">
+            <div className="h-full relative overflow-auto">
                 <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)', filter: 'brightness(0.3)' }} />
                 <div className="relative h-full flex flex-col items-center justify-start text-center p-8 pt-[15vh] space-y-6">
                     <h1 className="text-3xl md:text-4xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to<br />My SWG</h1>
@@ -492,8 +492,8 @@ function AppContent() {
                 <div className="flex-1 flex flex-col min-w-0 w-full relative">
                     <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-30 shrink-0`}>
                         <div className="flex items-center gap-2">
-                             <AppButton onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} variant="ghost" className={`${isMobile ? 'hidden' : 'md:hidden'} h-10 w-10`}> <MenuIcon size={20} /> </AppButton>
-                             <div className={`flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
+                             <AppButton onClick={() => setActiveApp('home')} variant="ghost" className={`${isMobile ? '' : 'hidden'} h-10 w-10`}> <Home size={20} /> </AppButton>
+                             <div className={`hidden md:flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
                                 <AppButton title="Portfolio" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={(activeApp === 'portfolio' && viewMode === 'grid') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><LayoutGrid size={16}/></AppButton>
                                 <AppButton title="Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={(activeApp === 'portfolio' && viewMode === 'map') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Globe size={16}/></AppButton>
                                 <AppButton title="Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Network size={16}/></AppButton>
