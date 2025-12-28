@@ -330,7 +330,7 @@ function AppContent() {
                                                 onMouseLeave={() => setHoveredBuilding(null)}
                                                 className={`w-40 shrink-0 ${t.card} border ${t.border} rounded-lg overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-lg cursor-pointer`}
                                             >
-                                                <div className="h-56 bg-zinc-800 relative">
+                                                <div className="h-48 bg-zinc-800 relative">
                                                     <img
                                                         src={f.image || getRandomImage(f.fmGuid)}
                                                         className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
@@ -338,8 +338,8 @@ function AppContent() {
                                                     />
                                                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
                                                     <div className="absolute bottom-3 left-3 right-3">
-                                                         <h3 className={`text-base font-bold text-white`}>{f.name}</h3>
-                                                         <p className={`text-[10px] font-mono text-zinc-400`}>{f.fmGuid}</p>
+                                                         <h3 className={`text-sm font-bold text-white`}>{f.name}</h3>
+                                                         <p className={`text-[10px] font-sans text-zinc-400 truncate`}>{f.address || 'No address'}</p>
                                                     </div>
                                                 </div>
                                             </div>
@@ -417,7 +417,7 @@ function AppContent() {
                 </aside>
                 
                 <div className="flex-1 flex flex-col min-w-0 w-full relative">
-                    <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-10 shrink-0`}>
+                    <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-40 shrink-0`}>
                         <div className="flex items-center gap-2">
                              <AppButton onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} variant="ghost" className="md:hidden h-10 w-10"> <MenuIcon size={20} /> </AppButton>
                              <div className={`flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
@@ -437,7 +437,7 @@ function AppContent() {
                     </header>
                     <main className="flex-1 relative overflow-auto bg-[#050505] flex flex-row">
                         <div className="flex-1 overflow-auto h-full">{renderContent()}</div>
-                         <aside className={`transition-all duration-300 ${isRightSidebarExpanded ? 'w-96' : 'w-0'} border-l border-zinc-800 bg-zinc-900/50 flex flex-col overflow-hidden`}>
+                         <aside className={`transition-all duration-300 ${isRightSidebarExpanded ? 'w-80' : 'w-0'} border-l border-zinc-800 bg-zinc-900/50 flex flex-col overflow-hidden`}>
                             <Accordion type="single" collapsible defaultValue="item-2" className="w-full">
                                 <AccordionItem value="item-1">
                                     <AccordionTrigger className="p-4 bg-zinc-900 font-bold text-sm"><div className="flex items-center gap-3"><LifeBuoy className="text-blue-500" size={18}/> Support</div></AccordionTrigger>
