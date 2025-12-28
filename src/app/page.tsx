@@ -478,7 +478,7 @@ function AppContent() {
                     })}
                      <div className="relative">
                         <AppButton onClick={handleMoreMenuClick} variant={'ghost'} className="flex-col !h-auto !w-auto !p-1 text-zinc-400">
-                            <MoreVerticalIcon size={18} />
+                           <MoreVerticalIcon size={18} />
                         </AppButton>
                         {moreMenuOpen && (
                             <>
@@ -639,4 +639,5 @@ export default function App() { return <ErrorBoundary><AppContent /></ErrorBound
     
 
     
+
 
