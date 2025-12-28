@@ -114,12 +114,18 @@ function AppContent() {
     
     const buildTree = (items: any[]) => {
         if (!items || items.length === 0) return [];
+    
         const itemMap = new Map(items.map(item => [item.fmGuid, { ...item, children: [] }]));
         const roots: any[] = [];
-
+    
         for (const item of itemMap.values()) {
             if (item.parentFmGuid && itemMap.has(item.parentFmGuid)) {
-                itemMap.get(item.parentFmGuid)!.children.push(item);
+                const parent = itemMap.get(item.parentFmGuid);
+                // Ensure children array exists
+                if (!parent.children) {
+                    parent.children = [];
+                }
+                parent.children.push(item);
             } else {
                 roots.push(item);
             }
@@ -130,7 +136,9 @@ function AppContent() {
     useEffect(() => {
         if (activeApp === 'navigation') {
             const fetchAllForTree = async () => {
-                const allItems = await fetchAssetPlusData([["objectType", "=", 2], "or", ["objectType", "=", 1]]); 
+                // Fetch both Sites and Buildings (and other types if needed for the hierarchy)
+                // Assuming objectType 1 is Site/Complex and 2 is Building
+                const allItems = await fetchAssetPlusData([["objectType", "=", 1], "or", ["objectType", "=", 2]]); 
                 const constructedTree = buildTree(allItems);
                 setTreeData(constructedTree);
             };
@@ -389,5 +397,3 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
-
-    
