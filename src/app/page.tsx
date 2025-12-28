@@ -253,7 +253,7 @@ function AppContent() {
 
     const renderHomePage = () => {
         return (
-            <div className="h-full relative overflow-auto">
+            <ScrollArea className="h-full relative">
                 <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)', filter: 'brightness(0.3)' }} />
                 <div className="relative h-full flex flex-col items-center justify-start text-center p-8 pt-[15vh] space-y-6">
                     <h1 className="text-3xl md:text-4xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to<br />My SWG</h1>
@@ -275,7 +275,7 @@ function AppContent() {
                         </div>
                     </div>
                 </div>
-            </div>
+            </ScrollArea>
         );
     }
 
@@ -422,7 +422,7 @@ function AppContent() {
         }
 
         return (
-            <div className={`fixed bottom-0 left-0 right-0 h-16 bg-zinc-900 border-t border-zinc-800 z-50 md:hidden`}>
+            <div className={`fixed bottom-0 left-0 right-0 h-14 bg-zinc-900 border-t border-zinc-800 z-50 md:hidden`}>
                 <div className="flex items-center justify-around h-full px-2">
                     {primaryApps.map(([key, cfg]) => {
                         const IconComp = cfg.icon || Box;
@@ -433,15 +433,15 @@ function AppContent() {
                                 variant={'ghost'} 
                                 className={`flex-col !h-auto !w-auto !p-1 ${activeApp === key ? 'text-blue-500' : 'text-zinc-400'}`}
                             >
-                                <IconComp size={20} />
-                                <span className="text-[10px]">{String(cfg.label)}</span>
+                                <IconComp size={18} />
+                                <span className="text-[9px]">{String(cfg.label)}</span>
                             </AppButton>
                         );
                     })}
                      <div className="relative">
                         <AppButton onClick={handleMoreMenuClick} variant={'ghost'} className="flex-col !h-auto !w-auto !p-1 text-zinc-400">
-                            <MoreVerticalIcon size={20} />
-                            <span className="text-[10px]">More</span>
+                            <MoreVerticalIcon size={18} />
+                            <span className="text-[9px]">More</span>
                         </AppButton>
                         {moreMenuOpen && (
                             <>
@@ -490,17 +490,30 @@ function AppContent() {
                 </aside>
                 
                 <div className="flex-1 flex flex-col min-w-0 w-full relative">
-                    <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-30 shrink-0`}>
+                    <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-30 shrink-0 sticky top-0`}>
                         <div className="flex items-center gap-2">
-                             <AppButton onClick={() => setActiveApp('home')} variant="ghost" className={`${isMobile ? '' : 'hidden'} h-10 w-10`}> <Home size={20} /> </AppButton>
+                             <AppButton onClick={() => setActiveApp('home')} variant="ghost" className={`${isMobile ? '' : 'hidden'} h-10 w-10 -ml-2`}> <Home size={20} /> </AppButton>
                              <div className={`hidden md:flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
                                 <AppButton title="Portfolio" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={(activeApp === 'portfolio' && viewMode === 'grid') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><LayoutGrid size={16}/></AppButton>
                                 <AppButton title="Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={(activeApp === 'portfolio' && viewMode === 'map') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Globe size={16}/></AppButton>
                                 <AppButton title="Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Network size={16}/></AppButton>
                             </div>
                         </div>
+
+                        <div className="flex-1 flex justify-center px-4">
+                           <div className="relative group w-full max-w-sm">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/>
+                                <input 
+                                    className={`${t.input} border ${t.border} rounded-full pl-9 pr-4 py-1.5 text-xs w-full outline-none ${t.text} transition-all focus:ring-1 focus:ring-blue-600`} 
+                                    placeholder="Search buildings..." 
+                                    value={globalSearch} 
+                                    onChange={(e) => setGlobalSearch(e.target.value)} 
+                                    onKeyDown={handleSearch} 
+                                />
+                            </div>
+                        </div>
+
                         <div className="flex items-center gap-2 sm:gap-3">
-                            <div className="relative group hidden sm:block"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/><input className={`${t.input} border ${t.border} rounded-full pl-9 pr-4 py-1.5 text-xs w-56 outline-none ${t.text} transition-all focus:ring-1 focus:ring-blue-600`} placeholder="Search buildings..." value={globalSearch} onChange={(e) => setGlobalSearch(e.target.value)} onKeyDown={handleSearch} /></div>
                             <div className="relative">
                                 <AppButton onClick={() => setUserMenuOpen(!userMenuOpen)} variant="ghost" className={`w-9 h-9 p-0 rounded-full ${t.card} border ${t.border}`}><UserIcon size={16} className={t.text} /></AppButton>
                                 {userMenuOpen && <div className="absolute right-0 top-12 w-60 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl py-2 z-50 text-white"><div className="px-4 py-2 border-b border-zinc-800 mb-1"><p className="text-sm font-bold">Admin Session</p></div><AppButton onClick={() => { setConfigOpen(true); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><Settings size={14} /> Settings</AppButton><AppButton onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark'); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><Moon size={14} /> Change Theme</AppButton></div>}
@@ -509,7 +522,7 @@ function AppContent() {
                         </div>
                     </header>
                     <main className="flex-1 relative overflow-auto bg-[#050505] flex flex-row">
-                        <div className={`flex-1 overflow-auto h-full ${isMobile ? 'pb-16' : ''}`}>{renderContent()}</div>
+                        <div className={`flex-1 overflow-auto h-full ${isMobile ? 'pb-14' : ''}`}>{renderContent()}</div>
                          <aside className={`transition-all duration-300 ${isRightSidebarExpanded ? 'w-80' : 'w-0'} border-l border-zinc-800 bg-zinc-900/50 flex flex-col overflow-hidden`}>
                             <Accordion type="single" collapsible defaultValue="item-2" className="w-full">
                                 <AccordionItem value="item-1">
