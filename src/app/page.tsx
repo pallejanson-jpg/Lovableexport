@@ -67,24 +67,20 @@ function AppContent() {
     const fetchPortfolioData = useCallback(async () => {
         setIsLoadingData(true);
         try {
-            // API call to fetch buildings.
-            const facilityObjects = await fetchAssetPlusData([["objectType", "=", 2]]);
+            // API call to fetch buildings using category.
+            const facilityObjects = await fetchAssetPlusData([["category", "=", "Building"]]);
             
             if (!facilityObjects || facilityObjects.length === 0) {
                  toast({
                     variant: "default",
                     title: "Inga byggnader hittades",
-                    description: "API-anropet lyckades men returnerade inga byggnader. Kontrollera API-konfigurationen och att det finns byggnader (objectType=2).",
+                    description: "API-anropet lyckades men returnerade inga byggnader. Kontrollera API-konfigurationen och att det finns byggnader med Category='Building'.",
                 });
                 setFacilities([]);
                 return;
             }
 
-            // **Client-side safeguard filter** to ensure only objectType 2 is processed.
-            const buildingsOnly = facilityObjects.filter((obj: any) => obj.objectType === 2 && obj.category === 'Building');
-
-
-            const facilitiesWithImages = buildingsOnly.map((f:any) => ({
+            const facilitiesWithImages = facilityObjects.map((f:any) => ({
                 ...f,
                 name: f.commonName || f.buildingCommonName || f.name || 'Unnamed Building',
                 image: f.image || getRandomImage(f.fmGuid),
@@ -95,7 +91,7 @@ function AppContent() {
             facilitiesWithImages.sort((a,b) => (a.name || "").localeCompare(b.name || ""));
             setFacilities(facilitiesWithImages);
             setAllData(facilityObjects); // Store all data for other components
-            console.log("Fetched and filtered buildings:", facilitiesWithImages);
+            console.log("Fetched buildings by category:", facilitiesWithImages);
 
         } catch (e: any) {
              toast({
@@ -118,21 +114,30 @@ function AppContent() {
         const roots: any[] = [];
     
         for (const item of itemMap.values()) {
+            // A building has a parentFmGuid pointing to a Site/Complex.
+            // A Site/Complex does not have a parentFmGuid.
             if (item.parentFmGuid && itemMap.has(item.parentFmGuid)) {
                 const parent = itemMap.get(item.parentFmGuid);
-                parent!.children.push(item);
-            } else {
-                 if (item.category === 'Building') {
-                    roots.push(item);
+                if (parent) {
+                    parent.children.push(item);
                 }
+            } else {
+                 // Roots are items without a valid parent in the map, which should be Sites/Complexes.
+                 if (item.category !== 'Building') { // Assuming Sites are not categorized as 'Building'
+                    roots.push(item);
+                 }
             }
         }
-        return roots;
+        // If there are buildings that didn't get attached to a root, show them at top level.
+        const unattachedBuildings = Array.from(itemMap.values()).filter(item => item.category === 'Building' && !itemMap.has(item.parentFmGuid));
+        return [...roots, ...unattachedBuildings];
     };
     
     useEffect(() => {
         if (activeApp === 'navigation') {
             const fetchAllForTree = async () => {
+                // Fetch all items needed for the tree.
+                // We fetch objectType 2, which can be both Site/Complex and Building
                 const allItems = await fetchAssetPlusData([["objectType", "=", 2]]);
                 const constructedTree = buildTree(allItems);
                 setTreeData(constructedTree);
