@@ -505,16 +505,16 @@ function AppContent() {
     return (
         <AppContext.Provider value={{ theme, allData }}>
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
-                {isMobile && !isMobileMenuOpen && (
+                 {isMobile && !isMobileMenuOpen && (
                     <div className="fixed bottom-4 left-4 z-50">
-                         <AppButton onClick={() => setIsMobileMenuOpen(true)} variant="primary" className="h-12 w-12 rounded-full shadow-lg">
+                        <AppButton onClick={() => setIsMobileMenuOpen(true)} variant="primary" className="h-12 w-12 rounded-full shadow-lg">
                             <MenuIcon />
                         </AppButton>
                     </div>
                 )}
-                 {isMobile && isMobileMenuOpen && (
+                {isMobile && isMobileMenuOpen && (
                     <div className="fixed bottom-4 left-4 z-50">
-                         <AppButton onClick={() => setIsMobileMenuOpen(false)} variant="primary" className="h-12 w-12 rounded-full shadow-lg">
+                        <AppButton onClick={() => setIsMobileMenuOpen(false)} variant="primary" className="h-12 w-12 rounded-full shadow-lg">
                             <XIcon />
                         </AppButton>
                     </div>
@@ -639,3 +639,4 @@ export default function App() { return <ErrorBoundary><AppContent /></ErrorBound
     
 
     
+
