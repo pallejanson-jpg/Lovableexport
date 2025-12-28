@@ -37,6 +37,11 @@ import TreeNode from '@/components/app/tree/TreeNode';
 
 export const AppContext = React.createContext<{ theme: string; allData?: any[] }>({ theme: 'dark', allData: [] });
 
+type GroupedFacilities = {
+    [key: string]: any[];
+};
+
+
 function AppContent() {
     const { toast } = useToast();
     const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
@@ -56,6 +61,7 @@ function AppContent() {
     const [appConfigs, setAppConfigs] = useState(DEFAULT_APP_CONFIGS);
     const [allData, setAllData] = useState<any[]>([]);
     const [facilities, setFacilities] = useState<any[]>([]);
+    const [groupedFacilities, setGroupedFacilities] = useState<GroupedFacilities>({});
     const [isAssetListOpen, setIsAssetListOpen] = useState(false);
     const [isRoomListOpen, setIsRoomListOpen] = useState(false);
     const [isCreateAssetOpen, setIsCreateAssetOpen] = useState(false);
@@ -67,7 +73,6 @@ function AppContent() {
     const fetchPortfolioData = useCallback(async () => {
         setIsLoadingData(true);
         try {
-            // API call to fetch buildings using category.
             const facilityObjects = await fetchAssetPlusData([["category", "=", "Building"]]);
             
             if (!facilityObjects || facilityObjects.length === 0) {
@@ -77,6 +82,7 @@ function AppContent() {
                     description: "API-anropet lyckades men returnerade inga byggnader. Kontrollera API-konfigurationen och att det finns byggnader med Category='Building'.",
                 });
                 setFacilities([]);
+                setGroupedFacilities({});
                 return;
             }
 
@@ -90,8 +96,20 @@ function AppContent() {
             
             facilitiesWithImages.sort((a,b) => (a.name || "").localeCompare(b.name || ""));
             setFacilities(facilitiesWithImages);
-            setAllData(facilityObjects); // Store all data for other components
-            console.log("Fetched buildings by category:", facilitiesWithImages);
+            setAllData(facilityObjects);
+            
+            // Group facilities by complexCommonName
+            const grouped = facilitiesWithImages.reduce((acc: GroupedFacilities, facility) => {
+                const siteName = facility.complexCommonName || 'Uncategorized';
+                if (!acc[siteName]) {
+                    acc[siteName] = [];
+                }
+                acc[siteName].push(facility);
+                return acc;
+            }, {});
+            setGroupedFacilities(grouped);
+
+            console.log("Fetched and grouped buildings:", grouped);
 
         } catch (e: any) {
              toast({
@@ -114,30 +132,36 @@ function AppContent() {
         const roots: any[] = [];
     
         for (const item of itemMap.values()) {
-            // A building has a parentFmGuid pointing to a Site/Complex.
-            // A Site/Complex does not have a parentFmGuid.
             if (item.parentFmGuid && itemMap.has(item.parentFmGuid)) {
                 const parent = itemMap.get(item.parentFmGuid);
                 if (parent) {
                     parent.children.push(item);
                 }
             } else {
-                 // Roots are items without a valid parent in the map, which should be Sites/Complexes.
-                 if (item.category !== 'Building') { // Assuming Sites are not categorized as 'Building'
+                 if (item.category !== 'Building') { 
                     roots.push(item);
                  }
             }
         }
-        // If there are buildings that didn't get attached to a root, show them at top level.
+
         const unattachedBuildings = Array.from(itemMap.values()).filter(item => item.category === 'Building' && !itemMap.has(item.parentFmGuid));
-        return [...roots, ...unattachedBuildings];
+        const allRoots = [...roots, ...unattachedBuildings];
+
+        // Sort children for each root
+        allRoots.forEach(root => {
+            if(root.children) {
+                root.children.sort((a: any, b: any) => (a.name || "").localeCompare(b.name || ""));
+            }
+        });
+        // Sort roots
+        allRoots.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+        
+        return allRoots;
     };
     
     useEffect(() => {
         if (activeApp === 'navigation') {
             const fetchAllForTree = async () => {
-                // Fetch all items needed for the tree.
-                // We fetch objectType 2, which can be both Site/Complex and Building
                 const allItems = await fetchAssetPlusData([["objectType", "=", 2]]);
                 const constructedTree = buildTree(allItems);
                 setTreeData(constructedTree);
@@ -172,9 +196,8 @@ function AppContent() {
         if (e.key !== 'Enter') return;
         
         if (activeApp === 'portfolio' && viewMode === 'grid') {
-            // No action on enter needed, filtering happens live.
+            // No action on enter needed for the new design, filtering is live
         } else {
-            // For map and other views, zoom to the first match.
             const term = globalSearch.toLowerCase();
             const match = facilities.find(f => (f.name || f.buildingMetaDataName || '').toLowerCase().includes(term));
             if (match && match.coordinates) {
@@ -190,14 +213,22 @@ function AppContent() {
         }
     };
 
-    // Filter facilities for the grid view based on the search term
-    const filteredFacilities = useMemo(() => {
+    const filteredGroupedFacilities = useMemo(() => {
         if (!globalSearch || !(activeApp === 'portfolio' && viewMode === 'grid')) {
-            return facilities;
+            return groupedFacilities;
         }
         const term = globalSearch.toLowerCase();
-        return facilities.filter(f => (f.name || f.buildingMetaDataName || '').toLowerCase().includes(term));
-    }, [globalSearch, facilities, activeApp, viewMode]);
+        const filteredGroups: GroupedFacilities = {};
+        for (const siteName in groupedFacilities) {
+            const matchingFacilities = groupedFacilities[siteName].filter(f =>
+                (f.name || f.buildingMetaDataName || '').toLowerCase().includes(term)
+            );
+            if (matchingFacilities.length > 0) {
+                filteredGroups[siteName] = matchingFacilities;
+            }
+        }
+        return filteredGroups;
+    }, [globalSearch, groupedFacilities, activeApp, viewMode]);
     
     const openAssistant = (type: string) => {
         setAiAssistantType(type);
@@ -261,23 +292,47 @@ function AppContent() {
         if (activeApp === 'portfolio') {
             if (viewMode === 'map' || viewMode === '360' || viewMode === '2d' || viewMode === '3d') return <CesiumViewer facilities={facilities} onSearchAndZoom={zoomTarget} viewMode={viewMode} activeFacility={selectedFacility} onSelectFacility={setSelectedFacility} />;
             return (
-                <ScrollArea className="h-full p-8">
-                    <div className="flex justify-between items-center mb-8"><h2 className={`text-3xl font-bold tracking-tight ${t.text}`}>Portfolio Overview</h2><AppButton variant="primary" onClick={() => { setEditingObject({}); }}><Plus size={18} className="mr-2" /> Add Building</AppButton></div>
-                    {isLoadingData ? <div className="flex flex-col items-center justify-center h-64 gap-2 text-zinc-500"><Loader2 className="animate-spin text-blue-500" size={48} /><span className="font-medium">Loading buildings...</span></div> :
-                     filteredFacilities.length > 0 ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                            {filteredFacilities.map((f: any) => (
-                                <div key={f.fmGuid || Math.random()} onClick={() => setSelectedFacility(f)} className={`${t.card} border ${t.border} rounded-2xl overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-xl cursor-pointer`}>
-                                    <div className="h-40 bg-zinc-800 relative"><img src={f.image || getRandomImage(f.fmGuid)} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" alt={f.name} /><div className="absolute top-2 right-2 flex gap-1"><AppButton variant="ghost" className="bg-black/40 backdrop-blur text-white h-8 w-8 p-0" onClick={(e) => { e.stopPropagation(); setEditingObject(f); }} title="Edit"><Edit3 size={14} /></AppButton></div></div>
-                                    <div className="p-4"><h3 className={`text-lg font-bold mb-1 ${t.text}`}>{f.name}</h3><p className={`text-xs font-mono mb-3 ${t.textSec}`}>{f.fmGuid}</p><div className="flex justify-between items-end border-t border-zinc-800 pt-3"><div className="space-y-0"><p className="text-[10px] text-zinc-500 uppercase font-black">Area</p><p className="text-xs text-blue-500 font-bold">{f.area}</p></div><AppButton variant="ghost" className="text-xs uppercase font-bold text-blue-600 flex items-center gap-1 -mr-2">View <ArrowUpRight size={12} /></AppButton></div></div>
+                <ScrollArea className="h-full">
+                    <div className="p-8 space-y-10">
+                        {isLoadingData ? (
+                            <div className="flex flex-col items-center justify-center h-96 gap-2 text-zinc-500">
+                                <Loader2 className="animate-spin text-blue-500" size={48} />
+                                <span className="font-medium">Loading Portfolio...</span>
+                            </div>
+                        ) : Object.keys(filteredGroupedFacilities).length > 0 ? (
+                            Object.entries(filteredGroupedFacilities).map(([siteName, buildings]) => (
+                                <div key={siteName}>
+                                    <h2 className={`text-2xl font-bold tracking-tight ${t.text} mb-4`}>{siteName}</h2>
+                                    <div className="flex overflow-x-auto gap-6 pb-4 -mb-4 scrollbar-thin">
+                                        {buildings.map((f: any) => (
+                                            <div
+                                                key={f.fmGuid}
+                                                onClick={() => setSelectedFacility(f)}
+                                                className={`w-48 shrink-0 ${t.card} border ${t.border} rounded-lg overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-lg cursor-pointer`}
+                                            >
+                                                <div className="h-64 bg-zinc-800 relative">
+                                                    <img
+                                                        src={f.image || getRandomImage(f.fmGuid)}
+                                                        className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
+                                                        alt={f.name}
+                                                    />
+                                                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+                                                    <div className="absolute bottom-3 left-3 right-3">
+                                                         <h3 className={`text-base font-bold text-white`}>{f.name}</h3>
+                                                         <p className={`text-[10px] font-mono text-zinc-400`}>{f.fmGuid}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
                                 </div>
-                            ))}
-                        </div>
-                    ) : (
-                         <div className="col-span-full text-center text-zinc-500 p-10 font-mono">
-                             {globalSearch ? `No buildings found for "${globalSearch}".` : "No buildings found."}
-                         </div>
-                    )}
+                            ))
+                        ) : (
+                            <div className="col-span-full text-center text-zinc-500 p-10 font-mono">
+                                {globalSearch ? `No buildings found for "${globalSearch}".` : "No buildings found in portfolio."}
+                            </div>
+                        )}
+                    </div>
                 </ScrollArea>
             );
         }
@@ -398,7 +453,5 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
-
-    
 
     
