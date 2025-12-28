@@ -71,6 +71,9 @@ function AppContent() {
     const [treeData, setTreeData] = useState<any[]>([]);
     const [hoveredBuilding, setHoveredBuilding] = useState<string | null>(null);
     const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+    const [searchResults, setSearchResults] = useState<any[]>([]);
+    const [isSearchFocused, setIsSearchFocused] = useState(false);
+    const searchRef = useRef<HTMLDivElement>(null);
     const isMobile = useIsMobile();
 
     const t = THEMES[theme];
@@ -78,7 +81,13 @@ function AppContent() {
     const fetchPortfolioData = useCallback(async () => {
         setIsLoadingData(true);
         try {
-            const facilityObjects = await fetchAssetPlusData([["category", "=", "Building"]]);
+            // Fetch all data for search and tree at once
+            const allItems = await fetchAssetPlusData([
+                ["objectType", "in", [2, 3, 4, 12]] // Building, Space, Asset, Storey
+            ]);
+            setAllData(allItems);
+            
+            const facilityObjects = allItems.filter((item:any) => item.category === 'Building');
             
             if (!facilityObjects || facilityObjects.length === 0) {
                  toast({
@@ -88,6 +97,7 @@ function AppContent() {
                 });
                 setFacilities([]);
                 setGroupedFacilities({});
+                setIsLoadingData(false);
                 return;
             }
 
@@ -101,9 +111,7 @@ function AppContent() {
             
             facilitiesWithImages.sort((a,b) => (a.name || "").localeCompare(b.name || ""));
             setFacilities(facilitiesWithImages);
-            setAllData(facilityObjects);
             
-            // Group facilities by complexCommonName
             const grouped = facilitiesWithImages.reduce((acc: GroupedFacilities, facility) => {
                 const siteName = facility.complexCommonName || 'Uncategorized';
                 if (!acc[siteName]) {
@@ -114,13 +122,11 @@ function AppContent() {
             }, {});
             setGroupedFacilities(grouped);
 
-            console.log("Fetched and grouped buildings:", grouped);
-
         } catch (e: any) {
              toast({
                 variant: "destructive",
                 title: "Portfolio could not be loaded",
-                description: e.message || 'Unknown error fetching buildings',
+                description: e.message || 'Unknown error fetching data',
             });
         } finally {
             setIsLoadingData(false);
@@ -131,6 +137,16 @@ function AppContent() {
     useEffect(() => {
         fetchPortfolioData();
     }, [fetchPortfolioData]);
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+                setIsSearchFocused(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
     
     const buildTree = (items: any[]) => {
         if (!items || items.length === 0) return [];
@@ -142,18 +158,16 @@ function AppContent() {
             if (item.parentFmGuid && itemMap.has(item.parentFmGuid)) {
                 const parent = itemMap.get(item.parentFmGuid);
                 if (parent) {
-                    // Ensure children array exists
                     if (!parent.children) {
                         parent.children = [];
                     }
                     parent.children.push(item);
                 }
-            } else if (item.category === 'Building') { // We only want buildings as roots
+            } else if (item.category === 'Building') {
                 roots.push(item);
             }
         }
     
-        // Function to recursively sort children
         const sortChildren = (node: any) => {
             if (node.children && node.children.length > 0) {
                 node.children.sort((a: any, b: any) => (a.commonName || a.name || "").localeCompare(b.commonName || b.name || ""));
@@ -161,7 +175,6 @@ function AppContent() {
             }
         };
     
-        // Sort roots and their descendants
         roots.sort((a, b) => (a.commonName || a.name || "").localeCompare(b.commonName || b.name || ""));
         roots.forEach(sortChildren);
         
@@ -171,29 +184,10 @@ function AppContent() {
     
     useEffect(() => {
         if (activeApp === 'navigation') {
-            const fetchAllForTree = async () => {
-                setIsLoadingData(true);
-                try {
-                    // Fetch all relevant object types: Buildings(2), Storeys(12), Spaces(3)
-                    const allItems = await fetchAssetPlusData([
-                        ["objectType", "in", [2, 3, 12]]
-                    ]);
-                    const constructedTree = buildTree(allItems);
-                    setTreeData(constructedTree);
-                } catch(e) {
-                    console.error("Failed to fetch tree data", e);
-                    toast({
-                        variant: "destructive",
-                        title: "Navigator could not be loaded",
-                        description: 'Failed to fetch data for the navigator.',
-                    });
-                } finally {
-                    setIsLoadingData(false);
-                }
-            };
-            fetchAllForTree();
+            const constructedTree = buildTree(allData);
+            setTreeData(constructedTree);
         }
-    }, [activeApp, toast]);
+    }, [activeApp, allData]);
 
 
     const handleSaveObject = async (updatedData: any) => {
@@ -216,26 +210,35 @@ function AppContent() {
             toast({ variant: "destructive", title: "Failed", description: e.message });
         }
     };
-
-    const handleSearch = (e: React.KeyboardEvent) => {
-        if (e.key !== 'Enter') return;
-        
-        if (activeApp === 'portfolio' && viewMode === 'grid') {
+    
+    const handleGlobalSearchChange = (term: string) => {
+        setGlobalSearch(term);
+        if (term.length > 2) {
+            const lowerTerm = term.toLowerCase();
+            const results = allData.filter(item => 
+                (item.commonName || '').toLowerCase().includes(lowerTerm) ||
+                (item.designation || '').toLowerCase().includes(lowerTerm) ||
+                (item.categoryName || '').toLowerCase().includes(lowerTerm)
+            );
+            setSearchResults(results.slice(0, 10)); // Limit to 10 results
         } else {
-            const term = globalSearch.toLowerCase();
-            const match = facilities.find(f => (f.name || f.buildingMetaDataName || '').toLowerCase().includes(term));
-            if (match && match.coordinates) {
-                if (activeApp !== 'portfolio' || viewMode !== 'map') {
-                     setActiveApp('portfolio');
-                     setViewMode('map');
-                }
-                setZoomTarget(match.coordinates);
-                toast({ title: `Hittade: ${match.name}` });
-            } else {
-                toast({ variant: "destructive", title: 'Byggnad hittades ej.' });
-            }
+            setSearchResults([]);
         }
     };
+    
+    const handleSearchResultClick = (item: any) => {
+        setGlobalSearch('');
+        setSearchResults([]);
+        setIsSearchFocused(false);
+
+        if (item.category === 'Building') {
+            setSelectedFacility(item);
+        } else {
+            // For other object types like rooms or assets, open the edit modal
+            setEditingObject(item);
+        }
+    };
+
 
     const filteredGroupedFacilities = useMemo(() => {
         if (!globalSearch || !(activeApp === 'portfolio' && viewMode === 'grid')) {
@@ -245,7 +248,7 @@ function AppContent() {
         const filteredGroups: GroupedFacilities = {};
         for (const siteName in groupedFacilities) {
             const matchingFacilities = groupedFacilities[siteName].filter(f =>
-                (f.name || f.buildingMetaDataName || '').toLowerCase().includes(term)
+                (f.name || '').toLowerCase().includes(term)
             );
             if (matchingFacilities.length > 0) {
                 filteredGroups[siteName] = matchingFacilities;
@@ -430,7 +433,7 @@ function AppContent() {
                 setActiveApp(key);
             }
             setMoreMenuOpen(false);
-            setIsRightSidebarExpanded(false); // Close menu on selection
+            setIsRightSidebarExpanded(false);
         }
 
         if (!isRightSidebarExpanded) return null;
@@ -506,7 +509,7 @@ function AppContent() {
                 <div className="flex-1 flex flex-col min-w-0 w-full relative">
                     <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-30 shrink-0 sticky top-0`}>
                         <div className="flex items-center gap-2">
-                             <AppButton onClick={() => setActiveApp('home')} variant="ghost" className={`${isMobile ? '' : 'hidden'} h-10 w-10 -ml-2`}> <Home size={20} /> </AppButton>
+                             <AppButton onClick={() => setActiveApp('home')} variant="ghost" className="md:hidden h-10 w-10 -ml-2"> <Home size={20} /> </AppButton>
                              <div className={`hidden md:flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
                                 <AppButton title="Portfolio" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={(activeApp === 'portfolio' && viewMode === 'grid') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><LayoutGrid size={16}/></AppButton>
                                 <AppButton title="Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={(activeApp === 'portfolio' && viewMode === 'map') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Globe size={16}/></AppButton>
@@ -514,16 +517,28 @@ function AppContent() {
                             </div>
                         </div>
 
-                        <div className="flex-1 flex justify-center px-4">
+                        <div ref={searchRef} className="flex-1 flex justify-center px-4">
                            <div className="relative group w-full max-w-sm">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/>
                                 <input 
                                     className={`${t.input} border ${t.border} rounded-full pl-9 pr-4 py-1.5 text-xs w-full outline-none ${t.text} transition-all focus:ring-1 focus:ring-blue-600`} 
-                                    placeholder="Search buildings..." 
+                                    placeholder="Search anything..." 
                                     value={globalSearch} 
-                                    onChange={(e) => setGlobalSearch(e.target.value)} 
-                                    onKeyDown={handleSearch} 
+                                    onChange={(e) => handleGlobalSearchChange(e.target.value)} 
+                                    onFocus={() => setIsSearchFocused(true)}
                                 />
+                                {isSearchFocused && searchResults.length > 0 && (
+                                    <div className="absolute top-full mt-2 w-full bg-zinc-900 border border-zinc-800 rounded-xl shadow-lg z-50 max-h-80 overflow-y-auto scrollbar-thin">
+                                        <ul>
+                                            {searchResults.map(item => (
+                                                <li key={item.fmGuid} onClick={() => handleSearchResultClick(item)} className="px-4 py-3 hover:bg-zinc-800 cursor-pointer border-b border-zinc-800 last:border-b-0">
+                                                    <p className="font-bold text-sm text-white truncate">{item.commonName || item.name}</p>
+                                                    <p className="text-xs text-zinc-400 font-mono truncate">{item.designation || item.categoryName}</p>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                )}
                             </div>
                         </div>
 
@@ -580,3 +595,4 @@ export default function App() { return <ErrorBoundary><AppContent /></ErrorBound
     
 
     
+
