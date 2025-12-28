@@ -350,7 +350,7 @@ function AppContent() {
                                                 onMouseLeave={() => setHoveredBuilding(null)}
                                                 className={`w-40 shrink-0 ${t.card} border ${t.border} rounded-lg overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-lg cursor-pointer`}
                                             >
-                                                <div className="h-40 bg-zinc-800 relative">
+                                                <div className="h-24 bg-zinc-800 relative">
                                                     <img
                                                         src={f.image || getRandomImage(f.fmGuid)}
                                                         className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
@@ -489,7 +489,7 @@ function AppContent() {
                 {isMobile && !isMobileMenuOpen && (
                     <div className="fixed bottom-4 left-4 z-50">
                          <AppButton onClick={() => setIsMobileMenuOpen(true)} variant="primary" className="h-12 w-12 rounded-full shadow-lg">
-                            <PanelBottomOpen />
+                            <MenuIcon />
                         </AppButton>
                     </div>
                 )}
@@ -526,7 +526,7 @@ function AppContent() {
                     <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-30 shrink-0 sticky top-0`}>
                         <div className="flex items-center gap-2">
                              <AppButton onClick={() => setActiveApp('home')} variant="ghost" className="md:hidden h-10 w-10 -ml-2"> <Home size={20} /> </AppButton>
-                             <div className={`flex md:flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
+                             <div className={`hidden md:flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
                                 <AppButton title="Portfolio" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={(activeApp === 'portfolio' && viewMode === 'grid') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><LayoutGrid size={16}/></AppButton>
                                 <AppButton title="Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={(activeApp === 'portfolio' && viewMode === 'map') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Globe size={16}/></AppButton>
                                 <AppButton title="Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Network size={16}/></AppButton>
@@ -569,7 +569,7 @@ function AppContent() {
                     <main className="flex-1 relative overflow-auto bg-[#050505] flex flex-row">
                         <div className={`flex-1 overflow-auto h-full ${isMobile ? 'pb-14' : ''}`}>{renderContent()}</div>
                          <aside className={`transition-all duration-300 ${isRightSidebarExpanded ? 'w-80' : 'w-0'} border-l border-zinc-800 bg-zinc-900/50 flex flex-col overflow-hidden`}>
-                            <Accordion type="single" collapsible className="w-full">
+                            <Accordion type="single" collapsible className="w-full" defaultValue="">
                                 <AccordionItem value="item-1">
                                     <AccordionTrigger className="p-4 bg-zinc-900 font-bold text-sm"><div className="flex items-center gap-3"><LifeBuoy className="text-blue-500" size={18}/> Support</div></AccordionTrigger>
                                     <AccordionContent className="p-4 text-center text-zinc-500 text-xs">
@@ -611,4 +611,5 @@ export default function App() { return <ErrorBoundary><AppContent /></ErrorBound
     
 
     
+
 
