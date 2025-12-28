@@ -252,7 +252,7 @@ function AppContent() {
             <div className="h-full relative overflow-hidden">
                 <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)', filter: 'brightness(0.3)' }} />
                 <div className="relative h-full flex flex-col items-center justify-start text-center p-8 pt-[15vh] space-y-6">
-                    <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to<br />My SWG</h1>
+                    <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to<br />My SWG</h1>
                     <p className="max-w-xl text-zinc-300 text-lg md:text-xl opacity-90">Your digital backbone for digital twin and property data</p>
 
                     <div className="pt-12 w-full max-w-2xl mx-auto">
@@ -328,9 +328,9 @@ function AppContent() {
                                                 onClick={() => setSelectedFacility(f)}
                                                 onMouseEnter={() => setHoveredBuilding(f.fmGuid)}
                                                 onMouseLeave={() => setHoveredBuilding(null)}
-                                                className={`w-48 shrink-0 ${t.card} border ${t.border} rounded-lg overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-lg cursor-pointer`}
+                                                className={`w-40 shrink-0 ${t.card} border ${t.border} rounded-lg overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-lg cursor-pointer`}
                                             >
-                                                <div className="h-64 bg-zinc-800 relative">
+                                                <div className="h-56 bg-zinc-800 relative">
                                                     <img
                                                         src={f.image || getRandomImage(f.fmGuid)}
                                                         className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
@@ -473,6 +473,8 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
+
+    
 
     
 
