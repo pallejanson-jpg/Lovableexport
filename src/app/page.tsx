@@ -505,20 +505,20 @@ function AppContent() {
     return (
         <AppContext.Provider value={{ theme, allData }}>
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
-                 {isMobile && !isMobileMenuOpen && (
+                 {isMobile && !selectedFacility && (
                     <div className="fixed bottom-4 left-4 z-50">
-                        <AppButton onClick={() => setIsMobileMenuOpen(true)} variant="primary" className="h-12 w-12 rounded-full shadow-lg">
-                            <MenuIcon />
-                        </AppButton>
+                        {isMobileMenuOpen ? (
+                             <AppButton onClick={() => setIsMobileMenuOpen(false)} variant="primary" className="h-12 w-12 rounded-full shadow-lg">
+                                <XIcon />
+                            </AppButton>
+                        ) : (
+                            <AppButton onClick={() => setIsMobileMenuOpen(true)} variant="primary" className="h-12 w-12 rounded-full shadow-lg">
+                                <MenuIcon />
+                            </AppButton>
+                        )}
                     </div>
                 )}
-                {isMobile && isMobileMenuOpen && (
-                    <div className="fixed bottom-4 left-4 z-50">
-                        <AppButton onClick={() => setIsMobileMenuOpen(false)} variant="primary" className="h-12 w-12 rounded-full shadow-lg">
-                            <XIcon />
-                        </AppButton>
-                    </div>
-                )}
+                
 
                 <aside className={`fixed md:static inset-y-0 left-0 z-40 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-48' : '-translate-x-full md:translate-x-0 md:w-16'} ${isMobile ? 'hidden' : ''} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
                     <div className="p-2 flex h-16 border-b border-zinc-800 items-center justify-center">
@@ -639,6 +639,7 @@ export default function App() { return <ErrorBoundary><AppContent /></ErrorBound
     
 
     
+
 
 
 

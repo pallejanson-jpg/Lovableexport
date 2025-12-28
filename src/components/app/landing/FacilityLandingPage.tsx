@@ -18,6 +18,30 @@ const KpiCard = ({ title, value, icon: Icon }: {title:string, value: string | nu
     </div>
 );
 
+const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onOpen2D, onOpen3D, onOpen360, onShowAssets, onShowRooms }: {
+    facility:any, 
+    onOpenMap:()=>void, 
+    onOpenNavigator:(facility:any)=>void, 
+    onOpen2D:()=>void, 
+    onOpen3D:()=>void, 
+    onOpen360:()=>void, 
+    onShowAssets:(facility:any)=>void,
+    onShowRooms:(facility:any)=>void,
+}) => (
+    <div className="bg-zinc-900/70 border border-zinc-800 rounded-xl p-6 mt-6">
+        <h3 className="text-base font-bold flex items-center gap-2 text-white mb-4">Snabbåtgärder</h3>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+            <AppButton variant="ghost" onClick={() => onShowAssets(facility)}><Package size={14}/> Assets</AppButton>
+            <AppButton variant="ghost" onClick={() => onShowRooms(facility)}><DoorClosed size={14}/> Rum</AppButton>
+            <AppButton variant="ghost" onClick={onOpenMap}><Globe size={14}/> Karta</AppButton>
+            <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)}><Network size={14}/> Navigator</AppButton>
+            <AppButton variant="ghost" onClick={onOpen2D}><LayoutGrid size={14}/> 2D</AppButton>
+            <AppButton variant="ghost" onClick={onOpen3D}><Cuboid size={14}/> 3D</AppButton>
+            <AppButton variant="ghost" onClick={onOpen360}><View size={14}/> 360+</AppButton>
+        </div>
+    </div>
+);
+
 
 const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen2D, onOpen3D, onShowInsights, onOpen360, onShowAssets, onShowRooms, onCreateAsset }: {
     facility:any, 
@@ -78,25 +102,17 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                         </div>
                     </div>
                 </div>
+                <QuickActions 
+                    facility={facility}
+                    onOpenMap={onOpenMap}
+                    onOpenNavigator={onOpenNavigator}
+                    onOpen2D={onOpen2D}
+                    onOpen3D={onOpen3D}
+                    onOpen360={onOpen360}
+                    onShowAssets={onShowAssets}
+                    onShowRooms={onShowRooms}
+                />
             </ScrollArea>
-            
-            {/* Quick Actions Footer */}
-            <div className="fixed bottom-0 left-0 right-0 z-50 p-3 bg-gradient-to-t from-black/90 via-black/50 to-transparent">
-                 <div className="bg-zinc-900/80 backdrop-blur-md border border-zinc-700 rounded-xl p-2 max-w-3xl mx-auto">
-                    <ScrollArea className="w-full" scrollClassName="flex gap-1">
-                        <div className="flex items-center gap-1 text-xs whitespace-nowrap px-2">
-                             <AppButton variant="ghost" onClick={() => onShowAssets(facility)}><Package size={14}/> Assets</AppButton>
-                             <AppButton variant="ghost" onClick={() => onShowRooms(facility)}><DoorClosed size={14}/> Rum</AppButton>
-                             <div className="w-px h-6 bg-zinc-700 mx-2"/>
-                             <AppButton variant="ghost" onClick={onOpenMap}><Globe size={14}/> Karta</AppButton>
-                             <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)}><Network size={14}/> Navigator</AppButton>
-                             <AppButton variant="ghost" onClick={onOpen2D}><LayoutGrid size={14}/> 2D</AppButton>
-                             <AppButton variant="ghost" onClick={onOpen3D}><Cuboid size={14}/> 3D</AppButton>
-                             <AppButton variant="ghost" onClick={onOpen360}><View size={14}/> 360+</AppButton>
-                        </div>
-                    </ScrollArea>
-                 </div>
-            </div>
         </div>
     );
 };
