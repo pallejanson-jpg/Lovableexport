@@ -314,7 +314,7 @@ function AppContent() {
                             Object.entries(filteredGroupedFacilities).map(([siteName, buildings]) => (
                                 <div key={siteName}>
                                     <div className="mb-4">
-                                        <h2 className={`text-xl font-bold tracking-tight ${t.text}`}>{siteName}</h2>
+                                        <h2 className={`text-lg font-bold tracking-tight ${t.text}`}>{siteName}</h2>
                                         <div className="flex items-center gap-1.5 mt-1.5">
                                             {buildings.map((building: any) => (
                                                 <div 
@@ -503,5 +503,5 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
-
+    
     
