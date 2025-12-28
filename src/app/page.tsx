@@ -82,23 +82,21 @@ function AppContent() {
     const fetchPortfolioData = useCallback(async () => {
         setIsLoadingData(true);
         try {
-            // Fetch all data for search and tree at once
-            const allItems = await fetchAssetPlusData([
-                ["objectType", "in", [2, 3, 4, 12]] // Building, Space, Asset, Storey
+            const facilityObjects = await fetchAssetPlusData([
+                ["objectType", "=", 2] 
             ]);
-            setAllData(allItems);
-            
-            const facilityObjects = allItems.filter((item:any) => item.category === 'Building');
             
             if (!facilityObjects || facilityObjects.length === 0) {
                  toast({
                     variant: "default",
                     title: "Inga byggnader hittades",
-                    description: "API-anropet lyckades men returnerade inga byggnader. Kontrollera API-konfigurationen och att det finns byggnader med Category='Building'.",
+                    description: "API-anropet lyckades men returnerade inga byggnader. Kontrollera API-konfigurationen och att det finns byggnader med objectType=2.",
                 });
                 setFacilities([]);
                 setGroupedFacilities({});
                 setIsLoadingData(false);
+                // Also clear allData if only buildings were fetched for this view.
+                setAllData(facilityObjects);
                 return;
             }
 
@@ -122,6 +120,8 @@ function AppContent() {
                 return acc;
             }, {});
             setGroupedFacilities(grouped);
+            // In this specific view, allData can be just the facilities.
+            setAllData(facilityObjects);
 
         } catch (e: any) {
              toast({
@@ -133,11 +133,23 @@ function AppContent() {
             setIsLoadingData(false);
         }
     }, [toast]);
-
+    
+    // Separate fetch for global data for search and tree
+    const fetchGlobalData = useCallback(async () => {
+        // Fetch all data for search and tree at once
+        const allItems = await fetchAssetPlusData([
+            ["objectType", "in", [2, 3, 4, 12]] // Building, Space, Asset, Storey
+        ]);
+        setAllData(allItems);
+    }, []);
 
     useEffect(() => {
+        // Initial load for portfolio
         fetchPortfolioData();
-    }, [fetchPortfolioData]);
+        // Background load for all other data
+        fetchGlobalData();
+    }, [fetchPortfolioData, fetchGlobalData]);
+
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -164,7 +176,7 @@ function AppContent() {
                     }
                     parent.children.push(item);
                 }
-            } else if (item.category === 'Building') {
+            } else if (item.objectType === 2) { // Buildings are roots
                 roots.push(item);
             }
         }
@@ -196,6 +208,8 @@ function AppContent() {
             await updateAssetPlus(updatedData);
             toast({ title: "Saved!", description: `${updatedData.name || 'Object'} has been updated.` });
             setEditingObject(null);
+            // Refetch all data to keep things in sync
+            await fetchGlobalData();
             await fetchPortfolioData();
         } catch (e: any) {
             toast({ variant: "destructive", title: "Save failed", description: e.message });
@@ -232,8 +246,10 @@ function AppContent() {
         setSearchResults([]);
         setIsSearchFocused(false);
 
-        if (item.category === 'Building') {
-            setSelectedFacility(item);
+        if (item.category === 'Building' || item.objectType === 2) {
+            // Find the full facility object from the `facilities` state to get all processed data like images
+            const facilityDetails = facilities.find(f => f.fmGuid === item.fmGuid) || item;
+            setSelectedFacility(facilityDetails);
         } else {
             // For other object types like rooms or assets, open the edit modal
             setEditingObject(item);
@@ -380,7 +396,7 @@ function AppContent() {
             return (
                  <ScrollArea className="h-full p-4">
                     <h2 className={`text-2xl font-bold tracking-tight ${t.text} mb-4`}>Navigator</h2>
-                    {isLoadingData ? (
+                    {treeData.length === 0 ? (
                          <div className="flex flex-col items-center justify-center h-64 gap-2 text-zinc-500">
                             <Loader2 className="animate-spin text-blue-500" size={32} />
                             <span className="font-medium text-sm">Laddar navigator...</span>
@@ -525,7 +541,7 @@ function AppContent() {
                     <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-30 shrink-0 sticky top-0`}>
                         <div className="flex items-center gap-2">
                              <AppButton onClick={() => setActiveApp('home')} variant="ghost" className="md:hidden h-10 w-10 -ml-2"> <Home size={20} /> </AppButton>
-                             <div className={`flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
+                             <div className={`hidden md:flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
                                 <AppButton title="Portfolio" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={(activeApp === 'portfolio' && viewMode === 'grid') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><LayoutGrid size={16}/></AppButton>
                                 <AppButton title="Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={(activeApp === 'portfolio' && viewMode === 'map') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Globe size={16}/></AppButton>
                                 <AppButton title="Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Network size={16}/></AppButton>
