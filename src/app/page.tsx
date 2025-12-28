@@ -302,7 +302,14 @@ function AppContent() {
                         ) : Object.keys(filteredGroupedFacilities).length > 0 ? (
                             Object.entries(filteredGroupedFacilities).map(([siteName, buildings]) => (
                                 <div key={siteName}>
-                                    <h2 className={`text-2xl font-bold tracking-tight ${t.text} mb-4`}>{siteName}</h2>
+                                    <div className="mb-4">
+                                        <h2 className={`text-2xl font-bold tracking-tight ${t.text}`}>{siteName}</h2>
+                                        <div className="flex items-center gap-1.5 mt-1.5">
+                                            {buildings.map((_, index) => (
+                                                <div key={index} className="h-1.5 w-1.5 bg-zinc-700 rounded-full" />
+                                            ))}
+                                        </div>
+                                    </div>
                                     <div className="flex overflow-x-auto gap-6 pb-4 -mb-4 scrollbar-thin">
                                         {buildings.map((f: any) => (
                                             <div
