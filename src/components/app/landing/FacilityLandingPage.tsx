@@ -81,21 +81,18 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
             </ScrollArea>
             
             {/* Quick Actions Footer */}
-            <div className="absolute bottom-0 left-0 right-0 z-50 p-3 bg-gradient-to-t from-black/90 via-black/50 to-transparent">
+            <div className="fixed bottom-0 left-0 right-0 z-50 p-3 bg-gradient-to-t from-black/90 via-black/50 to-transparent">
                  <div className="bg-zinc-900/80 backdrop-blur-md border border-zinc-700 rounded-xl p-2 max-w-3xl mx-auto">
                     <ScrollArea className="w-full" scrollClassName="flex gap-1">
                         <div className="flex items-center gap-1 text-xs whitespace-nowrap px-2">
-                             <AppButton variant="ghost" onClick={() => onShowAssets(facility)}><Package size={14}/> Visa Assets</AppButton>
-                             <AppButton variant="ghost" onClick={() => onShowRooms(facility)}><DoorClosed size={14}/> Visa Utrymmen</AppButton>
-                             <AppButton variant="ghost" onClick={() => onCreateAsset(facility)}><Plus size={14}/> Skapa Asset</AppButton>
+                             <AppButton variant="ghost" onClick={() => onShowAssets(facility)}><Package size={14}/> Assets</AppButton>
+                             <AppButton variant="ghost" onClick={() => onShowRooms(facility)}><DoorClosed size={14}/> Rum</AppButton>
                              <div className="w-px h-6 bg-zinc-700 mx-2"/>
                              <AppButton variant="ghost" onClick={onOpenMap}><Globe size={14}/> Karta</AppButton>
                              <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)}><Network size={14}/> Navigator</AppButton>
                              <AppButton variant="ghost" onClick={onOpen2D}><LayoutGrid size={14}/> 2D</AppButton>
                              <AppButton variant="ghost" onClick={onOpen3D}><Cuboid size={14}/> 3D</AppButton>
-                             <AppButton variant="ghost" onClick={onOpen360}><View size={14}/> 360</AppButton>
-                             <div className="w-px h-6 bg-zinc-700 mx-2"/>
-                             <AppButton variant="ghost" onClick={onShowInsights}><BarChart size={14}/> Insights</AppButton>
+                             <AppButton variant="ghost" onClick={onOpen360}><View size={14}/> 360+</AppButton>
                         </div>
                     </ScrollArea>
                  </div>
