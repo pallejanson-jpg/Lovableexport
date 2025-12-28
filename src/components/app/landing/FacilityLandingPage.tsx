@@ -40,68 +40,68 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     };
 
     return (
-         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-300">
-            <div className="bg-zinc-900 border border-zinc-800 w-full max-w-6xl h-full max-h-[95vh] rounded-2xl flex flex-col shadow-2xl text-white relative overflow-hidden">
-                 <AppButton onClick={onClose} variant="ghost" className="absolute top-3 right-3 h-8 w-8 p-0 z-10"><XIcon size={20} /></AppButton>
+         <div className="absolute inset-0 z-40 bg-zinc-950 flex flex-col animate-in fade-in duration-300">
+            <AppButton onClick={onClose} variant="ghost" className="absolute top-4 right-4 h-10 w-10 p-0 z-50 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full"><XIcon size={20} /></AppButton>
 
-                <div className="h-48 md:h-64 relative w-full shrink-0">
-                    <img src={facility.image} className="w-full h-full object-cover" alt="Building hero" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 to-transparent" />
-                    
-                    <div className="absolute bottom-6 left-6">
-                        <h1 className="text-2xl md:text-3xl font-bold text-white mb-1">{facility.name}</h1>
-                        <div className="flex items-center gap-2 text-sm text-zinc-300">
-                            <MapPin size={14} className="text-blue-500"/> 
-                            <span>{facility.address || 'No Address'}</span>
+            <div className="h-48 md:h-64 relative w-full shrink-0">
+                <img src={facility.image} className="w-full h-full object-cover" alt="Building hero" />
+                <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 to-transparent" />
+                
+                <div className="absolute bottom-6 left-6 md:left-8">
+                    <h1 className="text-2xl md:text-4xl font-bold text-white mb-1 drop-shadow-lg">{facility.name}</h1>
+                    <div className="flex items-center gap-2 text-sm text-zinc-200 drop-shadow-md">
+                        <MapPin size={14} className="text-blue-400"/> 
+                        <span>{facility.address || 'No Address'}</span>
+                    </div>
+                </div>
+            </div>
+            <ScrollArea className="flex-1 p-6 md:p-8 pb-24">
+                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="lg:col-span-2 bg-zinc-900/70 border border-zinc-800 rounded-xl p-6">
+                        <div className="flex justify-between items-center mb-4">
+                            <h3 className="text-base font-bold flex items-center gap-2 text-white"><Info size={16} className="text-blue-500"/> Grundinformation</h3>
+                            <AppButton variant="ghost" onClick={() => onEdit(facility)} className="text-xs gap-2"><Edit3 size={14}/> Redigera</AppButton>
+                        </div>
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6 text-xs">
+                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">Namn</label><p className="font-medium text-white truncate">{facility.name}</p></div>
+                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">Adress</label><p className="font-medium text-white truncate">{facility.address || '-'}</p></div>
+                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">Area</label><p className="font-medium text-white">{facility.area || '-'}</p></div>
+                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">Kategori</label><p className="font-medium text-white truncate">{facility.category || '-'}</p></div>
+                            <div><label className="text-[10px] uppercase font-bold text-zinc-500">FM GUID</label><p className="font-mono text-[11px] text-zinc-400 truncate">{facility.fmGuid}</p></div>
+                        </div>
+                    </div>
+                     <div className="lg:col-span-1 bg-zinc-900/70 border border-zinc-800 rounded-xl p-6">
+                        <h3 className="text-base font-bold flex items-center gap-2 text-white mb-4"><BarChart size={16} className="text-green-500"/> Nyckeltal</h3>
+                         <div className="grid grid-cols-2 gap-4">
+                             <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />
+                             <KpiCard title="Utrymmen" value={kpis.rooms} icon={DoorClosed} />
                         </div>
                     </div>
                 </div>
-                <ScrollArea className="flex-1 p-6">
-                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <div className="lg:col-span-2 bg-zinc-950/50 border border-zinc-800 rounded-xl p-6">
-                            <div className="flex justify-between items-center mb-4">
-                                <h3 className="text-base font-bold flex items-center gap-2 text-white"><Info size={16} className="text-blue-500"/> Grundinformation</h3>
-                                <AppButton variant="ghost" onClick={() => onEdit(facility)} className="text-xs gap-2"><Edit3 size={14}/> Redigera</AppButton>
-                            </div>
-                            <div className="grid grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6 text-xs">
-                                <div><label className="text-[10px] uppercase font-bold text-zinc-500">Namn</label><p className="font-medium text-white truncate">{facility.name}</p></div>
-                                <div><label className="text-[10px] uppercase font-bold text-zinc-500">Adress</label><p className="font-medium text-white truncate">{facility.address || '-'}</p></div>
-                                <div><label className="text-[10px] uppercase font-bold text-zinc-500">Area</label><p className="font-medium text-white">{facility.area || '-'}</p></div>
-                                <div><label className="text-[10px] uppercase font-bold text-zinc-500">Kategori</label><p className="font-medium text-white truncate">{facility.category || '-'}</p></div>
-                                <div><label className="text-[10px] uppercase font-bold text-zinc-500">FM GUID</label><p className="font-mono text-[11px] text-zinc-400 truncate">{facility.fmGuid}</p></div>
-                            </div>
+            </ScrollArea>
+            
+            {/* Quick Actions Footer */}
+            <div className="absolute bottom-0 left-0 right-0 z-50 p-3 bg-gradient-to-t from-black/90 via-black/50 to-transparent">
+                 <div className="bg-zinc-900/80 backdrop-blur-md border border-zinc-700 rounded-xl p-2 max-w-3xl mx-auto">
+                    <ScrollArea className="w-full" scrollClassName="flex gap-1">
+                        <div className="flex items-center gap-1 text-xs whitespace-nowrap px-2">
+                             <AppButton variant="ghost" onClick={() => onShowAssets(facility)}><Package size={14}/> Visa Assets</AppButton>
+                             <AppButton variant="ghost" onClick={() => onShowRooms(facility)}><DoorClosed size={14}/> Visa Utrymmen</AppButton>
+                             <AppButton variant="ghost" onClick={() => onCreateAsset(facility)}><Plus size={14}/> Skapa Asset</AppButton>
+                             <div className="w-px h-6 bg-zinc-700 mx-2"/>
+                             <AppButton variant="ghost" onClick={onOpenMap}><Globe size={14}/> Karta</AppButton>
+                             <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)}><Network size={14}/> Navigator</AppButton>
+                             <AppButton variant="ghost" onClick={onOpen2D}><LayoutGrid size={14}/> 2D</AppButton>
+                             <AppButton variant="ghost" onClick={onOpen3D}><Cuboid size={14}/> 3D</AppButton>
+                             <AppButton variant="ghost" onClick={onOpen360}><View size={14}/> 360</AppButton>
+                             <div className="w-px h-6 bg-zinc-700 mx-2"/>
+                             <AppButton variant="ghost" onClick={onShowInsights}><BarChart size={14}/> Insights</AppButton>
                         </div>
-                         <div className="lg:col-span-1 bg-zinc-950/50 border border-zinc-800 rounded-xl p-6">
-                            <h3 className="text-base font-bold flex items-center gap-2 text-white mb-4"><BarChart size={16} className="text-green-500"/> Nyckeltal</h3>
-                             <div className="grid grid-cols-2 gap-4">
-                                 <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />
-                                 <KpiCard title="Utrymmen" value={kpis.rooms} icon={DoorClosed} />
-                            </div>
-                        </div>
-                    </div>
-                     <div className="mt-6 bg-zinc-950/50 border border-zinc-800 rounded-xl p-6">
-                        <h3 className="text-base font-bold flex items-center gap-2 text-white mb-4">Snabbåtgärder</h3>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 text-xs">
-                             <AppButton className="!justify-start gap-3" variant="ghost" onClick={() => onShowAssets(facility)}><Package size={16}/> Visa Assets</AppButton>
-                             <AppButton className="!justify-start gap-3" variant="ghost" onClick={() => onShowRooms(facility)}><DoorClosed size={16}/> Visa Utrymmen</AppButton>
-                             <AppButton className="!justify-start gap-3" variant="ghost" onClick={() => onCreateAsset(facility)}><Plus size={16}/> Skapa Asset</AppButton>
-                             <AppButton className="!justify-start gap-3" variant="ghost" onClick={onOpenMap}><Globe size={16}/> Öppna Karta</AppButton>
-                             <AppButton className="!justify-start gap-3" variant="ghost" onClick={() => onOpenNavigator(facility)}><Network size={16}/> Öppna Navigator</AppButton>
-                             <AppButton className="!justify-start gap-3" variant="ghost" onClick={onOpen2D}><LayoutGrid size={16}/> 2D-vy</AppButton>
-                             <AppButton className="!justify-start gap-3" variant="ghost" onClick={onOpen3D}><Cuboid size={16}/> 3D-vy</AppButton>
-                             <AppButton className="!justify-start gap-3" variant="ghost" onClick={onOpen360}><View size={16}/> 360-vy</AppButton>
-                             <AppButton className="!justify-start gap-3" variant="ghost" onClick={onShowInsights}><BarChart size={16}/> Insights</AppButton>
-                        </div>
-                    </div>
-                </ScrollArea>
-                <div className="p-3 border-t border-zinc-800 flex justify-end">
-                    <Button onClick={onClose} variant="ghost">Stäng</Button>
-                </div>
+                    </ScrollArea>
+                 </div>
             </div>
         </div>
     );
 };
 
 export default FacilityLandingPage;
-
-    

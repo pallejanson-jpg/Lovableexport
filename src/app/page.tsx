@@ -84,7 +84,7 @@ function AppContent() {
         setIsLoadingData(true);
         try {
             const facilityObjects = await fetchAssetPlusData([
-                ["category", "=", "Building"] 
+                ["category", "=", "Building"]
             ]);
             
             if (!facilityObjects || facilityObjects.length === 0) {
@@ -639,6 +639,7 @@ export default function App() { return <ErrorBoundary><AppContent /></ErrorBound
     
 
     
+
 
 
 
