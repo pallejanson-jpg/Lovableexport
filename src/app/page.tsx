@@ -11,7 +11,8 @@ import {
     Network, Server, Bot, Table as TableIcon, DoorOpen,
     Maximize2 as Maximize2Icon, Minimize2 as Minimize2Icon,
     Plus, Edit3, ArrowUpRight, BarChart, View, Cuboid,
-    MoreVertical as MoreVerticalIcon, Radar, Code, LifeBuoy, BookOpen
+    MoreVertical as MoreVerticalIcon, Radar, Code, LifeBuoy, BookOpen,
+    PanelBottomOpen
 } from 'lucide-react';
 import ErrorBoundary from '@/components/app/ErrorBoundary';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
@@ -95,8 +96,6 @@ function AppContent() {
                 setFacilities([]);
                 setGroupedFacilities({});
                 setIsLoadingData(false);
-                // Also clear allData if only buildings were fetched for this view.
-                setAllData(facilityObjects);
                 return;
             }
 
@@ -120,8 +119,6 @@ function AppContent() {
                 return acc;
             }, {});
             setGroupedFacilities(grouped);
-            // In this specific view, allData can be just the facilities.
-            setAllData(facilityObjects);
 
         } catch (e: any) {
              toast({
@@ -163,19 +160,20 @@ function AppContent() {
     
     const buildTree = (items: any[]) => {
         if (!items || items.length === 0) return [];
-    
-        const itemMap = new Map(items.map(item => [item.fmGuid, { ...item, children: [] }]));
+
+        const itemMap = new Map();
         const roots: any[] = [];
     
+        // First pass: create a map of all items and initialize children arrays
+        for (const item of items) {
+            itemMap.set(item.fmGuid, { ...item, children: [] });
+        }
+    
+        // Second pass: build the tree
         for (const item of itemMap.values()) {
             if (item.parentFmGuid && itemMap.has(item.parentFmGuid)) {
                 const parent = itemMap.get(item.parentFmGuid);
-                if (parent) {
-                    if (!parent.children) {
-                        parent.children = [];
-                    }
-                    parent.children.push(item);
-                }
+                parent.children.push(item);
             } else if (item.objectType === 2) { // Buildings are roots
                 roots.push(item);
             }
@@ -183,11 +181,17 @@ function AppContent() {
     
         const sortChildren = (node: any) => {
             if (node.children && node.children.length > 0) {
-                node.children.sort((a: any, b: any) => (a.commonName || a.name || "").localeCompare(b.commonName || b.name || ""));
+                // Sort children by designation or name
+                node.children.sort((a: any, b: any) => {
+                    const nameA = a.designation || a.commonName || a.name || "";
+                    const nameB = b.designation || b.commonName || b.name || "";
+                    return nameA.localeCompare(nameB, undefined, { numeric: true });
+                });
                 node.children.forEach(sortChildren);
             }
         };
     
+        // Sort root buildings
         roots.sort((a, b) => (a.commonName || a.name || "").localeCompare(b.commonName || b.name || ""));
         roots.forEach(sortChildren);
         
@@ -541,7 +545,7 @@ function AppContent() {
                     <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-30 shrink-0 sticky top-0`}>
                         <div className="flex items-center gap-2">
                              <AppButton onClick={() => setActiveApp('home')} variant="ghost" className="md:hidden h-10 w-10 -ml-2"> <Home size={20} /> </AppButton>
-                             <div className={`hidden md:flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
+                             <div className={`flex md:flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
                                 <AppButton title="Portfolio" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={(activeApp === 'portfolio' && viewMode === 'grid') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><LayoutGrid size={16}/></AppButton>
                                 <AppButton title="Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={(activeApp === 'portfolio' && viewMode === 'map') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Globe size={16}/></AppButton>
                                 <AppButton title="Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Network size={16}/></AppButton>
@@ -549,7 +553,7 @@ function AppContent() {
                         </div>
 
                         <div ref={searchRef} className="flex-1 flex justify-center px-2 sm:px-4">
-                           <div className="relative group w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg">
+                           <div className="relative group w-full max-w-xs sm:max-w-sm">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/>
                                 <input 
                                     className={`${t.input} border ${t.border} rounded-full pl-9 pr-4 py-1.5 text-xs w-full outline-none ${t.text} transition-all focus:ring-1 focus:ring-blue-600`} 
@@ -629,6 +633,8 @@ export default function App() { return <ErrorBoundary><AppContent /></ErrorBound
 
 
 
+
+    
 
     
 
