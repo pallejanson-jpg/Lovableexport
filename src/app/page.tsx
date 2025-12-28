@@ -114,17 +114,17 @@ function AppContent() {
     }, [fetchPortfolioData]);
     
     const buildTree = (items: any[]) => {
-        if (!items || items.length === 0) return [];
-    
         const itemMap = new Map(items.map(item => [item.fmGuid, { ...item, children: [] }]));
         const roots: any[] = [];
     
         for (const item of itemMap.values()) {
             if (item.parentFmGuid && itemMap.has(item.parentFmGuid)) {
                 const parent = itemMap.get(item.parentFmGuid);
-                parent.children.push(item);
-            } else if (item.category === 'Building') { // Root nodes are buildings
-                roots.push(item);
+                parent!.children.push(item);
+            } else {
+                 if (item.category === 'Building') {
+                    roots.push(item);
+                }
             }
         }
         return roots;
@@ -133,8 +133,7 @@ function AppContent() {
     useEffect(() => {
         if (activeApp === 'navigation') {
             const fetchAllForTree = async () => {
-                // Fetch Buildings, Storeys (objectType 2) and Spaces (objectType 3)
-                const allItems = await fetchAssetPlusData([["objectType", "=", 2], "or", ["objectType", "=", 3]]);
+                const allItems = await fetchAssetPlusData([["objectType", "=", 2]]);
                 const constructedTree = buildTree(allItems);
                 setTreeData(constructedTree);
             };
@@ -394,5 +393,7 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
+
+    
 
     
