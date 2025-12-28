@@ -43,6 +43,6 @@ export const DEFAULT_APP_CONFIGS: Record<string, any> = {
     fma_plus: { label: 'FMA+', url: 'https://swg-demo.bim.cloud/', icon: Building2, openMode: 'external' },
     asset_plus: { label: 'Asset+', url: '', icon: Box, openMode: 'internal' },
     iot: { label: 'IOT+', url: '', icon: Zap, openMode: 'internal' },
-    original_archive: { label: 'Archive', url: '', icon: Archive, openMode: 'internal' },
-    radar: { label: 'Radar', url: '', icon: Radar, openMode: 'internal' },
+    original_archive: { label: 'OA+', url: '', icon: Archive, openMode: 'internal' },
+    radar: { label: '360+', url: '', icon: Radar, openMode: 'internal' },
 };
