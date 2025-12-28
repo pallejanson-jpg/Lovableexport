@@ -81,7 +81,8 @@ function AppContent() {
             }
 
             // **Client-side safeguard filter** to ensure only objectType 2 is processed.
-            const buildingsOnly = facilityObjects.filter((obj: any) => obj.objectType === 2);
+            const buildingsOnly = facilityObjects.filter((obj: any) => obj.objectType === 2 && obj.category === 'Building');
+
 
             const facilitiesWithImages = buildingsOnly.map((f:any) => ({
                 ...f,
@@ -121,12 +122,8 @@ function AppContent() {
         for (const item of itemMap.values()) {
             if (item.parentFmGuid && itemMap.has(item.parentFmGuid)) {
                 const parent = itemMap.get(item.parentFmGuid);
-                // Ensure children array exists
-                if (!parent.children) {
-                    parent.children = [];
-                }
                 parent.children.push(item);
-            } else {
+            } else if (item.category === 'Building') { // Root nodes are buildings
                 roots.push(item);
             }
         }
@@ -136,15 +133,15 @@ function AppContent() {
     useEffect(() => {
         if (activeApp === 'navigation') {
             const fetchAllForTree = async () => {
-                // Fetch both Sites and Buildings (and other types if needed for the hierarchy)
-                // Assuming objectType 1 is Site/Complex and 2 is Building
-                const allItems = await fetchAssetPlusData([["objectType", "=", 1], "or", ["objectType", "=", 2]]); 
+                // Fetch Buildings, Storeys (objectType 2) and Spaces (objectType 3)
+                const allItems = await fetchAssetPlusData([["objectType", "=", 2], "or", ["objectType", "=", 3]]);
                 const constructedTree = buildTree(allItems);
                 setTreeData(constructedTree);
             };
             fetchAllForTree();
         }
     }, [activeApp]);
+
 
     const handleSaveObject = async (updatedData: any) => {
         try {
@@ -397,3 +394,5 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
+
+    

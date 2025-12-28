@@ -4,27 +4,25 @@ import { Building2, Layers, DoorOpen, Package, ChevronRight, Table as TableIcon 
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, level: number, onShowMatrix: (node: any) => void, onNodeClick: (node: any) => void }) => {
+const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, level?: number, onShowMatrix: (node: any) => void, onNodeClick: (node: any) => void }) => {
     const [isOpen, setIsOpen] = useState(false); // Default to collapsed
 
-    const getIcon = (objectType: number) => {
-        switch (objectType) {
-            case 2: return Building2;
-            case 3: return DoorOpen; // Representing a space/room
-            // Assets (objectType 4) are currently excluded from the tree, but we keep the icon
-            case 4: return Package;
-            default: return Layers; // Fallback for levels or other types
-        }
+    const getIcon = (objectType: number, category: string) => {
+        if (category === 'Building') return Building2;
+        if (category === 'Building Storey') return Layers;
+        if (objectType === 3) return DoorOpen;
+        if (objectType === 4) return Package;
+        return Layers; // Fallback
     }
     
-    const getColor = (objectType: number) => {
-         switch (objectType) {
-            case 2: return 'text-blue-500';
-            case 3: return 'text-emerald-500';
-            case 4: return 'text-purple-500';
-            default: return 'text-amber-500';
-        }
+    const getColor = (objectType: number, category: string) => {
+        if (category === 'Building') return 'text-blue-500';
+        if (category === 'Building Storey') return 'text-amber-500';
+        if (objectType === 3) return 'text-emerald-500';
+        if (objectType === 4) return 'text-purple-500';
+        return 'text-zinc-500';
     }
+
 
     const hasChildren = node.children && node.children.length > 0;
 
@@ -38,8 +36,8 @@ const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, l
         onNodeClick(node);
     };
 
-    const Icon = getIcon(node.objectType);
-    const color = getColor(node.objectType);
+    const Icon = getIcon(node.objectType, node.category);
+    const color = getColor(node.objectType, node.category);
     const nodeName = node.commonName || node.name || 'Unnamed';
 
     return (
@@ -85,3 +83,5 @@ const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, l
 };
 
 export default TreeNode;
+
+    
