@@ -5,14 +5,15 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, level?: number, onShowMatrix: (node: any) => void, onNodeClick: (node: any) => void }) => {
-    const [isOpen, setIsOpen] = useState(false); // Default to collapsed
+    const [isOpen, setIsOpen] = useState(false); // Nodes are collapsed by default
 
     const getIcon = (objectType: number, category: string) => {
         if (category === 'Building') return Building2;
         if (category === 'Building Storey') return Layers;
         if (objectType === 3) return DoorOpen;
         if (objectType === 4) return Package;
-        return Layers; // Fallback
+        // Default icon for Sites/Complexes or unknown types
+        return Layers;
     }
     
     const getColor = (objectType: number, category: string) => {
@@ -20,9 +21,9 @@ const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, l
         if (category === 'Building Storey') return 'text-amber-500';
         if (objectType === 3) return 'text-emerald-500';
         if (objectType === 4) return 'text-purple-500';
+        // Default color for Sites/Complexes
         return 'text-zinc-500';
     }
-
 
     const hasChildren = node.children && node.children.length > 0;
 

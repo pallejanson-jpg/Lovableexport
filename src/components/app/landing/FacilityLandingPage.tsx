@@ -69,12 +69,12 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 
             {/* Main Content */}
             <div className="flex-1 flex flex-col overflow-hidden">
-                <div className="h-32 relative w-full shrink-0">
+                <div className="h-24 relative w-full shrink-0">
                     <img src={facility.image} className="w-full h-full object-cover" alt="Building hero" />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] to-transparent" />
                     
                     <div className="absolute bottom-4 left-8">
-                        <h1 className="text-xl font-black text-white mb-1">{facility.name}</h1>
+                        <h1 className="text-xl font-bold text-white mb-1">{facility.name}</h1>
                         <div className="flex items-center gap-2 text-xs text-zinc-300">
                             <MapPin size={12} className="text-blue-500"/> 
                             <span>{facility.address || 'No Address'}</span>
@@ -100,3 +100,5 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 };
 
 export default FacilityLandingPage;
+
+    
