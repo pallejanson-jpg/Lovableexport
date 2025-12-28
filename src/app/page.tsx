@@ -486,10 +486,17 @@ function AppContent() {
     return (
         <AppContext.Provider value={{ theme, allData }}>
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
-                {isMobile && (
+                {isMobile && !isMobileMenuOpen && (
                     <div className="fixed bottom-4 left-4 z-50">
-                         <AppButton onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} variant="primary" className="h-12 w-12 rounded-full shadow-lg">
-                            {isMobileMenuOpen ? <XIcon /> : <PanelBottomOpen />}
+                         <AppButton onClick={() => setIsMobileMenuOpen(true)} variant="primary" className="h-12 w-12 rounded-full shadow-lg">
+                            <PanelBottomOpen />
+                        </AppButton>
+                    </div>
+                )}
+                 {isMobile && isMobileMenuOpen && (
+                    <div className="fixed bottom-4 left-4 z-50">
+                         <AppButton onClick={() => setIsMobileMenuOpen(false)} variant="primary" className="h-12 w-12 rounded-full shadow-lg">
+                            <XIcon />
                         </AppButton>
                     </div>
                 )}
@@ -519,15 +526,15 @@ function AppContent() {
                     <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-30 shrink-0 sticky top-0`}>
                         <div className="flex items-center gap-2">
                              <AppButton onClick={() => setActiveApp('home')} variant="ghost" className="md:hidden h-10 w-10 -ml-2"> <Home size={20} /> </AppButton>
-                             <div className={`hidden md:flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
+                             <div className={`flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
                                 <AppButton title="Portfolio" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={(activeApp === 'portfolio' && viewMode === 'grid') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><LayoutGrid size={16}/></AppButton>
                                 <AppButton title="Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={(activeApp === 'portfolio' && viewMode === 'map') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Globe size={16}/></AppButton>
                                 <AppButton title="Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Network size={16}/></AppButton>
                             </div>
                         </div>
 
-                        <div ref={searchRef} className="flex-1 flex justify-center px-4">
-                           <div className="relative group w-full max-w-sm">
+                        <div ref={searchRef} className="flex-1 flex justify-center px-2 sm:px-4">
+                           <div className="relative group w-full max-w-xs">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/>
                                 <input 
                                     className={`${t.input} border ${t.border} rounded-full pl-9 pr-4 py-1.5 text-xs w-full outline-none ${t.text} transition-all focus:ring-1 focus:ring-blue-600`} 
