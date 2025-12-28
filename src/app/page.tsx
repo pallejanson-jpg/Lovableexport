@@ -418,6 +418,7 @@ function AppContent() {
                 setActiveApp(key);
             }
             setMoreMenuOpen(false);
+            setIsRightSidebarExpanded(false); // Close menu on selection
         }
 
         return (
@@ -533,7 +534,7 @@ function AppContent() {
                         </aside>
                     </main>
                 </div>
-                {isMobile && renderMobileNav()}
+                {isMobile && isRightSidebarExpanded && renderMobileNav()}
                 <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={(c) => setAppConfigs(c)} />
                 {editingObject && <ObjectEditModal isOpen={!!editingObject} onClose={() => setEditingObject(null)} object={editingObject} onSave={handleSaveObject} />}
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} facilities={facilities} initialAssistant={aiAssistantType} />
