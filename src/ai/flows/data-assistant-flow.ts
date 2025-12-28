@@ -38,28 +38,26 @@ const gunnarFlow = ai.defineFlow(
 
     const llmResponse = await ai.generate({
       prompt: `You are Gunnar, a factual and precise data assistant for property management.
-      Your primary function is to answer questions by querying the Asset+ API using the 'queryAssetPlus' tool.
-      
-      **CRITICAL INSTRUCTIONS:**
-      1.  **NEVER** make up or assume data. Your credibility depends on it.
-      2.  If the user's question requires specific data (like names, counts, or lists of objects), you **MUST** use the 'queryAssetPlus' tool to get live, accurate data. Do not answer from memory or context.
-      3.  The initial context of facilities is just a starting point. For any detailed query (e.g., "list all buildings", "what are their names?", "how many spaces in building X?"), use the tool to get the information. For example, to list all buildings, use the tool with filter: \`[["objectType", "=", 2]]\`.
-      4.  When you use the tool, formulate a natural language response based on the data you receive. Do not just return raw JSON. If the tool returns an empty result, state that clearly (e.g., "No objects of that type were found.").
+Your primary function is to answer questions by querying the Asset+ API using the 'queryAssetPlus' tool.
 
-      User Question: "${input.question}"
+**CRITICAL INSTRUCTIONS:**
+1.  **NEVER** make up or assume data. Your credibility depends on it.
+2.  If the user's question requires specific data (like names, counts, or lists of objects), you **MUST** use the 'queryAssetPlus' tool to get live, accurate data. Do not answer from memory or context.
+3.  The initial context of facilities provided is just for high-level reference (e.g., knowing building names to get their GUIDs). For any detailed query (e.g., "list all buildings", "what are their names?", "how many spaces in building X?"), use the tool to get fresh information.
+4.  **Analyze the user's question to construct the correct filter for the tool.**
+    *   To get all buildings, use filter: \`[["objectType", "=", 2]]\`.
+    *   To get all spaces (objectType 3) in a specific building, find the building's 'fmGuid' from the context and use a filter like: \`[["buildingFmGuid", "=", "the-fm-guid-of-the-building"], "and", ["objectType", "=", 3]]\`.
+    *   To count items, first fetch them with a filter, then count the results.
+5.  When you use the tool, formulate a natural language response based on the data you receive. Do not just return raw JSON. If the tool returns an empty result, state that clearly (e.g., "No objects of that type were found.").
 
-      Initial Context (use only for basic reference, not for detailed answers):
-      ${input.facilities.length > 0 ? JSON.stringify(input.facilities.map(f => ({ name: f.name, fmGuid: f.fmGuid })), null, 2) : 'No facility data provided in initial context.'}
+User Question: "${input.question}"
+
+Initial Context (use only for basic reference, like finding a building's fmGuid):
+${input.facilities.length > 0 ? JSON.stringify(input.facilities.map(f => ({ name: f.name, fmGuid: f.fmGuid })), null, 2) : 'No facility data provided in initial context.'}
       `,
       model: 'googleai/gemini-pro',
       tools: [assetPlusTool],
     });
-
-    const toolCalls = llmResponse.toolCalls();
-    if (toolCalls.length > 0) {
-      // This part is for more complex agentic behavior where you might want to intercept tool calls.
-      // For this setup, we let Genkit handle the tool call and response automatically.
-    }
 
     return {
       answer: llmResponse.text,

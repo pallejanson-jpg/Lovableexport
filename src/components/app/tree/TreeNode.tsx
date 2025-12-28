@@ -1,15 +1,15 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Building2, Layers, DoorOpen, Package, ChevronRight, Table as TableIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, level?: number, onShowMatrix: (node: any) => void, onNodeClick: (node: any) => void }) => {
-    const [isOpen, setIsOpen] = useState(false); // Nodes are collapsed by default
+    const [isOpen, setIsOpen] = useState(level < 1); // Open first level by default
 
     const getIcon = (objectType: number, category: string) => {
-        if (category === 'Building') return Building2;
-        if (category === 'Building Storey') return Layers;
+        if (category === 'Building' || objectType === 2) return Building2;
+        if (category === 'Building Storey' || objectType === 12) return Layers;
         if (objectType === 3) return DoorOpen;
         if (objectType === 4) return Package;
         // Default icon for Sites/Complexes or unknown types
@@ -17,8 +17,8 @@ const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, l
     }
     
     const getColor = (objectType: number, category: string) => {
-        if (category === 'Building') return 'text-blue-500';
-        if (category === 'Building Storey') return 'text-amber-500';
+        if (category === 'Building' || objectType === 2) return 'text-blue-500';
+        if (category === 'Building Storey' || objectType === 12) return 'text-amber-500';
         if (objectType === 3) return 'text-emerald-500';
         if (objectType === 4) return 'text-purple-500';
         // Default color for Sites/Complexes
@@ -84,5 +84,3 @@ const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, l
 };
 
 export default TreeNode;
-
-    

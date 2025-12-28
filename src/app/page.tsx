@@ -133,6 +133,8 @@ function AppContent() {
     }, [fetchPortfolioData]);
     
     const buildTree = (items: any[]) => {
+        if (!items || items.length === 0) return [];
+    
         const itemMap = new Map(items.map(item => [item.fmGuid, { ...item, children: [] }]));
         const roots: any[] = [];
     
@@ -140,32 +142,42 @@ function AppContent() {
             if (item.parentFmGuid && itemMap.has(item.parentFmGuid)) {
                 const parent = itemMap.get(item.parentFmGuid);
                 if (parent) {
+                    // Ensure children array exists
+                    if (!parent.children) {
+                        parent.children = [];
+                    }
                     parent.children.push(item);
                 }
-            } else {
+            } else if (item.category === 'Building') { // We only want buildings as roots
                 roots.push(item);
             }
         }
     
-        // Sort children for each root
-        roots.forEach(root => {
-            if (root.children) {
-                root.children.sort((a: any, b: any) => (a.commonName || a.name || "").localeCompare(b.commonName || b.name || ""));
+        // Function to recursively sort children
+        const sortChildren = (node: any) => {
+            if (node.children && node.children.length > 0) {
+                node.children.sort((a: any, b: any) => (a.commonName || a.name || "").localeCompare(b.commonName || b.name || ""));
+                node.children.forEach(sortChildren);
             }
-        });
-        
-        // Sort roots
+        };
+    
+        // Sort roots and their descendants
         roots.sort((a, b) => (a.commonName || a.name || "").localeCompare(b.commonName || b.name || ""));
+        roots.forEach(sortChildren);
         
         return roots;
     };
+    
     
     useEffect(() => {
         if (activeApp === 'navigation') {
             const fetchAllForTree = async () => {
                 setIsLoadingData(true);
                 try {
-                    const allItems = await fetchAssetPlusData([["objectType", "=", 2]]);
+                    // Fetch all relevant object types: Buildings(2), Storeys(12), Spaces(3)
+                    const allItems = await fetchAssetPlusData([
+                        ["objectType", "in", [2, 3, 12]]
+                    ]);
                     const constructedTree = buildTree(allItems);
                     setTreeData(constructedTree);
                 } catch(e) {
@@ -421,9 +433,11 @@ function AppContent() {
             setIsRightSidebarExpanded(false); // Close menu on selection
         }
 
+        if (!isRightSidebarExpanded) return null;
+
         return (
-            <div className={`fixed bottom-0 left-0 right-0 h-14 bg-zinc-900 border-t border-zinc-800 z-50 md:hidden`}>
-                <div className="flex items-center justify-around h-full px-2">
+            <div className={`fixed bottom-0 left-0 right-0 h-14 bg-zinc-900 border-t border-zinc-800 z-50 md:hidden flex items-center`}>
+                <div className="flex items-center justify-around h-full px-2 w-full overflow-x-auto scrollbar-thin">
                     {primaryApps.map(([key, cfg]) => {
                         const IconComp = cfg.icon || Box;
                         return (
@@ -547,7 +561,7 @@ function AppContent() {
                         </aside>
                     </main>
                 </div>
-                {isMobile && isRightSidebarExpanded && renderMobileNav()}
+                {isMobile && renderMobileNav()}
                 <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={(c) => setAppConfigs(c)} />
                 {editingObject && <ObjectEditModal isOpen={!!editingObject} onClose={() => setEditingObject(null)} object={editingObject} onSave={handleSaveObject} />}
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} facilities={facilities} initialAssistant={aiAssistantType} />
