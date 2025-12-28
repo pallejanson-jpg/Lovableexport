@@ -333,7 +333,7 @@ function AppContent() {
                                                 onMouseLeave={() => setHoveredBuilding(null)}
                                                 className={`w-40 shrink-0 ${t.card} border ${t.border} rounded-lg overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-lg cursor-pointer`}
                                             >
-                                                <div className="h-48 bg-zinc-800 relative">
+                                                <div className="h-40 bg-zinc-800 relative">
                                                     <img
                                                         src={f.image || getRandomImage(f.fmGuid)}
                                                         className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
