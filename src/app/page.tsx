@@ -35,6 +35,7 @@ import { updateAssetPlus } from '@/services/asset-plus-service';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import TreeNode from '@/components/app/tree/TreeNode';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Button } from '@/components/ui/button';
 
 export const AppContext = React.createContext<{ theme: string; allData?: any[] }>({ theme: 'dark', allData: [] });
 
@@ -141,39 +142,45 @@ function AppContent() {
                     parent.children.push(item);
                 }
             } else {
-                 if (item.category !== 'Building' || !item.parentFmGuid) { 
-                    roots.push(item);
-                 }
+                roots.push(item);
             }
         }
-
-        const unattachedBuildings = Array.from(itemMap.values()).filter(item => item.category === 'Building' && !roots.some(r => r.children.some((c:any) => c.fmGuid === item.fmGuid)) && !roots.some(r => r.fmGuid === item.fmGuid));
-        const allRoots = [...roots, ...unattachedBuildings];
-
-        allRoots.forEach(root => {
-            if(root.children) {
-                root.children.sort((a: any, b: any) => (a.name || "").localeCompare(b.name || ""));
+    
+        // Sort children for each root
+        roots.forEach(root => {
+            if (root.children) {
+                root.children.sort((a: any, b: any) => (a.commonName || a.name || "").localeCompare(b.commonName || b.name || ""));
             }
         });
-        allRoots.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
         
-        return allRoots;
+        // Sort roots
+        roots.sort((a, b) => (a.commonName || a.name || "").localeCompare(b.commonName || b.name || ""));
+        
+        return roots;
     };
     
     useEffect(() => {
         if (activeApp === 'navigation') {
             const fetchAllForTree = async () => {
-                const allItems = await fetchAssetPlusData([
-                    ["objectType", "=", 2],
-                    "or",
-                    ["objectType", "=", 3]
-                ]);
-                const constructedTree = buildTree(allItems);
-                setTreeData(constructedTree);
+                setIsLoadingData(true);
+                try {
+                    const allItems = await fetchAssetPlusData([["objectType", "=", 2]]);
+                    const constructedTree = buildTree(allItems);
+                    setTreeData(constructedTree);
+                } catch(e) {
+                    console.error("Failed to fetch tree data", e);
+                    toast({
+                        variant: "destructive",
+                        title: "Navigator could not be loaded",
+                        description: 'Failed to fetch data for the navigator.',
+                    });
+                } finally {
+                    setIsLoadingData(false);
+                }
             };
             fetchAllForTree();
         }
-    }, [activeApp]);
+    }, [activeApp, toast]);
 
 
     const handleSaveObject = async (updatedData: any) => {
@@ -248,7 +255,7 @@ function AppContent() {
             <div className="h-full relative overflow-hidden">
                 <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)', filter: 'brightness(0.3)' }} />
                 <div className="relative h-full flex flex-col items-center justify-start text-center p-8 pt-[15vh] space-y-6">
-                    <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to<br />My SWG</h1>
+                    <h1 className="text-3xl md:text-4xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to<br />My SWG</h1>
                     <p className="max-w-xl text-zinc-300 text-lg md:text-xl opacity-90">Your digital backbone for digital twin and property data</p>
 
                     <div className="pt-12 w-full max-w-2xl mx-auto">
@@ -394,28 +401,30 @@ function AppContent() {
     };
     
     const renderMobileNav = () => (
-        <div className={`fixed bottom-0 left-0 right-0 h-16 bg-zinc-900 border-t border-zinc-800 flex items-center justify-around px-2 z-50 md:hidden`}>
-            {Object.entries(appConfigs).slice(0, 5).map(([key, cfg]) => {
-                const IconComp = cfg.icon || Box;
-                return (
-                    <AppButton 
-                        key={key} 
-                        onClick={() => { if (cfg.openMode === 'external' && cfg.url) { window.open(cfg.url, '_blank'); } else { setActiveApp(key); } }}
-                        variant={'ghost'} 
-                        className={`flex-col !h-auto !w-auto !p-1 ${activeApp === key ? 'text-blue-500' : 'text-zinc-400'}`}
-                    >
-                        <IconComp size={20} />
-                        <span className="text-[10px]">{String(cfg.label)}</span>
-                    </AppButton>
-                );
-            })}
+        <div className={`fixed bottom-0 left-0 right-0 h-16 bg-zinc-900 border-t border-zinc-800 z-50 md:hidden`}>
+            <div className="flex items-center justify-around h-full px-2 overflow-x-auto scrollbar-thin">
+                {Object.entries(appConfigs).map(([key, cfg]) => {
+                    const IconComp = cfg.icon || Box;
+                    return (
+                        <AppButton 
+                            key={key} 
+                            onClick={() => { if (cfg.openMode === 'external' && cfg.url) { window.open(cfg.url, '_blank'); } else { setActiveApp(key); } }}
+                            variant={'ghost'} 
+                            className={`flex-col !h-auto !w-auto !p-1 ${activeApp === key ? 'text-blue-500' : 'text-zinc-400'}`}
+                        >
+                            <IconComp size={20} />
+                            <span className="text-[10px]">{String(cfg.label)}</span>
+                        </AppButton>
+                    );
+                })}
+            </div>
         </div>
     );
 
     return (
         <AppContext.Provider value={{ theme, allData }}>
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
-                <aside className={`fixed md:static inset-y-0 left-0 z-30 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-48' : '-translate-x-full md:translate-x-0 md:w-16'} ${isMobile ? 'hidden' : ''} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
+                <aside className={`fixed md:static inset-y-0 left-0 z-40 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-48' : '-translate-x-full md:translate-x-0 md:w-16'} ${isMobile ? 'hidden' : ''} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
                     <div className="p-2 flex h-16 border-b border-zinc-800 items-center justify-center">
                         <AppButton onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} variant="ghost" className="h-10 w-10"> <MenuIcon size={20} /> </AppButton>
                     </div>
@@ -437,7 +446,7 @@ function AppContent() {
                 </aside>
                 
                 <div className="flex-1 flex flex-col min-w-0 w-full relative">
-                    <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-20 shrink-0`}>
+                    <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-30 shrink-0`}>
                         <div className="flex items-center gap-2">
                              <AppButton onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} variant="ghost" className={`${isMobile ? '' : 'md:hidden'} h-10 w-10`}> <MenuIcon size={20} /> </AppButton>
                              <div className={`flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
@@ -494,3 +503,5 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
+
+    

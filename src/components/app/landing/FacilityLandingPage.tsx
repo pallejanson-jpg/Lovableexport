@@ -4,6 +4,7 @@ import React from 'react';
 import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
+import { Button } from '@/components/ui/button';
 
 const KpiCard = ({ title, value, icon: Icon }: {title:string, value: string | number, icon: React.ElementType}) => (
     <div className="bg-zinc-800/50 border border-zinc-700/50 rounded-lg p-4 h-full flex flex-col justify-between">
@@ -102,3 +103,5 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 };
 
 export default FacilityLandingPage;
+
+    
