@@ -70,6 +70,7 @@ function AppContent() {
     const [modalFacility, setModalFacility] = useState<any>(null);
     const [treeData, setTreeData] = useState<any[]>([]);
     const [hoveredBuilding, setHoveredBuilding] = useState<string | null>(null);
+    const [moreMenuOpen, setMoreMenuOpen] = useState(false);
     const isMobile = useIsMobile();
 
     const t = THEMES[theme];
@@ -400,26 +401,68 @@ function AppContent() {
         return <div className="h-full flex items-center justify-center text-zinc-500 font-medium italic">Application "{currentAppConfig?.label || activeApp}" has no URL configured.</div>;
     };
     
-    const renderMobileNav = () => (
-        <div className={`fixed bottom-0 left-0 right-0 h-16 bg-zinc-900 border-t border-zinc-800 z-50 md:hidden`}>
-            <div className="flex items-center justify-around h-full px-2 overflow-x-auto scrollbar-thin">
-                {Object.entries(appConfigs).map(([key, cfg]) => {
-                    const IconComp = cfg.icon || Box;
-                    return (
-                        <AppButton 
-                            key={key} 
-                            onClick={() => { if (cfg.openMode === 'external' && cfg.url) { window.open(cfg.url, '_blank'); } else { setActiveApp(key); } }}
-                            variant={'ghost'} 
-                            className={`flex-col !h-auto !w-auto !p-1 ${activeApp === key ? 'text-blue-500' : 'text-zinc-400'}`}
-                        >
-                            <IconComp size={20} />
-                            <span className="text-[10px]">{String(cfg.label)}</span>
+    const renderMobileNav = () => {
+        const primaryAppKeys = ['insights', 'fma_plus', 'asset_plus', 'iot'];
+        const primaryApps = primaryAppKeys.map(key => [key, appConfigs[key]]).filter(([,cfg]) => cfg);
+        const secondaryApps = Object.entries(appConfigs).filter(([key]) => !primaryAppKeys.includes(key));
+        
+        const handleMoreMenuClick = (e: React.MouseEvent) => {
+            e.stopPropagation();
+            setMoreMenuOpen(!moreMenuOpen);
+        };
+
+        const handleAppClick = (key: string, cfg: any) => {
+            if (cfg.openMode === 'external' && cfg.url) {
+                window.open(cfg.url, '_blank');
+            } else {
+                setActiveApp(key);
+            }
+            setMoreMenuOpen(false);
+        }
+
+        return (
+            <div className={`fixed bottom-0 left-0 right-0 h-16 bg-zinc-900 border-t border-zinc-800 z-50 md:hidden`}>
+                <div className="flex items-center justify-around h-full px-2">
+                    {primaryApps.map(([key, cfg]) => {
+                        const IconComp = cfg.icon || Box;
+                        return (
+                            <AppButton 
+                                key={key} 
+                                onClick={() => handleAppClick(key, cfg)}
+                                variant={'ghost'} 
+                                className={`flex-col !h-auto !w-auto !p-1 ${activeApp === key ? 'text-blue-500' : 'text-zinc-400'}`}
+                            >
+                                <IconComp size={20} />
+                                <span className="text-[10px]">{String(cfg.label)}</span>
+                            </AppButton>
+                        );
+                    })}
+                     <div className="relative">
+                        <AppButton onClick={handleMoreMenuClick} variant={'ghost'} className="flex-col !h-auto !w-auto !p-1 text-zinc-400">
+                            <MoreVerticalIcon size={20} />
+                            <span className="text-[10px]">More</span>
                         </AppButton>
-                    );
-                })}
+                        {moreMenuOpen && (
+                            <>
+                                <div className="fixed inset-0 bg-black/50 z-40" onClick={() => setMoreMenuOpen(false)}></div>
+                                <div className="absolute bottom-full right-0 mb-2 w-48 bg-zinc-800 border border-zinc-700 rounded-xl shadow-lg z-50 py-2">
+                                    {secondaryApps.map(([key, cfg]) => {
+                                        const IconComp = cfg.icon || Box;
+                                        return (
+                                            <button key={key} onClick={() => handleAppClick(key, cfg)} className="w-full text-left px-4 py-2 text-sm text-white hover:bg-zinc-700 flex items-center gap-3">
+                                                 <IconComp size={16} />
+                                                 <span>{String(cfg.label)}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </div>
             </div>
-        </div>
-    );
+        );
+    };
 
     return (
         <AppContext.Provider value={{ theme, allData }}>
@@ -504,4 +547,6 @@ function AppContent() {
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
     
+    
+
     
