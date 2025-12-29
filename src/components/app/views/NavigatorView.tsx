@@ -33,8 +33,9 @@ const NavigatorView = ({ onNodeClick, onShowMatrix }: NavigatorViewProps) => {
     
         // Second pass: build the tree by linking children to their parents.
         for (const item of itemMap.values()) {
-            if (item.parentFmGuid && itemMap.has(item.parentFmGuid)) {
-                const parent = itemMap.get(item.parentFmGuid);
+            const parentGuid = item.parentFmGuid;
+            if (parentGuid && itemMap.has(parentGuid)) {
+                const parent = itemMap.get(parentGuid);
                 if (parent) {
                     parent.children.push(item);
                 }
