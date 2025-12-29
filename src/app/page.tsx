@@ -93,6 +93,7 @@ function AppContent() {
     const [isSearchFocused, setIsSearchFocused] = useState(false);
     const searchRef = useRef<HTMLDivElement>(null);
     const isMobile = useIsMobile();
+    const isLight = theme === 'light';
 
     const t = THEMES[theme];
 
@@ -313,9 +314,6 @@ function AppContent() {
                     onEdit={(f:any) => setEditingObject(f)}
                     onOpenMap={() => { setActiveApp('portfolio'); setViewMode('map'); setZoomTarget(selectedFacility.coordinates); setSelectedFacility(null); }}
                     onOpenNavigator={(f:any) => { setActiveApp('navigation'); setSelectedFacility(null); }}
-                    onOpen2D={() => { setActiveApp('portfolio'); setViewMode('2d'); setSelectedFacility(null); }}
-                    onOpen3D={() => { setActiveApp('portfolio'); setViewMode('3d'); setSelectedFacility(null); }}
-                    onShowInsights={() => setActiveApp('insights')}
                     onOpen360={() => { setActiveApp('portfolio'); setViewMode('360'); setSelectedFacility(null); }}
                     onShowAssets={openAssetList}
                     onShowRooms={openRoomList}
@@ -325,7 +323,7 @@ function AppContent() {
         }
         if (activeApp === 'home') return renderHomePage();
         if (activeApp === 'portfolio') {
-            if (viewMode === 'map' || viewMode === '360' || viewMode === '2d' || viewMode === '3d') return <CesiumViewer facilities={facilities} onSearchAndZoom={zoomTarget} viewMode={viewMode} activeFacility={selectedFacility} onSelectFacility={setSelectedFacility} />;
+            if (viewMode === 'map' || viewMode === '360' || viewMode === '2d') return <CesiumViewer facilities={facilities} onSearchAndZoom={zoomTarget} viewMode={viewMode} activeFacility={selectedFacility} onSelectFacility={setSelectedFacility} />;
             return (
                 <ScrollArea className="h-full">
                     <div className="p-4 sm:p-8 space-y-10">
@@ -555,7 +553,7 @@ function AppContent() {
                                      {user ? (
                                         <Avatar className="h-8 w-8">
                                             <AvatarImage src={user.photoURL || ''} alt={user.displayName || 'User'} />
-                                            <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                                            <AvatarFallback className="text-muted-foreground">{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
                                         </Avatar>
                                      ) : (
                                         <UserIcon size={18} />
@@ -568,14 +566,14 @@ function AppContent() {
                                                 <div className={`px-4 py-3 border-b ${t.border} mb-1 flex items-center gap-3`}>
                                                     <Avatar className="h-10 w-10">
                                                         <AvatarImage src={user.photoURL || ''} alt={user.displayName || 'User'} />
-                                                        <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                                                        <AvatarFallback className="text-muted-foreground">{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
                                                     </Avatar>
                                                     <div>
                                                         <p className="text-sm font-bold truncate">{user.displayName}</p>
                                                         <p className="text-xs text-zinc-400 truncate">{user.email}</p>
                                                     </div>
                                                 </div>
-                                                <AppButton onClick={() => { setConfigOpen(true); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><Settings size={14} /> Settings</AppButton>
+                                                <AppButton onClick={() => { setConfigOpen(true); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><Settings size={14} /> App Settings</AppButton>
                                                 <AppButton onClick={() => { setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><UserCog size={14} /> User Administration</AppButton>
                                                 <AppButton onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark'); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"> {theme === 'dark' ? <Sun size={14}/> : <Moon size={14}/>} Change Theme</AppButton>
                                                 <div className={`h-px ${t.border} my-1`}/>
@@ -590,7 +588,7 @@ function AppContent() {
                             <AppButton onClick={() => setIsRightSidebarExpanded(!isRightSidebarExpanded)} variant="ghost" className="h-10 w-10"> <MenuIcon size={20} /> </AppButton>
                         </div>
                     </header>
-                    <main className={`flex-1 relative overflow-auto ${theme === 'light' ? 'bg-zinc-100' : 'bg-[#050505]'} flex flex-row`}>
+                    <main className={`flex-1 relative overflow-auto ${isLight ? 'bg-zinc-100' : 'bg-[#050505]'} flex flex-row`}>
                         <div className={`flex-1 overflow-auto h-full ${t.bg} ${isMobile ? 'pb-14' : ''}`}>{renderContent()}</div>
                          <aside className={`transition-all duration-300 ${isRightSidebarExpanded ? 'w-80' : 'w-0'} border-l ${t.border} ${t.bgSec} flex flex-col overflow-hidden`}>
                             <Accordion type="single" collapsible className="w-full" defaultValue="">

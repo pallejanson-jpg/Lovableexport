@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { THEMES } from '@/lib/constants';
 import { AppContext } from '@/app/page';
 import ObjectPropertyEditor from './ObjectPropertyEditor';
+import AssetPlusViewer from '../views/AssetPlusViewer';
 
 const KpiCard = ({ title, value, icon: Icon }: {title:string, value: string | number, icon: React.ElementType}) => {
     const { theme } = React.useContext(AppContext);
@@ -24,18 +25,22 @@ const KpiCard = ({ title, value, icon: Icon }: {title:string, value: string | nu
     );
 };
 
-const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onOpen2D, onOpen3D, onOpen360, onShowAssets, onShowRooms }: {
+const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onShowRooms, onOpen360 }: {
     facility:any, 
     onOpenMap:()=>void, 
     onOpenNavigator:(facility:any)=>void, 
-    onOpen2D:()=>void, 
-    onOpen3D:()=>void, 
-    onOpen360:()=>void, 
     onShowAssets:(facility:any)=>void,
     onShowRooms:(facility:any)=>void,
+    onOpen360:()=>void
 }) => {
     const { theme } = React.useContext(AppContext);
     const t = THEMES[theme];
+    const [show3D, setShow3D] = useState(false);
+
+    if (show3D) {
+        return <AssetPlusViewer facility={facility} onClose={() => setShow3D(false)} />;
+    }
+
     return(
         <div className={`${t.card} border ${t.border} rounded-xl p-4 sm:p-6 mt-6`}>
             <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}>Snabbåtgärder</h3>
@@ -44,27 +49,22 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onOpen2D, onOpen3D
                 <AppButton variant="ghost" onClick={() => onShowRooms(facility)} className="!justify-start sm:!justify-center gap-2"><DoorClosed size={14}/> Rum</AppButton>
                 <AppButton variant="ghost" onClick={onOpenMap} className="!justify-start sm:!justify-center gap-2"><Globe size={14}/> Karta</AppButton>
                 <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)} className="!justify-start sm:!justify-center gap-2"><Network size={14}/> Navigator</AppButton>
-                <AppButton variant="ghost" onClick={onOpen2D} className="!justify-start sm:!justify-center gap-2"><LayoutGrid size={14}/> 2D</AppButton>
-                <AppButton variant="ghost" onClick={onOpen3D} className="!justify-start sm:!justify-center gap-2"><Cuboid size={14}/> 3D</AppButton>
+                <AppButton variant="ghost" onClick={() => setShow3D(true)} className="!justify-start sm:!justify-center gap-2"><Cuboid size={14}/> 3D</AppButton>
                 <AppButton variant="ghost" onClick={onOpen360} className="!justify-start sm:!justify-center gap-2"><View size={14}/> 360+</AppButton>
             </div>
         </div>
     )
 };
 
-const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen2D, onOpen3D, onShowInsights, onOpen360, onShowAssets, onShowRooms, onCreateAsset }: {
+const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen360, onShowAssets, onShowRooms }: {
     facility:any, 
     onClose:()=>void, 
     onEdit:(facility:any)=>void, 
     onOpenMap:()=>void, 
     onOpenNavigator:(facility:any)=>void, 
-    onOpen2D:()=>void, 
-    onOpen3D:()=>void, 
-    onShowInsights:()=>void, 
     onOpen360:()=>void, 
     onShowAssets:(facility:any)=>void,
-    onShowRooms:(facility:any)=>void,
-    onCreateAsset:(facility:any)=>void
+    onShowRooms:(facility:any)=>void
 }) => {
     const { theme } = React.useContext(AppContext);
     const t = THEMES[theme];
@@ -171,11 +171,9 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                             facility={facility}
                             onOpenMap={onOpenMap}
                             onOpenNavigator={onOpenNavigator}
-                            onOpen2D={onOpen2D}
-                            onOpen3D={onOpen3D}
-                            onOpen360={onOpen360}
                             onShowAssets={onShowAssets}
                             onShowRooms={onShowRooms}
+                            onOpen360={onOpen360}
                         />
                     )}
                 </div>
