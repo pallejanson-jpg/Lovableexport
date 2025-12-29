@@ -26,9 +26,12 @@ const ObjectEditModal = ({ isOpen, onClose, object, onSave }: {isOpen:boolean, o
     if (!isOpen || !object) return null;
 
     const editableProperties = Object.entries(localData).filter(([key]) => {
+        // Exclude complex objects or internal state properties that shouldn't be manually edited in this view.
         const excludedKeys = ['children', 'image', 'coordinates', 'stats', 'forceOpen', 'type'];
-        return !excludedKeys.includes(key);
-    });
+        const value = localData[key];
+        return !excludedKeys.includes(key) && typeof value !== 'object';
+    }).sort(([keyA], [keyB]) => keyA.localeCompare(keyB));
+
 
     const getObjectName = () => {
         return localData.name || localData.commonName || localData.designation || 'Objekt';
