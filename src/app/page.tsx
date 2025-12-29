@@ -85,6 +85,7 @@ function AppContent() {
     const isMobile = useIsMobile();
 
     const t = THEMES[theme];
+    const isLight = theme === 'light';
 
     useEffect(() => {
         if (!isUserLoading && !user) {
