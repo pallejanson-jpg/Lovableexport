@@ -42,7 +42,8 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
         let isMounted = true;
         
         const initViewer = async () => {
-            if (!isMounted || !facility?.fmGuid || viewerRef.current) {
+            if (!isMounted || !facility?.fmGuid) {
+                setStatus({ loading: false, message: 'Fastighets-GUID saknas.', isError: true });
                 return;
             }
 
@@ -51,6 +52,9 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                 return;
             }
             
+            // Prevent re-initialization
+            if (viewerRef.current) return;
+
             try {
                 const getAccessToken = async (): Promise<string> => {
                     if (!auth.currentUser) {
@@ -98,8 +102,6 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
             }
         };
 
-        // Since scripts are now at the end of <body>, they should be loaded
-        // when this component mounts. A small delay can help in edge cases.
         const startTimeout = setTimeout(initViewer, 100);
 
         return () => {
@@ -125,18 +127,15 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                  </AppButton>
             </header>
             
-            {status.loading && (
+            {(status.loading || status.isError) && (
                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/70 text-white gap-3 p-4 text-center">
-                    <Loader2 className="animate-spin" size={32}/>
-                    <p>{status.message}</p>
+                    {status.loading && <Loader2 className="animate-spin" size={32}/>}
+                    {status.isError && <AlertTriangle size={40} className="text-red-500" />}
+                    <p className={status.isError ? 'text-red-400 font-bold' : ''}>
+                        {status.isError ? "Laddningen misslyckades" : status.message}
+                    </p>
+                     {status.isError && <p className="text-sm max-w-sm">{status.message}</p>}
                  </div>
-            )}
-             {status.isError && (
-                 <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/80 text-white gap-3 text-center p-4">
-                    <AlertTriangle size={40} className="text-red-500" />
-                    <p className="text-red-400 font-bold">Laddningen misslyckades</p>
-                    <p className="text-sm max-w-sm">{status.message}</p>
-                </div>
             )}
 
             <div className="dx-viewport flex-1">
