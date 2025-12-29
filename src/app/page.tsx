@@ -11,7 +11,7 @@ import {
     Maximize2 as Maximize2Icon, Minimize2 as Minimize2Icon,
     Plus, Edit3, ArrowUpRight, BarChart, View, Cuboid, LogOut, LogIn,
     MoreVertical as MoreVerticalIcon, Radar, Code, LifeBuoy, BookOpen,
-    PanelBottomOpen, UserCog, UserX
+    PanelBottomOpen, UserCog, UserX, Map as MapIcon
 } from 'lucide-react';
 import ErrorBoundary from '@/components/app/ErrorBoundary';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
@@ -39,6 +39,8 @@ import { useUser, useAuth } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import ApiConfigModal from '@/components/app/modals/ApiConfigModal';
+import MapConfigModal from '@/components/app/modals/MapConfigModal';
 
 
 export const AppContext = React.createContext<{ theme: string; allData?: any[] }>({ theme: 'dark', allData: [] });
@@ -61,6 +63,8 @@ function AppContent() {
     const [activeApp, setActiveApp] = useState('home');
     const [viewMode, setViewMode] = useState('grid');
     const [isConfigOpen, setConfigOpen] = useState(false);
+    const [isApiConfigOpen, setApiConfigOpen] = useState(false);
+    const [isMapConfigOpen, setMapConfigOpen] = useState(false);
     const [editingObject, setEditingObject] = useState<any>(null);
     const [selectedFacility, setSelectedFacility] = useState<any>(null);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -573,9 +577,11 @@ function AppContent() {
                                                         <p className="text-xs text-zinc-400 truncate">{user.email}</p>
                                                     </div>
                                                 </div>
-                                                <AppButton onClick={() => { setConfigOpen(true); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><Settings size={14} /> App Settings</AppButton>
-                                                <AppButton onClick={() => { setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><UserCog size={14} /> User Administration</AppButton>
-                                                <AppButton onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark'); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"> {theme === 'dark' ? <Sun size={14}/> : <Moon size={14}/>} Change Theme</AppButton>
+                                                <AppButton onClick={() => { setConfigOpen(true); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><Settings size={14} /> Appinställningar</AppButton>
+                                                <AppButton onClick={() => { setApiConfigOpen(true); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><KeyRound size={14} /> API-inställningar</AppButton>
+                                                <AppButton onClick={() => { setMapConfigOpen(true); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><MapIcon size={14} /> Kartinställningar</AppButton>
+                                                <AppButton onClick={() => { setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><UserCog size={14} /> Användaradministration</AppButton>
+                                                <AppButton onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark'); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"> {theme === 'dark' ? <Sun size={14}/> : <Moon size={14}/>} Ändra tema</AppButton>
                                                 <div className={`h-px ${t.border} my-1`}/>
                                                 <AppButton onClick={handleLogout} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2 text-red-500 hover:!bg-red-500/10 hover:!text-red-500"><LogOut size={14} /> Logga ut</AppButton>
                                             </>
@@ -616,6 +622,8 @@ function AppContent() {
                 </div>
                 {renderMobileNav()}
                 <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={(c) => setAppConfigs(c)} />
+                <ApiConfigModal isOpen={isApiConfigOpen} onClose={() => setApiConfigOpen(false)} />
+                <MapConfigModal isOpen={isMapConfigOpen} onClose={() => setMapConfigOpen(false)} />
                 {editingObject && <ObjectEditModal isOpen={!!editingObject} onClose={() => setEditingObject(null)} object={editingObject} onSave={handleSaveObject} />}
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} facilities={facilities} initialAssistant={aiAssistantType} />
                 {modalFacility && <AssetListModal isOpen={isAssetListOpen} onClose={() => setIsAssetListOpen(false)} facility={modalFacility} allData={allData} />}
