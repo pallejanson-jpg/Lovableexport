@@ -90,14 +90,13 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                         <div className="flex-1 bg-zinc-900/70 border border-zinc-800 rounded-xl p-4 sm:p-6">
                             <div className="flex justify-between items-center mb-4">
                                 <h3 className="text-base font-bold flex items-center gap-2 text-white"><Info size={16} className="text-blue-500"/> Grundinformation</h3>
-                                <AppButton variant="ghost" onClick={() => onEdit(facility)} className="text-xs gap-2"><Edit3 size={14}/> Redigera</AppButton>
+                                <AppButton variant="ghost" onClick={() => onEdit(facility)} className="text-xs"><Edit3 size={14}/></AppButton>
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6 text-xs">
                                 <div><label className="text-[10px] uppercase font-bold text-zinc-500">Namn</label><p className="font-medium text-white truncate">{facility.name}</p></div>
                                 <div><label className="text-[10px] uppercase font-bold text-zinc-500">Adress</label><p className="font-medium text-white truncate">{facility.address || '-'}</p></div>
                                 <div><label className="text-[10px] uppercase font-bold text-zinc-500">Area</label><p className="font-medium text-white">{facility.area || '-'}</p></div>
                                 <div><label className="text-[10px] uppercase font-bold text-zinc-500">Kategori</label><p className="font-medium text-white truncate">{facility.category || '-'}</p></div>
-                                <div className="sm:col-span-2 md:col-span-1"><label className="text-[10px] uppercase font-bold text-zinc-500">FM GUID</label><p className="font-mono text-[11px] text-zinc-400 truncate">{facility.fmGuid}</p></div>
                             </div>
                         </div>
                          <div className="lg:max-w-xs w-full bg-zinc-900/70 border border-zinc-800 rounded-xl p-4 sm:p-6">
