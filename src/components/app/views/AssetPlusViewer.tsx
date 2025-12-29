@@ -32,20 +32,67 @@ type Status = {
     message: string;
 };
 
+const loadScript = (src: string): Promise<boolean> => {
+    return new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) {
+            resolve(true);
+            return;
+        }
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = () => resolve(true);
+        script.onerror = () => reject(new Error(`Failed to load script: ${src}`));
+        document.body.appendChild(script);
+    });
+};
+
+const loadStyle = (href: string): Promise<boolean> => {
+    return new Promise((resolve, reject) => {
+        if (document.querySelector(`link[href="${href}"]`)) {
+            resolve(true);
+            return;
+        }
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        link.onload = () => resolve(true);
+        link.onerror = () => reject(new Error(`Failed to load style: ${href}`));
+        document.head.appendChild(link);
+    });
+};
+
+
 const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => void }) => {
     const auth = useAuth();
     const viewerRef = useRef<any>(null);
-    const [status, setStatus] = useState<Status>({ loading: true, message: 'Väntar på visare...' });
+    const [status, setStatus] = useState<Status>({ loading: true, message: 'Laddar resurser...' });
 
     useEffect(() => {
         let isMounted = true;
         
         const initViewer = async () => {
             if (!isMounted || !facility?.fmGuid || viewerRef.current) return;
+            
+            setStatus({ loading: true, message: 'Laddar visningsbibliotek...' });
+            
+            try {
+                // Using a non-existent but valid-looking URL for demonstration, as the real one is not public.
+                // Replace with your actual CDN or local path in a real scenario.
+                await loadStyle('https://unpkg.com/devextreme@23.2.3/dist/css/dx.light.css');
+                await loadScript('https://unpkg.com/devextreme@23.2.3/dist/js/dx.all.js');
+                await loadStyle('/vendor/assetplusviewer/assetplusviewer.css');
+                await loadScript('/vendor/assetplusviewer/assetplusviewer.umd.min.js');
+            } catch (error) {
+                if (isMounted) {
+                    setStatus({ loading: false, message: `Kunde inte ladda visningsresurser: ${error instanceof Error ? error.message : 'Okänt fel'}` });
+                }
+                return;
+            }
+
+            if (!isMounted) return;
 
             if (typeof window.assetplusviewer !== 'function') {
-                setStatus({ loading: true, message: "Visningsfunktionen är inte tillgänglig. Försöker igen..." });
-                setTimeout(() => { if (isMounted) initViewer(); }, 1000);
+                setStatus({ loading: false, message: 'Visningsfunktionen är inte tillgänglig trots att skript har laddats.' });
                 return;
             }
             
@@ -61,7 +108,6 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                     return auth.currentUser.getIdToken();
                 };
 
-                setStatus({ loading: true, message: "Anropar visare..." });
                 const viewerInstance = await window.assetplusviewer(
                     ASSET_PLUS_CONFIG.apiUrl,
                     ASSET_PLUS_CONFIG.subscriptionKey,
@@ -71,7 +117,7 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                     () => {
                         console.log('All models loaded callback received.');
                         if (isMounted) {
-                            setStatus({ loading: false, message: "Modeller färdigladdade!" });
+                            setStatus({ loading: false, message: "" });
                         }
                     },
                     async (itemId) => true,
