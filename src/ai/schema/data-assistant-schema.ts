@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export const AskGunnarInputSchema = z.object({
   question: z.string().describe("The user's question about the application."),
+  facilities: z.array(z.any()).describe("An array of facility/building objects currently loaded in the application."),
 });
 export type AskGunnarInput = z.infer<typeof AskGunnarInputSchema>;
 
