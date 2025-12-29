@@ -19,6 +19,13 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet" />
+        
+        {/* Dependencies for AssetPlusViewer */}
+        <link rel="stylesheet" href="https://unpkg.com/devextreme@23.2.3/dist/css/dx.light.css" />
+        <link rel="stylesheet" href="/vendor/assetplusviewer/assetplusviewer.css" />
+        <script src="https://unpkg.com/devextreme@23.2.3/dist/js/dx.all.js" async></script>
+        <script src="/vendor/assetplusviewer/assetplusviewer.umd.min.js" async></script>
+
         <style>{`
           .scrollbar-thin {
             scrollbar-width: thin;
