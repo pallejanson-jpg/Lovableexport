@@ -1,4 +1,3 @@
-
 'use client';
 import React, { useState, useEffect, useMemo } from 'react';
 import { DoorClosed, X as XIcon, Loader2, Save, Pencil, Lock, Search, ArrowDown, ArrowUp, View } from 'lucide-react';
@@ -145,10 +144,10 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
         <>
             <div className={`fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
                 <div className="bg-zinc-900 border border-zinc-800 w-full max-w-5xl rounded-2xl flex flex-col max-h-[85vh] shadow-2xl text-white">
-                    <div className="p-4 border-b border-zinc-800 flex justify-between items-center shrink-0">
+                    <div className="p-4 border-b border-zinc-800 flex flex-col sm:flex-row justify-between items-center shrink-0 gap-2">
                         <h2 className="text-lg font-bold flex items-center gap-3"><DoorClosed size={18} className="text-orange-500"/>Utrymmen för {facility?.name}</h2>
-                        <div className="flex items-center gap-2">
-                            <div className="relative">
+                        <div className="flex items-center gap-2 w-full sm:w-auto">
+                            <div className="relative flex-1 sm:flex-initial">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/>
                                 <input 
                                     className="bg-zinc-950 border border-zinc-700 rounded-lg pl-9 pr-3 py-1.5 text-xs w-full sm:w-56 outline-none focus:border-orange-500"
@@ -166,31 +165,32 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                     ) : error ? (
                         <div className="flex items-center justify-center h-full text-red-500">{error}</div>
                     ) : (
-                        <table className="w-full text-left text-sm table-auto">
-                            <thead className="sticky top-0 bg-zinc-900/80 backdrop-blur-sm z-10">
-                                <tr className="border-b border-zinc-800">
-                                    <SortableHeader tKey="designation" label="Designation" className="w-1/4"/>
-                                    <SortableHeader tKey="commonName" label="Common Name" className="w-1/3"/>
-                                    <SortableHeader tKey="levelDesignation" label="Våning" className="w-1/6"/>
-                                    <SortableHeader tKey="NTA" label="Area (NTA)" className="w-1/6"/>
-                                    <th className="p-3 w-[100px] text-right">Åtgärd</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {sortedAndFilteredRooms.map(room => (
-                                    <tr key={room.fmGuid} className="hover:bg-zinc-800/50">
-                                        <td className="p-3 font-mono text-xs text-zinc-400">{getPropertyValue(room, 'designation')}</td>
-                                        <td className="p-3 font-medium text-white">{getPropertyValue(room, 'commonName')}</td>
-                                        <td className="p-3 text-zinc-500">{getPropertyValue(room, 'levelDesignation')}</td>
-                                        <td className="p-3 font-mono text-xs">{getPropertyValue(room, 'NTA')} m²</td>
-                                        <td className="p-3 text-right">
-                                            <Button variant="ghost" className="h-7 w-7 p-0" onClick={() => openViewer(room)}><View size={16}/></Button>
-                                        </td>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left text-sm table-auto min-w-[600px]">
+                                <thead className="sticky top-0 bg-zinc-900/80 backdrop-blur-sm z-10">
+                                    <tr className="border-b border-zinc-800">
+                                        <SortableHeader tKey="designation" label="Designation"/>
+                                        <SortableHeader tKey="commonName" label="Common Name"/>
+                                        <SortableHeader tKey="levelDesignation" label="Våning"/>
+                                        <SortableHeader tKey="NTA" label="Area (NTA)"/>
+                                        <th className="p-3 w-[100px] text-right">Åtgärd</th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                        
+                                </thead>
+                                <tbody>
+                                    {sortedAndFilteredRooms.map(room => (
+                                        <tr key={room.fmGuid} className="hover:bg-zinc-800/50">
+                                            <td className="p-3 font-mono text-xs text-zinc-400 truncate">{getPropertyValue(room, 'designation')}</td>
+                                            <td className="p-3 font-medium text-white truncate">{getPropertyValue(room, 'commonName')}</td>
+                                            <td className="p-3 text-zinc-500 truncate">{getPropertyValue(room, 'levelDesignation')}</td>
+                                            <td className="p-3 font-mono text-xs truncate">{getPropertyValue(room, 'NTA')} m²</td>
+                                            <td className="p-3 text-right">
+                                                <Button variant="ghost" className="h-7 w-7 p-0" onClick={() => openViewer(room)}><View size={16}/></Button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     )}
                      { !loading && sortedAndFilteredRooms.length === 0 && (
                             <div className="text-center p-12 text-zinc-500">Inga utrymmen hittades för filtret.</div>
@@ -244,6 +244,3 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
 };
 
 export default SpaceListModal;
-
-
-    

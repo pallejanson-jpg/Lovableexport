@@ -49,9 +49,9 @@ const ApiDocViewer = () => {
         return (
             <div className="space-y-2 text-xs">
                 {parameters.map((param, i) => (
-                    <div key={i} className="flex items-start gap-4 p-2 bg-zinc-800/50 rounded-md">
-                        <div className="font-mono text-amber-400 w-40 shrink-0">{param.name}</div>
-                        <div className="text-purple-400 w-20 shrink-0">({param.in})</div>
+                    <div key={i} className="flex flex-col sm:flex-row items-start gap-2 sm:gap-4 p-2 bg-zinc-800/50 rounded-md">
+                        <div className="font-mono text-amber-400 sm:w-40 shrink-0">{param.name}</div>
+                        <div className="text-purple-400 sm:w-20 shrink-0">({param.in})</div>
                         <div className="text-zinc-400 flex-1">
                             {param.description && <p className="mb-1">{param.description}</p>}
                             <p className="font-mono text-cyan-400 text-[10px]">Type: {param.schema?.type}</p>
@@ -67,7 +67,7 @@ const ApiDocViewer = () => {
         <div className="h-full bg-black flex flex-col">
             <div className="p-4 md:p-6 border-b border-zinc-800 flex-shrink-0">
                 <div className="flex justify-between items-center mb-4">
-                    <h2 className="text-xl font-black tracking-tight flex items-center gap-3">
+                    <h2 className="text-lg md:text-xl font-black tracking-tight flex items-center gap-3">
                         <Code className="text-cyan-500" /> API Dokumentation
                     </h2>
                 </div>
@@ -78,7 +78,7 @@ const ApiDocViewer = () => {
                         placeholder="Sök endpoint, t.ex. /GetObject..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full bg-zinc-900 border border-zinc-700 rounded-lg pl-12 pr-4 py-3 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500"
+                        className="w-full bg-zinc-900 border border-zinc-700 rounded-lg pl-12 pr-4 py-2 sm:py-3 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500"
                     />
                 </div>
             </div>
@@ -91,15 +91,15 @@ const ApiDocViewer = () => {
                                 <span className={`w-20 text-center font-bold text-xs py-1 rounded-full border ${getMethodBgColor(endpoint.method)}`}>
                                     {endpoint.method}
                                 </span>
-                                <span className="font-mono text-sm text-zinc-300 group-hover:text-white flex-1 truncate">
+                                <span className="font-mono text-xs sm:text-sm text-zinc-300 group-hover:text-white flex-1 truncate">
                                     {endpoint.path}
                                 </span>
-                                <span className="text-xs text-zinc-500 truncate hidden md:block">
+                                <span className="text-xs text-zinc-500 truncate hidden md:block flex-1">
                                     {endpoint.summary || endpoint.operationId || ''}
                                 </span>
                                 <ChevronRight className="w-5 h-5 text-zinc-500 group-open:rotate-90 transition-transform shrink-0" />
                             </summary>
-                            <div className="p-6 bg-black border-t border-zinc-800 space-y-6">
+                            <div className="p-4 sm:p-6 bg-black border-t border-zinc-800 space-y-6">
                                 {endpoint.summary && <p className="text-sm text-zinc-300">{endpoint.summary}</p>}
                                 {endpoint.description && <p className="text-xs text-zinc-400 whitespace-pre-wrap">{endpoint.description}</p>}
                                 {endpoint.operationId && <p className="text-xs font-mono text-zinc-500">Operation ID: {endpoint.operationId}</p>}

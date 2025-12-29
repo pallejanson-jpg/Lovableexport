@@ -109,7 +109,7 @@ function AppContent() {
             
             facilitiesWithImages.sort((a,b) => (a.name || "").localeCompare(b.name || ""));
             setFacilities(facilitiesWithImages);
-            setAllData(facilitiesWithImages); // Keep search working on portfolio data
+            setAllData(facilitiesWithImages);
             
             const grouped = facilitiesWithImages.reduce((acc: GroupedFacilities, facility) => {
                 const siteName = facility.complexCommonName || 'Uncategorized';
@@ -132,12 +132,8 @@ function AppContent() {
         }
     }, [toast]);
     
-    useEffect(() => {
-        fetchPortfolioData();
-    }, [fetchPortfolioData]);
-
     const fetchNavigatorData = useCallback(async () => {
-        if (treeData.length > 0) return; // Don't refetch if data is already there
+        if (treeData.length > 0 && !isNavigatorLoading) return;
         
         setIsNavigatorLoading(true);
         try {
@@ -148,7 +144,11 @@ function AppContent() {
             ]);
             const constructedTree = buildTree(navigatorObjects);
             setTreeData(constructedTree);
-            setAllData(prev => [...prev, ...navigatorObjects.filter(n => !prev.some(p => p.fmGuid === n.fmGuid))]);
+            setAllData(prev => {
+                const existingGuids = new Set(prev.map(p => p.fmGuid));
+                const newItems = navigatorObjects.filter(n => !existingGuids.has(n.fmGuid));
+                return [...prev, ...newItems];
+            });
         } catch (e: any) {
             toast({
                 variant: "destructive",
@@ -158,8 +158,11 @@ function AppContent() {
         } finally {
             setIsNavigatorLoading(false);
         }
-    }, [toast, treeData.length]);
+    }, [toast, treeData.length, isNavigatorLoading]);
 
+    useEffect(() => {
+        fetchPortfolioData();
+    }, [fetchPortfolioData]);
 
     useEffect(() => {
         if (activeApp === 'navigation') {
@@ -290,12 +293,12 @@ function AppContent() {
         return (
             <ScrollArea className="h-full relative">
                 <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)', filter: 'brightness(0.3)' }} />
-                <div className="relative h-full flex flex-col items-center justify-start text-center p-8 pt-[15vh] space-y-6">
+                <div className="relative h-full flex flex-col items-center justify-start text-center p-4 sm:p-8 pt-[15vh] space-y-6">
                     <h1 className="text-3xl md:text-4xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to<br />My SWG</h1>
                     <p className="max-w-xl text-zinc-300 text-lg md:text-xl opacity-90">Your digital backbone for digital twin and property data</p>
 
-                    <div className="pt-12 w-full max-w-2xl mx-auto">
-                        <div className="bg-black/20 backdrop-blur-md border border-white/10 rounded-2xl p-6">
+                    <div className="pt-8 sm:pt-12 w-full max-w-2xl mx-auto">
+                        <div className="bg-black/20 backdrop-blur-md border border-white/10 rounded-2xl p-4 sm:p-6">
                             <h3 className="text-lg font-bold text-white mb-4 flex items-center justify-center gap-2"><Sparkles className="text-purple-400"/> AI Assistants</h3>
                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <button onClick={() => openAssistant('gunnar')} className="bg-zinc-800/50 hover:bg-zinc-700/70 p-4 rounded-xl flex items-center gap-4 transition-all group border border-white/10">
@@ -340,7 +343,7 @@ function AppContent() {
             if (viewMode === 'map' || viewMode === '360' || viewMode === '2d' || viewMode === '3d') return <CesiumViewer facilities={facilities} onSearchAndZoom={zoomTarget} viewMode={viewMode} activeFacility={selectedFacility} onSelectFacility={setSelectedFacility} />;
             return (
                 <ScrollArea className="h-full">
-                    <div className="p-8 space-y-10">
+                    <div className="p-4 sm:p-8 space-y-10">
                         {isLoadingData ? (
                             <div className="flex flex-col items-center justify-center h-96 gap-2 text-zinc-500">
                                 <Loader2 className="animate-spin text-blue-500" size={48} />
@@ -360,7 +363,7 @@ function AppContent() {
                                             ))}
                                         </div>
                                     </div>
-                                    <div className="flex overflow-x-auto gap-6 pb-4 -mb-4 scrollbar-thin">
+                                    <div className="flex overflow-x-auto gap-4 sm:gap-6 pb-4 -mb-4 scrollbar-thin">
                                         {buildings.map((f: any) => (
                                             <div
                                                 key={f.fmGuid}
@@ -541,9 +544,9 @@ function AppContent() {
                 </aside>
                 
                 <div className="flex-1 flex flex-col min-w-0 w-full relative">
-                    <header className={`h-16 border-b ${t.border} flex items-center px-4 justify-between ${t.bgSec} z-30 shrink-0 sticky top-0`}>
-                        <div className="flex items-center gap-2">
-                             <AppButton onClick={() => setActiveApp('home')} variant="ghost" className="md:hidden h-10 w-10 -ml-2"> <Home size={20} /> </AppButton>
+                    <header className={`h-16 border-b ${t.border} flex items-center px-2 sm:px-4 justify-between ${t.bgSec} z-30 shrink-0 sticky top-0`}>
+                        <div className="flex items-center gap-1 sm:gap-2">
+                             <AppButton onClick={() => setActiveApp('home')} variant="ghost" className="md:hidden h-10 w-10"> <Home size={20} /> </AppButton>
                              <div className={`flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
                                 <AppButton title="Portfolio" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={(activeApp === 'portfolio' && viewMode === 'grid') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><LayoutGrid size={16}/></AppButton>
                                 <AppButton title="Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={(activeApp === 'portfolio' && viewMode === 'map') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Globe size={16}/></AppButton>
@@ -551,8 +554,8 @@ function AppContent() {
                             </div>
                         </div>
 
-                        <div ref={searchRef} className="flex-1 flex justify-center px-2 sm:px-4">
-                           <div className="relative group w-full max-w-xs sm:max-w-sm">
+                        <div ref={searchRef} className="flex-1 flex justify-center px-1 sm:px-4">
+                           <div className="relative group w-full max-w-xs">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/>
                                 <input 
                                     className={`${t.input} border ${t.border} rounded-full pl-9 pr-4 py-1.5 text-xs w-full outline-none ${t.text} transition-all focus:ring-1 focus:ring-blue-600`} 
@@ -576,7 +579,7 @@ function AppContent() {
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-2 sm:gap-3">
+                        <div className="flex items-center gap-1 sm:gap-2">
                             <div className="relative">
                                 <AppButton onClick={() => setUserMenuOpen(!userMenuOpen)} variant="ghost" className={`w-9 h-9 p-0 rounded-full ${t.card} border ${t.border}`}><UserIcon size={16} className={t.text} /></AppButton>
                                 {userMenuOpen && <div className="absolute right-0 top-12 w-60 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl py-2 z-50 text-white"><div className="px-4 py-2 border-b border-zinc-800 mb-1"><p className="text-sm font-bold">Admin Session</p></div><AppButton onClick={() => { setConfigOpen(true); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><Settings size={14} /> Settings</AppButton><AppButton onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark'); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><Moon size={14} /> Change Theme</AppButton></div>}

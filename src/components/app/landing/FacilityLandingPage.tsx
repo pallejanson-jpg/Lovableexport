@@ -1,4 +1,3 @@
-
 'use client';
 import React from 'react';
 import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers } from 'lucide-react';
@@ -28,16 +27,16 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onOpen2D, onOpen3D
     onShowAssets:(facility:any)=>void,
     onShowRooms:(facility:any)=>void,
 }) => (
-    <div className="bg-zinc-900/70 border border-zinc-800 rounded-xl p-6 mt-6">
+    <div className="bg-zinc-900/70 border border-zinc-800 rounded-xl p-4 sm:p-6 mt-6">
         <h3 className="text-base font-bold flex items-center gap-2 text-white mb-4">Snabbåtgärder</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-            <AppButton variant="ghost" onClick={() => onShowAssets(facility)}><Package size={14}/> Assets</AppButton>
-            <AppButton variant="ghost" onClick={() => onShowRooms(facility)}><DoorClosed size={14}/> Rum</AppButton>
-            <AppButton variant="ghost" onClick={onOpenMap}><Globe size={14}/> Karta</AppButton>
-            <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)}><Network size={14}/> Navigator</AppButton>
-            <AppButton variant="ghost" onClick={onOpen2D}><LayoutGrid size={14}/> 2D</AppButton>
-            <AppButton variant="ghost" onClick={onOpen3D}><Cuboid size={14}/> 3D</AppButton>
-            <AppButton variant="ghost" onClick={onOpen360}><View size={14}/> 360+</AppButton>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 text-xs">
+            <AppButton variant="ghost" onClick={() => onShowAssets(facility)} className="!justify-start sm:!justify-center"><Package size={14}/> Assets</AppButton>
+            <AppButton variant="ghost" onClick={() => onShowRooms(facility)} className="!justify-start sm:!justify-center"><DoorClosed size={14}/> Rum</AppButton>
+            <AppButton variant="ghost" onClick={onOpenMap} className="!justify-start sm:!justify-center"><Globe size={14}/> Karta</AppButton>
+            <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)} className="!justify-start sm:!justify-center"><Network size={14}/> Navigator</AppButton>
+            <AppButton variant="ghost" onClick={onOpen2D} className="!justify-start sm:!justify-center"><LayoutGrid size={14}/> 2D</AppButton>
+            <AppButton variant="ghost" onClick={onOpen3D} className="!justify-start sm:!justify-center"><Cuboid size={14}/> 3D</AppButton>
+            <AppButton variant="ghost" onClick={onOpen360} className="!justify-start sm:!justify-center"><View size={14}/> 360+</AppButton>
         </div>
     </div>
 );
@@ -60,7 +59,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 
     const kpis = {
         floors: facility.numberOfLevels || 'N/A',
-        rooms: facility.numberOfSpaces || 'N/A',
+        rooms: facility.numberOfSpaces || 0,
     };
 
     return (
@@ -71,7 +70,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                 <img src={facility.image} className="w-full h-full object-cover" alt="Building hero" />
                 <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 to-transparent" />
                 
-                <div className="absolute bottom-6 left-6 md:left-8">
+                <div className="absolute bottom-4 left-4 md:bottom-6 md:left-8">
                     <h1 className="text-2xl md:text-4xl font-bold text-white mb-1 drop-shadow-lg">{facility.name}</h1>
                     <div className="flex items-center gap-2 text-sm text-zinc-200 drop-shadow-md">
                         <MapPin size={14} className="text-blue-400"/> 
@@ -80,22 +79,22 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                 </div>
             </div>
             <ScrollArea className="flex-1">
-                <div className="max-w-5xl mx-auto p-6 md:p-8 pb-24">
+                <div className="max-w-5xl mx-auto p-4 sm:p-6 md:p-8 pb-24">
                      <div className="flex flex-col lg:flex-row gap-6">
-                        <div className="flex-1 bg-zinc-900/70 border border-zinc-800 rounded-xl p-6">
+                        <div className="flex-1 bg-zinc-900/70 border border-zinc-800 rounded-xl p-4 sm:p-6">
                             <div className="flex justify-between items-center mb-4">
                                 <h3 className="text-base font-bold flex items-center gap-2 text-white"><Info size={16} className="text-blue-500"/> Grundinformation</h3>
                                 <AppButton variant="ghost" onClick={() => onEdit(facility)} className="text-xs gap-2"><Edit3 size={14}/> Redigera</AppButton>
                             </div>
-                            <div className="grid grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6 text-xs">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6 text-xs">
                                 <div><label className="text-[10px] uppercase font-bold text-zinc-500">Namn</label><p className="font-medium text-white truncate">{facility.name}</p></div>
                                 <div><label className="text-[10px] uppercase font-bold text-zinc-500">Adress</label><p className="font-medium text-white truncate">{facility.address || '-'}</p></div>
                                 <div><label className="text-[10px] uppercase font-bold text-zinc-500">Area</label><p className="font-medium text-white">{facility.area || '-'}</p></div>
                                 <div><label className="text-[10px] uppercase font-bold text-zinc-500">Kategori</label><p className="font-medium text-white truncate">{facility.category || '-'}</p></div>
-                                <div><label className="text-[10px] uppercase font-bold text-zinc-500">FM GUID</label><p className="font-mono text-[11px] text-zinc-400 truncate">{facility.fmGuid}</p></div>
+                                <div className="sm:col-span-2 md:col-span-1"><label className="text-[10px] uppercase font-bold text-zinc-500">FM GUID</label><p className="font-mono text-[11px] text-zinc-400 truncate">{facility.fmGuid}</p></div>
                             </div>
                         </div>
-                         <div className="flex-1 bg-zinc-900/70 border border-zinc-800 rounded-xl p-6">
+                         <div className="lg:max-w-xs w-full bg-zinc-900/70 border border-zinc-800 rounded-xl p-4 sm:p-6">
                             <h3 className="text-base font-bold flex items-center gap-2 text-white mb-4"><BarChart size={16} className="text-green-500"/> Nyckeltal</h3>
                              <div className="grid grid-cols-2 gap-4">
                                  <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />
@@ -120,4 +119,3 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 };
 
 export default FacilityLandingPage;
-

@@ -6,25 +6,25 @@ import { Activity, TrendingUp, TrendingDown, Zap, Users, Maximize2 as Maximize2I
 
 const InsightsDashboard = () => {
     return (
-        <ScrollArea className="h-full bg-zinc-50 dark:bg-black p-4 md:p-8">
+        <ScrollArea className="h-full bg-zinc-50 dark:bg-black p-4 sm:p-6 md:p-8">
             <div className="max-w-7xl mx-auto space-y-8">
                 {/* Header */}
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div>
-                        <h2 className="text-3xl font-black text-zinc-900 dark:text-white tracking-tight flex items-center gap-3">
+                        <h2 className="text-2xl md:text-3xl font-black text-zinc-900 dark:text-white tracking-tight flex items-center gap-3">
                             <Activity className="text-green-500" /> Fastighetsinsikter
                         </h2>
-                        <p className="text-zinc-500 dark:text-zinc-400 mt-1">Översikt över beståndets prestanda, areor och nyttjandegrad.</p>
+                        <p className="text-zinc-500 dark:text-zinc-400 mt-1 text-sm md:text-base">Översikt över beståndets prestanda, areor och nyttjandegrad.</p>
                     </div>
                     <div className="flex gap-2 bg-white dark:bg-zinc-900 p-1 rounded-lg border border-zinc-200 dark:border-zinc-800">
-                        <Button variant="ghost" className="text-xs font-bold text-zinc-600 dark:text-zinc-400">Denna Månad</Button>
-                        <Button variant="default" className="text-xs font-bold bg-zinc-900 dark:bg-zinc-700">Detta Kvartal</Button>
-                        <Button variant="ghost" className="text-xs font-bold text-zinc-600 dark:text-zinc-400">Detta År</Button>
+                        <Button variant="ghost" className="text-xs font-bold text-zinc-600 dark:text-zinc-400">Månad</Button>
+                        <Button variant="default" className="text-xs font-bold bg-zinc-900 dark:bg-zinc-700">Kvartal</Button>
+                        <Button variant="ghost" className="text-xs font-bold text-zinc-600 dark:text-zinc-400">År</Button>
                     </div>
                 </div>
 
                 {/* KPI Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-6 rounded-2xl shadow-sm flex flex-col justify-between">
                         <div className="flex justify-between items-start mb-4">
                             <div>
