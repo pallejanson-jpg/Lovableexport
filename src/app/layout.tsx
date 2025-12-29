@@ -19,6 +19,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet" />
+        <link rel="stylesheet" href="/vendor/assetplusviewer/assetplusviewer.css" />
         <style>{`
           .scrollbar-thin {
             scrollbar-width: thin;
@@ -37,11 +38,12 @@ export default function RootLayout({
           }
         `}</style>
       </head>
-      <body className="font-sans antialiased">
+      <body className="font-sans antialiased dx-device-desktop dx-device-generic dx-theme-material dx-theme-material-typography" style={{ height: "100%", margin: "0px" }}>
         <FirebaseClientProvider>
           {children}
         </FirebaseClientProvider>
         <Toaster />
+        <script src="/vendor/assetplusviewer/assetplusviewer.umd.min.js"></script>
       </body>
     </html>
   );

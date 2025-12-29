@@ -33,59 +33,22 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
     const [isLoading, setIsLoading] = React.useState(true);
 
     useEffect(() => {
-        const loadScript = (src: string, id: string) => {
-            return new Promise((resolve, reject) => {
-                if (document.getElementById(id)) {
-                    resolve(true);
-                    return;
-                }
-                const script = document.createElement('script');
-                script.id = id;
-                script.src = src;
-                script.async = true;
-                script.onload = () => resolve(true);
-                script.onerror = () => reject(new Error(`Failed to load script: ${src}`));
-                document.body.appendChild(script);
-            });
-        };
-
-        const loadStyle = (href: string, id: string) => {
-            return new Promise((resolve, reject) => {
-                if (document.getElementById(id)) {
-                    resolve(true);
-                    return;
-                }
-                const link = document.createElement('link');
-                link.id = id;
-                link.rel = 'stylesheet';
-                link.href = href;
-                link.onload = () => resolve(true);
-                link.onerror = () => reject(new Error(`Failed to load style: ${href}`));
-                document.head.appendChild(link);
-            });
-        };
-
+        let isMounted = true;
+        
         const initViewer = async () => {
+            if (typeof window.assetplusviewer !== 'function') {
+                console.error("Asset+ viewer function not available. Retrying...");
+                setTimeout(initViewer, 500); // Retry after a short delay
+                return;
+            }
+
+            if (!isMounted) return;
+            setIsLoading(true);
+
             try {
-                // Set required classes on body
-                document.body.classList.add('dx-device-desktop', 'dx-device-generic', 'dx-theme-material', 'dx-theme-material-typography');
-                document.body.style.height = '100%';
-                document.body.style.margin = '0px';
-                
-                // Load from CDN instead of local files
-                await loadStyle('https://assetplus.serviceworksglobal.com/dist/assetplusviewer.css', 'assetplusviewer-css');
-                await loadScript('https://assetplus.serviceworksglobal.com/dist/assetplusviewer.umd.min.js', 'assetplusviewer-js');
-
-                if (typeof window.assetplusviewer !== 'function') {
-                    throw new Error("Asset+ viewer function not available.");
-                }
-
-                setIsLoading(true);
-
-                const getAccessToken = async () => {
+                const getAccessToken = async (): Promise<string> => {
                     if (!auth.currentUser) {
-                        // This might be called before user is available, so we wait briefly
-                        await new Promise(resolve => setTimeout(resolve, 1000));
+                         await new Promise(resolve => setTimeout(resolve, 1000));
                          if (!auth.currentUser) {
                             console.error("User not authenticated for Asset+ Viewer.");
                             throw new Error("User not authenticated.");
@@ -108,26 +71,24 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                     async (fmGuid) => true  // isFmGuidEditableCallback
                 );
 
+                if (!isMounted) return;
+
                 viewerRef.current = viewerInstance;
 
                 if (facility && facility.fmGuid) {
-                    await viewerInstance.assetViewer.setAvailableModelsByFmGuid(facility.fmGuid);
+                    await viewerInstance.setAvailableModelsByFmGuid(facility.fmGuid);
                 }
 
             } catch (error) {
                 console.error("Failed to initialize Asset+ Viewer:", error);
-                setIsLoading(false);
+                if (isMounted) setIsLoading(false);
             }
         };
 
         initViewer();
 
         return () => {
-            // Cleanup: remove classes and potentially the viewer instance if possible
-            document.body.classList.remove('dx-device-desktop', 'dx-device-generic', 'dx-theme-material', 'dx-theme-material-typography');
-            document.body.style.height = '';
-            document.body.style.margin = '';
-            // Safely call clearData if it exists
+            isMounted = false;
             viewerRef.current?.clearData?.();
             viewerRef.current = null;
         };
