@@ -18,7 +18,11 @@ const MOCK_DATA = {
             occupancyTrend: '-0.5%',
             energyTrend: '2% bättre än mål',
         },
-        energyTop5: (facilities: any[]) => facilities.slice(0, 5).map((f, i) => ({ label: f.name || `Byggnad ${i+1}`, val: [65, 40, 80, 55, 25][i] })),
+        energyTop5: (facilities: any[]) => facilities.slice(0, 5).map((f, i) => ({ 
+            label: f.name || `Byggnad ${i+1}`, 
+            totalEnergy: [350, 220, 410, 310, 180][i],
+            energyPerSqm: [65, 40, 80, 55, 25][i] 
+        })),
         areaDistribution: { office: 45, public: 30, tech: 15, other: 10 },
         status: (facilities: any[]) => facilities.slice(0,5).map((f, i) => ({ name: f.name, area: [12500, 24000, 5200, 8900, 15000][i], occ: [92,45,78,88,20][i], energy: ['A','C','B','A','D'][i], status: ['Optimal', 'Varning', 'Bra', 'Optimal', 'Kritisk'][i] })),
     },
@@ -31,7 +35,11 @@ const MOCK_DATA = {
             occupancyTrend: '-1.2%',
             energyTrend: '5% bättre än mål',
         },
-        energyTop5: (facilities: any[]) => facilities.slice(0, 5).map((f, i) => ({ label: f.name || `Byggnad ${i+1}`, val: [75, 45, 90, 60, 30][i] })),
+        energyTop5: (facilities: any[]) => facilities.slice(0, 5).map((f, i) => ({ 
+            label: f.name || `Byggnad ${i+1}`, 
+            totalEnergy: [380, 240, 450, 330, 200][i],
+            energyPerSqm: [75, 45, 90, 60, 30][i] 
+        })),
         areaDistribution: { office: 48, public: 28, tech: 14, other: 10 },
         status: (facilities: any[]) => facilities.slice(0,5).map((f, i) => ({ name: f.name, area: [12500, 24000, 5200, 8900, 15000][i], occ: [95,48,81,89,22][i], energy: ['A','C','B','A','D'][i], status: ['Optimal', 'Varning', 'Bra', 'Optimal', 'Kritisk'][i] })),
     },
@@ -44,7 +52,11 @@ const MOCK_DATA = {
             occupancyTrend: '+2.1%',
             energyTrend: '8% bättre än mål',
         },
-        energyTop5: (facilities: any[]) => facilities.slice(0, 5).map((f, i) => ({ label: f.name || `Byggnad ${i+1}`, val: [85, 50, 95, 65, 35][i] })),
+        energyTop5: (facilities: any[]) => facilities.slice(0, 5).map((f, i) => ({ 
+            label: f.name || `Byggnad ${i+1}`, 
+            totalEnergy: [420, 260, 500, 360, 220][i],
+            energyPerSqm: [85, 50, 95, 65, 35][i] 
+        })),
         areaDistribution: { office: 42, public: 32, tech: 18, other: 8 },
         status: (facilities: any[]) => facilities.slice(0,5).map((f, i) => ({ name: f.name, area: [12500, 24000, 5200, 8900, 15000][i], occ: [98,60,85,91,30][i], energy: ['A','B','B','A','C'][i], status: ['Optimal', 'Bra', 'Bra', 'Optimal', 'Varning'][i] })),
     }
@@ -156,23 +168,29 @@ const InsightsDashboard = () => {
                         {/* Charts Area */}
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                             <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-6 rounded-2xl shadow-sm">
-                                <div className="flex justify-between items-center mb-8">
+                                <div className="flex justify-between items-center mb-4">
                                     <h3 className="text-lg font-bold text-zinc-900 dark:text-white flex items-center gap-2"><BarChart2 size={18} className="text-blue-500"/> Energiförbrukning per byggnad (Top 5)</h3>
                                 </div>
-                                <div className="h-64 flex items-end justify-between gap-4 px-2">
-                                    {energyData.map((bar, i) => (
-                                        <div key={i} className="flex flex-col items-center flex-1 group cursor-pointer">
-                                            <div className="relative w-full rounded-t-lg bg-zinc-100 dark:bg-zinc-800 h-full flex items-end overflow-hidden">
-                                                <div 
-                                                    className={`w-full bg-blue-500 transition-all duration-500 group-hover:opacity-80`} 
-                                                    style={{ height: `${bar.val}%` }}
-                                                >
-                                                    <div className="opacity-0 group-hover:opacity-100 absolute -top-8 left-1/2 -translate-x-1/2 bg-black text-white text-[10px] px-2 py-1 rounded font-bold whitespace-nowrap transition-opacity">
-                                                        {bar.val} kWh/m²
+                                <div className="flex items-center gap-4 text-xs text-zinc-500 mb-6">
+                                    <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-sm bg-blue-500"/> Total (MWh)</div>
+                                    <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-sm bg-purple-500"/> kWh / m²</div>
+                                </div>
+                                <div className="h-64 flex flex-col justify-end gap-2">
+                                     {energyData.map((bar, i) => (
+                                        <div key={i} className="flex items-center gap-3 group cursor-pointer">
+                                            <p className="text-[10px] font-bold text-zinc-500 uppercase text-right truncate w-24">{bar.label}</p>
+                                            <div className="flex-1 h-8 rounded-md bg-zinc-100 dark:bg-zinc-800 flex items-center gap-px p-px">
+                                                 <div className="relative h-full bg-blue-500 rounded-l-md transition-all duration-500 group-hover:opacity-80" style={{ width: `${(bar.totalEnergy / 500) * 100}%` }}>
+                                                     <div className="opacity-0 group-hover:opacity-100 absolute -top-7 left-1/2 -translate-x-1/2 bg-black text-white text-[10px] px-2 py-1 rounded font-bold whitespace-nowrap transition-opacity">
+                                                        {bar.totalEnergy} MWh
                                                     </div>
-                                                </div>
+                                                 </div>
+                                                 <div className="relative h-full bg-purple-500 rounded-r-md transition-all duration-500 group-hover:opacity-80" style={{ width: `${(bar.energyPerSqm / 100) * 100}%` }}>
+                                                     <div className="opacity-0 group-hover:opacity-100 absolute -top-7 left-1/2 -translate-x-1/2 bg-black text-white text-[10px] px-2 py-1 rounded font-bold whitespace-nowrap transition-opacity">
+                                                        {bar.energyPerSqm} kWh/m²
+                                                    </div>
+                                                 </div>
                                             </div>
-                                            <p className="text-[10px] font-bold text-zinc-500 mt-2 uppercase text-center truncate w-full">{bar.label}</p>
                                         </div>
                                     ))}
                                 </div>
