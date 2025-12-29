@@ -115,10 +115,10 @@ const InsightsDashboard = ({ apiConfig }: { apiConfig: any }) => {
                         </h2>
                         <p className={`${t.textSec} mt-1 text-sm md:text-base`}>Översikt över beståndets prestanda, areor och nyttjandegrad.</p>
                     </div>
-                    <div className={`flex gap-2 ${t.card} p-1 rounded-lg border ${t.border}`}>
-                        <Button onClick={() => setTimePeriod('month')} variant={timePeriod === 'month' ? 'default' : 'ghost'} className={`text-xs font-bold ${timePeriod === 'month' ? `${isLight ? 'bg-zinc-200 text-zinc-900' : 'bg-zinc-700 text-white'}` : `${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}`}>Månad</Button>
-                        <Button onClick={() => setTimePeriod('quarter')} variant={timePeriod === 'quarter' ? 'default' : 'ghost'} className={`text-xs font-bold ${timePeriod === 'quarter' ? `${isLight ? 'bg-zinc-200 text-zinc-900' : 'bg-zinc-700 text-white'}` : `${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}`}>Kvartal</Button>
-                        <Button onClick={() => setTimePeriod('year')} variant={timePeriod === 'year' ? 'default' : 'ghost'} className={`text-xs font-bold ${timePeriod === 'year' ? `${isLight ? 'bg-zinc-200 text-zinc-900' : 'bg-zinc-700 text-white'}` : `${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}`}>År</Button>
+                    <div className={`flex gap-2 ${isLight ? 'bg-zinc-200' : t.card} p-1 rounded-lg border ${t.border}`}>
+                        <Button onClick={() => setTimePeriod('month')} variant={timePeriod === 'month' ? 'default' : 'ghost'} className={`text-xs font-bold ${timePeriod === 'month' ? `${isLight ? 'bg-white text-zinc-900 shadow' : 'bg-zinc-700 text-white'}` : `${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}`}>Månad</Button>
+                        <Button onClick={() => setTimePeriod('quarter')} variant={timePeriod === 'quarter' ? 'default' : 'ghost'} className={`text-xs font-bold ${timePeriod === 'quarter' ? `${isLight ? 'bg-white text-zinc-900 shadow' : 'bg-zinc-700 text-white'}` : `${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}`}>Kvartal</Button>
+                        <Button onClick={() => setTimePeriod('year')} variant={timePeriod === 'year' ? 'default' : 'ghost'} className={`text-xs font-bold ${timePeriod === 'year' ? `${isLight ? 'bg-white text-zinc-900 shadow' : 'bg-zinc-700 text-white'}` : `${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}`}>År</Button>
                     </div>
                 </div>
 
@@ -186,12 +186,12 @@ const InsightsDashboard = ({ apiConfig }: { apiConfig: any }) => {
                                             <p className={`text-[10px] font-bold ${t.textSec} uppercase text-right truncate w-24`}>{bar.label}</p>
                                             <div className={`flex-1 h-8 rounded-md ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'} flex items-center gap-px p-px`}>
                                                  <div className="relative h-full bg-blue-500 rounded-l-md transition-all duration-500 group-hover:opacity-80" style={{ width: `${(bar.totalEnergy / 500) * 100}%` }}>
-                                                     <div className="opacity-0 group-hover:opacity-100 absolute -top-7 left-1/2 -translate-x-1/2 bg-black text-white text-[10px] px-2 py-1 rounded font-bold whitespace-nowrap transition-opacity">
+                                                     <div className={`opacity-0 group-hover:opacity-100 absolute -top-7 left-1/2 -translate-x-1/2 ${isLight ? 'bg-white' : 'bg-black'} text-white text-[10px] px-2 py-1 rounded font-bold whitespace-nowrap transition-opacity`}>
                                                         {bar.totalEnergy} MWh
                                                     </div>
                                                  </div>
                                                  <div className="relative h-full bg-purple-500 rounded-r-md transition-all duration-500 group-hover:opacity-80" style={{ width: `${(bar.energyPerSqm / 100) * 100}%` }}>
-                                                     <div className="opacity-0 group-hover:opacity-100 absolute -top-7 left-1/2 -translate-x-1/2 bg-black text-white text-[10px] px-2 py-1 rounded font-bold whitespace-nowrap transition-opacity">
+                                                     <div className={`opacity-0 group-hover:opacity-100 absolute -top-7 left-1/2 -translate-x-1/2 ${isLight ? 'bg-white' : 'bg-black'} text-white text-[10px] px-2 py-1 rounded font-bold whitespace-nowrap transition-opacity`}>
                                                         {bar.energyPerSqm} kWh/m²
                                                     </div>
                                                  </div>
@@ -217,7 +217,7 @@ const InsightsDashboard = ({ apiConfig }: { apiConfig: any }) => {
                                     <div className="space-y-3">
                                         <div className="flex items-center gap-3">
                                             <div className="w-3 h-3 rounded-full bg-blue-500"></div>
-                                            <div><p className={`text-xs font-bold ${t.text}`}>{t.text}</p><p className="text-[10px] text-zinc-500">{office}%</p></div>
+                                            <div><p className={`text-xs font-bold ${t.text}`}>Kontor</p><p className="text-[10px] text-zinc-500">{office}%</p></div>
                                         </div>
                                         <div className="flex items-center gap-3">
                                             <div className="w-3 h-3 rounded-full bg-purple-500"></div>

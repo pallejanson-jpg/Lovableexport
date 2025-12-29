@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect } from 'react';
-import { Box, Zap, KeyRound, Loader2, X as XIcon, LayoutDashboard, ExternalLink, Smartphone, Globe, Tag, Eye, EyeOff } from 'lucide-react';
+import { Box, Zap, KeyRound, X as XIcon, LayoutDashboard, ExternalLink, Smartphone, Globe, Tag, Eye, EyeOff } from 'lucide-react';
 import { AppButton as Button } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { CESIUM_TOKEN } from '@/lib/constants';

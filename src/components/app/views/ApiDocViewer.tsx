@@ -10,6 +10,7 @@ const ApiDocViewer = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const { theme } = useContext(AppContext);
     const t = THEMES[theme];
+    const isLight = theme === 'light';
 
     const paths = useMemo(() => {
         const allPaths = Object.entries(openApiSpec.paths).map(([path, methods]) => {
@@ -34,7 +35,6 @@ const ApiDocViewer = () => {
     }, [searchTerm]);
 
     const getMethodBgColor = (method: string) => {
-        const isLight = theme === 'light';
         switch (method) {
             case 'GET': return isLight ? 'bg-green-100 text-green-800 border-green-200' : 'bg-green-600/20 text-green-400 border-green-500/30';
             case 'POST': return isLight ? 'bg-blue-100 text-blue-800 border-blue-200' : 'bg-blue-600/20 text-blue-400 border-blue-500/30';
@@ -54,7 +54,7 @@ const ApiDocViewer = () => {
         return (
             <div className="space-y-2 text-xs">
                 {parameters.map((param, i) => (
-                    <div key={i} className={`flex flex-col sm:flex-row items-start gap-2 sm:gap-4 p-2 ${theme === 'light' ? 'bg-zinc-100' : 'bg-zinc-800/50'} rounded-md`}>
+                    <div key={i} className={`flex flex-col sm:flex-row items-start gap-2 sm:gap-4 p-2 ${isLight ? 'bg-zinc-100' : 'bg-zinc-800/50'} rounded-md`}>
                         <div className="font-mono text-amber-500 sm:w-40 shrink-0">{param.name}</div>
                         <div className="text-purple-400 sm:w-20 shrink-0">({param.in})</div>
                         <div className={`${t.textSec} flex-1`}>
@@ -69,7 +69,7 @@ const ApiDocViewer = () => {
     };
 
     return (
-        <div className={`h-full ${t.bg} flex flex-col`}>
+        <div className={`h-full ${t.bgSec} flex flex-col`}>
             <div className={`p-4 md:p-6 border-b ${t.border} flex-shrink-0`}>
                 <div className="flex justify-between items-center mb-4">
                     <h2 className="text-lg md:text-xl font-black tracking-tight flex items-center gap-3">
@@ -88,8 +88,8 @@ const ApiDocViewer = () => {
                 </div>
             </div>
             
-            <ScrollArea className="flex-1 p-4 md:p-6">
-                <div className="space-y-4">
+            <ScrollArea className="flex-1">
+                <div className="space-y-4 p-4 md:p-6">
                     {paths.map((endpoint, i) => (
                         <details key={i} className={`group ${t.card} border ${t.border} rounded-xl overflow-hidden`}>
                             <summary className={`flex items-center gap-4 p-4 cursor-pointer ${t.hover} transition-colors`}>
@@ -127,7 +127,7 @@ const ApiDocViewer = () => {
                                     {Object.entries(endpoint.responses).map(([code, resp]: [string, any]) => (
                                         <div key={code} className={`${t.card} p-3 border ${t.border} rounded-lg`}>
                                             <p className="text-xs font-bold mb-2">
-                                                <span className={`px-2 py-0.5 rounded-full mr-2 ${parseInt(code) >= 400 ? (theme === 'light' ? 'bg-red-100 text-red-800' : 'bg-red-500/20 text-red-400') : (theme === 'light' ? 'bg-green-100 text-green-800' : 'bg-green-500/20 text-green-400')}`}>{code}</span>
+                                                <span className={`px-2 py-0.5 rounded-full mr-2 ${parseInt(code) >= 400 ? (isLight ? 'bg-red-100 text-red-800' : 'bg-red-500/20 text-red-400') : (isLight ? 'bg-green-100 text-green-800' : 'bg-green-500/20 text-green-400')}`}>{code}</span>
                                                 {resp.description || 'No description'}
                                             </p>
                                             <JsonViewer data={resp.content?.['application/json']?.schema} />
@@ -139,6 +139,11 @@ const ApiDocViewer = () => {
                             </div>
                         </details>
                     ))}
+                     { paths.length === 0 && (
+                        <div className={`text-center p-10 ${t.textSec}`}>
+                            <p>No endpoints found for "{searchTerm}"</p>
+                        </div>
+                    )}
                 </div>
             </ScrollArea>
         </div>

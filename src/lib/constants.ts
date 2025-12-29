@@ -29,9 +29,9 @@ export const THEMES: Record<string, Record<string, string>> = {
         card: 'bg-zinc-900', input: 'bg-zinc-800', hover: 'hover:bg-zinc-800'
     },
     light: {
-        bg: 'bg-zinc-50', bgSec: 'bg-white', border: 'border-zinc-200',
+        bg: 'bg-zinc-100', bgSec: 'bg-zinc-50', border: 'border-zinc-200',
         text: 'text-zinc-900', textSec: 'text-zinc-500', accent: 'text-blue-600',
-        card: 'bg-white', input: 'bg-zinc-100', hover: 'hover:bg-zinc-100'
+        card: 'bg-white', input: 'bg-white', hover: 'hover:bg-zinc-200/50'
     }
 };
 
