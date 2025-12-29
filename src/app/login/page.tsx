@@ -2,10 +2,11 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useUser } from '@/firebase';
-import { signInAnonymously } from 'firebase/auth';
+import { signInAnonymously, GithubAuthProvider, signInWithPopup } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { LogIn } from 'lucide-react';
+import { FaGithub } from 'react-icons/fa';
 
 export default function LoginPage() {
     const auth = useAuth();
@@ -27,6 +28,17 @@ export default function LoginPage() {
             // Optionally show a toast message to the user
         }
     };
+    
+    const handleGitHubSignIn = async () => {
+        const provider = new GithubAuthProvider();
+        try {
+            await signInWithPopup(auth, provider);
+             // onAuthStateChanged will handle the redirect
+        } catch (error) {
+            console.error("GitHub Sign-In Error:", error);
+        }
+    };
+
 
     if (isUserLoading || (!isUserLoading && user)) {
         return (
@@ -46,21 +58,38 @@ export default function LoginPage() {
                      <p className="text-zinc-400 mt-2 mb-8">
                         Logga in för att komma åt din digitala fastighetsryggrad.
                     </p>
-                    <Button
-                        variant="default"
-                        className="w-full bg-blue-600 hover:bg-blue-700 text-white"
-                        onClick={handleAnonymousSignIn}
-                        disabled={isUserLoading}
-                    >
-                        {isUserLoading ? (
-                            <Loader2 className="animate-spin" />
-                        ) : (
-                            <>
-                                <LogIn className="mr-2" size={20}/>
-                                Logga in anonymt
-                            </>
-                        )}
-                    </Button>
+                    <div className="space-y-3">
+                        <Button
+                            variant="default"
+                            className="w-full bg-white hover:bg-zinc-200 text-black font-bold"
+                            onClick={handleGitHubSignIn}
+                            disabled={isUserLoading}
+                        >
+                            {isUserLoading ? (
+                                <Loader2 className="animate-spin" />
+                            ) : (
+                                <>
+                                    <FaGithub className="mr-2" size={20}/>
+                                    Logga in med GitHub
+                                </>
+                            )}
+                        </Button>
+                        <Button
+                            variant="default"
+                            className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                            onClick={handleAnonymousSignIn}
+                            disabled={isUserLoading}
+                        >
+                            {isUserLoading ? (
+                                <Loader2 className="animate-spin" />
+                            ) : (
+                                <>
+                                    <LogIn className="mr-2" size={20}/>
+                                    Logga in anonymt
+                                </>
+                            )}
+                        </Button>
+                    </div>
                 </div>
                  <p className="text-xs text-zinc-600 mt-6">
                     Genom att logga in godkänner du våra användarvillkor och integritetspolicy.
