@@ -70,6 +70,7 @@ function AppContent() {
     const [isCreateAssetOpen, setIsCreateAssetOpen] = useState(false);
     const [modalFacility, setModalFacility] = useState<any>(null);
     const [treeData, setTreeData] = useState<any[]>([]);
+    const [isNavigatorLoading, setIsNavigatorLoading] = useState(false);
     const [hoveredBuilding, setHoveredBuilding] = useState<string | null>(null);
     const [moreMenuOpen, setMoreMenuOpen] = useState(false);
     const [searchResults, setSearchResults] = useState<any[]>([]);
@@ -82,13 +83,9 @@ function AppContent() {
     const fetchPortfolioData = useCallback(async () => {
         setIsLoadingData(true);
         try {
-            const allObjects = await fetchAssetPlusData([
-                ["category", "=", "Building"],
-                "or",
-                ["category", "=", "Building Storey"]
-            ]);
+            const facilityObjects = await fetchAssetPlusData([["category", "=", "Building"]]);
             
-            if (!allObjects || allObjects.length === 0) {
+            if (!facilityObjects || facilityObjects.length === 0) {
                  toast({
                     variant: "default",
                     title: "Inga byggnader hittades",
@@ -96,15 +93,9 @@ function AppContent() {
                 });
                 setFacilities([]);
                 setGroupedFacilities({});
-                setAllData([]);
                 setIsLoadingData(false);
                 return;
             }
-
-            setAllData(allObjects);
-
-            const facilityObjects = allObjects.filter(obj => obj.category === 'Building');
-            const buildingStoreys = allObjects.filter(obj => obj.category === 'Building Storey');
 
             const facilitiesWithImages = facilityObjects.map((f:any) => ({
                 ...f,
@@ -112,12 +103,13 @@ function AppContent() {
                 image: f.image || getRandomImage(f.fmGuid),
                 coordinates: f.coordinates?.lat ? f.coordinates : getRandomizedCoordinates(),
                 area: f.area || 'N/A',
-                numberOfLevels: buildingStoreys.filter(bs => bs.parentFmGuid === f.fmGuid).length || 'N/A',
+                numberOfLevels: 'N/A',
                 numberOfSpaces: 0 
             }));
             
             facilitiesWithImages.sort((a,b) => (a.name || "").localeCompare(b.name || ""));
             setFacilities(facilitiesWithImages);
+            setAllData(facilitiesWithImages); // Keep search working on portfolio data
             
             const grouped = facilitiesWithImages.reduce((acc: GroupedFacilities, facility) => {
                 const siteName = facility.complexCommonName || 'Uncategorized';
@@ -144,6 +136,37 @@ function AppContent() {
         fetchPortfolioData();
     }, [fetchPortfolioData]);
 
+    const fetchNavigatorData = useCallback(async () => {
+        if (treeData.length > 0) return; // Don't refetch if data is already there
+        
+        setIsNavigatorLoading(true);
+        try {
+            const navigatorObjects = await fetchAssetPlusData([
+                ["category", "=", "Building"],
+                "or",
+                ["category", "=", "Building Storey"]
+            ]);
+            const constructedTree = buildTree(navigatorObjects);
+            setTreeData(constructedTree);
+            setAllData(prev => [...prev, ...navigatorObjects.filter(n => !prev.some(p => p.fmGuid === n.fmGuid))]);
+        } catch (e: any) {
+            toast({
+                variant: "destructive",
+                title: "Navigator could not be loaded",
+                description: e.message || 'Unknown error fetching navigator data',
+            });
+        } finally {
+            setIsNavigatorLoading(false);
+        }
+    }, [toast, treeData.length]);
+
+
+    useEffect(() => {
+        if (activeApp === 'navigation') {
+            fetchNavigatorData();
+        }
+    }, [activeApp, fetchNavigatorData]);
+
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -161,42 +184,30 @@ function AppContent() {
         const itemMap = new Map();
         const roots: any[] = [];
     
-        // Pass 1: Create a map of all items and initialize children arrays
         for (const item of items) {
             itemMap.set(item.fmGuid, { ...item, children: [] });
         }
     
-        // Pass 2: Build the tree structure by linking children to parents
         for (const item of itemMap.values()) {
             if (item.category === 'Building') {
                 roots.push(item);
             } else if (item.parentFmGuid && itemMap.has(item.parentFmGuid)) {
                 const parent = itemMap.get(item.parentFmGuid);
-                parent.children.push(item);
+                if(parent) parent.children.push(item);
             }
         }
 
-        // Pass 3: Sort children for each node
         for (const item of itemMap.values()) {
             if (item.children.length > 0) {
                 item.children.sort((a: any, b: any) => (a.commonName || a.name || "").localeCompare(b.commonName || b.name || ""));
             }
         }
     
-        // Sort root buildings
         roots.sort((a, b) => (a.commonName || a.name || "").localeCompare(b.commonName || b.name || ""));
         
         return roots;
     };
     
-    
-    useEffect(() => {
-        if (activeApp === 'navigation') {
-            const constructedTree = buildTree(allData);
-            setTreeData(constructedTree);
-        }
-    }, [activeApp, allData]);
-
 
     const handleSaveObject = async (updatedData: any) => {
         try {
@@ -204,6 +215,7 @@ function AppContent() {
             toast({ title: "Saved!", description: `${updatedData.name || 'Object'} has been updated.` });
             setEditingObject(null);
             await fetchPortfolioData();
+            if (activeApp === 'navigation') await fetchNavigatorData();
         } catch (e: any) {
             toast({ variant: "destructive", title: "Save failed", description: e.message });
         }
@@ -387,7 +399,7 @@ function AppContent() {
             return (
                  <ScrollArea className="h-full p-4">
                     <h2 className={`text-2xl font-bold tracking-tight ${t.text} mb-4`}>Navigator</h2>
-                    {treeData.length === 0 && isLoadingData ? (
+                    {isNavigatorLoading ? (
                          <div className="flex flex-col items-center justify-center h-64 gap-2 text-zinc-500">
                             <Loader2 className="animate-spin text-blue-500" size={32} />
                             <span className="font-medium text-sm">Laddar navigator...</span>
