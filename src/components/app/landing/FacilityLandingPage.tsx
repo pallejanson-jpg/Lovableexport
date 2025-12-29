@@ -1,16 +1,16 @@
 'use client';
-import React from 'react';
-import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers, Save } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { Button } from '@/components/ui/button';
 import { THEMES } from '@/lib/constants';
 import { AppContext } from '@/app/page';
+import ObjectPropertyEditor from './ObjectPropertyEditor';
 
 const KpiCard = ({ title, value, icon: Icon }: {title:string, value: string | number, icon: React.ElementType}) => {
     const { theme } = React.useContext(AppContext);
     const t = THEMES[theme];
-    const isLight = theme === 'light';
     return (
         <div className={`${t.card} border ${t.border} rounded-lg p-4 h-full flex flex-col justify-between`}>
             <div>
@@ -52,7 +52,6 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onOpen2D, onOpen3D
     )
 };
 
-
 const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen2D, onOpen3D, onShowInsights, onOpen360, onShowAssets, onShowRooms, onCreateAsset }: {
     facility:any, 
     onClose:()=>void, 
@@ -69,41 +68,48 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 }) => {
     const { theme } = React.useContext(AppContext);
     const t = THEMES[theme];
+    const [isEditing, setIsEditing] = useState(false);
+    const [editableFacility, setEditableFacility] = useState(facility);
 
     const kpis = {
         floors: facility.numberOfLevels || 'N/A',
         rooms: facility.numberOfSpaces || 0,
     };
 
+    const handleSave = () => {
+        onEdit(editableFacility);
+        setIsEditing(false);
+    };
+
+    const handleCancel = () => {
+        setEditableFacility(facility); // Reset changes
+        setIsEditing(false);
+    };
+
     return (
          <div className={`absolute inset-0 z-40 ${t.bg} flex flex-col animate-in fade-in duration-300`}>
-            <AppButton onClick={onClose} variant="ghost" className={`absolute top-4 right-4 h-10 w-10 p-0 z-50 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full text-white`}><XIcon size={20} /></AppButton>
-            
-            {/* Hero Section */}
-            <div className="relative w-full shrink-0">
-                {/* Hero Image - Hidden on mobile */}
-                <div className="h-48 md:h-64 hidden md:block">
-                    <img src={facility.image} className="w-full h-full object-cover" alt="Building hero" />
-                    <div className={`absolute inset-0 bg-gradient-to-t ${theme === 'dark' ? 'from-zinc-950' : 'from-zinc-100'} to-transparent`} />
-                </div>
-                
-                {/* Header Content */}
-                <div className="md:absolute md:bottom-4 md:left-4 md:bottom-6 md:left-8 p-4 md:p-0">
-                    <h1 className={`text-2xl md:text-4xl font-bold ${t.text} mb-1 md:text-white md:drop-shadow-lg`}>{facility.name}</h1>
-                    <div className={`flex items-center gap-2 text-sm ${t.textSec} md:text-zinc-200 md:drop-shadow-md`}>
+            <header className="relative w-full shrink-0 p-4 sm:p-6 md:p-8 flex justify-between items-start">
+                <div>
+                    <h1 className={`text-2xl md:text-4xl font-bold ${t.text}`}>{facility.name}</h1>
+                    <div className={`flex items-center gap-2 text-sm ${t.textSec} mt-1`}>
                         <MapPin size={14} className="text-blue-400"/> 
                         <span>{facility.address || 'No Address'}</span>
                     </div>
                 </div>
-            </div>
+                 <div className="relative h-24 w-1/3 max-w-xs hidden md:block rounded-lg overflow-hidden border-2 border-zinc-700/50 shadow-lg">
+                    <img src={facility.image} className="w-full h-full object-cover" alt="Building hero" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+                </div>
+                <AppButton onClick={onClose} variant="ghost" className={`absolute top-4 right-4 h-10 w-10 p-0 z-50 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full text-white`}><XIcon size={20} /></AppButton>
+            </header>
 
             <ScrollArea className="flex-1">
-                <div className="max-w-5xl mx-auto p-4 sm:p-6 md:p-8 pt-2 md:pt-8 pb-24">
+                <div className="max-w-5xl mx-auto p-4 sm:p-6 md:p-8 pt-2 md:pt-0 pb-24">
                      <div className="flex flex-col lg:flex-row gap-6">
                         <div className={`${t.card} flex-1 border ${t.border} rounded-xl p-4 sm:p-6`}>
                             <div className="flex justify-between items-center mb-4">
                                 <h3 className={`text-base font-bold flex items-center gap-2 ${t.text}`}><Info size={16} className="text-blue-500"/> Grundinformation</h3>
-                                <AppButton variant="ghost" onClick={() => onEdit(facility)}><Edit3 size={14}/></AppButton>
+                                {!isEditing && <AppButton variant="ghost" onClick={() => setIsEditing(true)}><Edit3 size={14}/></AppButton>}
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6 text-xs">
                                 <div><label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Namn</label><p className={`font-medium ${t.text} truncate`}>{facility.name}</p></div>
@@ -120,16 +126,28 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                             </div>
                         </div>
                     </div>
-                    <QuickActions 
-                        facility={facility}
-                        onOpenMap={onOpenMap}
-                        onOpenNavigator={onOpenNavigator}
-                        onOpen2D={onOpen2D}
-                        onOpen3D={onOpen3D}
-                        onOpen360={onOpen360}
-                        onShowAssets={onShowAssets}
-                        onShowRooms={onShowRooms}
-                    />
+                    
+                    {isEditing ? (
+                        <div className={`${t.card} border ${t.border} rounded-xl p-4 sm:p-6 mt-6`}>
+                             <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}><Edit3 size={16} className="text-blue-500"/> Redigera Egenskaper</h3>
+                             <ObjectPropertyEditor object={editableFacility} setObject={setEditableFacility} />
+                             <div className="flex justify-end gap-2 mt-6 pt-4 border-t border-zinc-800">
+                                <AppButton variant="ghost" onClick={handleCancel}>Avbryt</AppButton>
+                                <AppButton variant="primary" onClick={handleSave} className="gap-2"><Save size={14}/> Spara</AppButton>
+                             </div>
+                        </div>
+                    ) : (
+                        <QuickActions 
+                            facility={facility}
+                            onOpenMap={onOpenMap}
+                            onOpenNavigator={onOpenNavigator}
+                            onOpen2D={onOpen2D}
+                            onOpen3D={onOpen3D}
+                            onOpen360={onOpen360}
+                            onShowAssets={onShowAssets}
+                            onShowRooms={onShowRooms}
+                        />
+                    )}
                 </div>
             </ScrollArea>
         </div>
