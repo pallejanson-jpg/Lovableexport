@@ -72,8 +72,9 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                 document.body.style.height = '100%';
                 document.body.style.margin = '0px';
                 
-                await loadStyle('/vendor/assetplusviewer/assetplusviewer.css', 'assetplusviewer-css');
-                await loadScript('/vendor/assetplusviewer/assetplusviewer.umd.min.js', 'assetplusviewer-js');
+                // Load from CDN instead of local files
+                await loadStyle('https://assetplus.serviceworksglobal.com/dist/assetplusviewer.css', 'assetplusviewer-css');
+                await loadScript('https://assetplus.serviceworksglobal.com/dist/assetplusviewer.umd.min.js', 'assetplusviewer-js');
 
                 if (typeof window.assetplusviewer !== 'function') {
                     throw new Error("Asset+ viewer function not available.");
@@ -83,7 +84,12 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
 
                 const getAccessToken = async () => {
                     if (!auth.currentUser) {
-                        throw new Error("User not authenticated.");
+                        // This might be called before user is available, so we wait briefly
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+                         if (!auth.currentUser) {
+                            console.error("User not authenticated for Asset+ Viewer.");
+                            throw new Error("User not authenticated.");
+                        }
                     }
                     return auth.currentUser.getIdToken();
                 };
@@ -98,14 +104,14 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                         console.log('All models loaded');
                         setIsLoading(false);
                     },
-                    async (itemId) => true,
-                    async (fmGuid) => true
+                    async (itemId) => true, // isItemIdEditableCallback
+                    async (fmGuid) => true  // isFmGuidEditableCallback
                 );
 
                 viewerRef.current = viewerInstance;
 
                 if (facility && facility.fmGuid) {
-                    await viewerInstance.assetViewer.setAvailableModelsByFmGuid(facility.fmGuid, () => true);
+                    await viewerInstance.assetViewer.setAvailableModelsByFmGuid(facility.fmGuid);
                 }
 
             } catch (error) {
@@ -121,7 +127,9 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
             document.body.classList.remove('dx-device-desktop', 'dx-device-generic', 'dx-theme-material', 'dx-theme-material-typography');
             document.body.style.height = '';
             document.body.style.margin = '';
+            // Safely call clearData if it exists
             viewerRef.current?.clearData?.();
+            viewerRef.current = null;
         };
     }, [facility, auth]);
 
