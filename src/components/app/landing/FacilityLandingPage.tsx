@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers, Save } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
@@ -86,6 +86,10 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
         setIsEditing(false);
     };
 
+    const handlePropertyChange = useCallback((key: string, value: any) => {
+        setEditableFacility((prev: any) => ({ ...prev, [key]: value }));
+    }, []);
+
     return (
          <div className={`absolute inset-0 z-40 ${t.bg} flex flex-col animate-in fade-in duration-300`}>
             <header className="relative w-full shrink-0 p-4 sm:p-6 md:p-8 flex justify-between items-start">
@@ -96,7 +100,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                         <span>{facility.address || 'No Address'}</span>
                     </div>
                 </div>
-                 <div className="relative h-24 w-1/3 max-w-xs hidden md:block rounded-lg overflow-hidden border-2 border-zinc-700/50 shadow-lg">
+                 <div className="relative h-24 w-2/5 max-w-md hidden md:block rounded-lg overflow-hidden border-2 border-zinc-700/50 shadow-lg">
                     <img src={facility.image} className="w-full h-full object-cover" alt="Building hero" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                 </div>
@@ -108,30 +112,56 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                      <div className="flex flex-col lg:flex-row gap-6">
                         <div className={`${t.card} flex-1 border ${t.border} rounded-xl p-4 sm:p-6`}>
                             <div className="flex justify-between items-center mb-4">
-                                <h3 className={`text-base font-bold flex items-center gap-2 ${t.text}`}><Info size={16} className="text-blue-500"/> Grundinformation</h3>
+                                <h3 className={`text-base font-bold flex items-center gap-2 ${t.text}`}><Info size={16} className="text-blue-500"/> {isEditing ? "Redigera Grundinformation" : "Grundinformation"}</h3>
                                 {!isEditing && <AppButton variant="ghost" onClick={() => setIsEditing(true)}><Edit3 size={14}/></AppButton>}
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6 text-xs">
-                                <div><label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Namn</label><p className={`font-medium ${t.text} truncate`}>{facility.name}</p></div>
-                                <div><label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Adress</label><p className={`font-medium ${t.text} truncate`}>{facility.address || '-'}</p></div>
-                                <div><label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Area</label><p className={`font-medium ${t.text}`}>{facility.area || '-'}</p></div>
-                                <div><label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Kategori</label><p className={`font-medium ${t.text} truncate`}>{facility.category || '-'}</p></div>
+                            <div className="space-y-4 text-xs">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6">
+                                    <div>
+                                        <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Namn</label>
+                                        {isEditing ? (
+                                            <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.name} onChange={e => handlePropertyChange('name', e.target.value)} />
+                                        ) : <p className={`font-medium ${t.text} truncate`}>{facility.name}</p>}
+                                    </div>
+                                    <div>
+                                        <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Adress</label>
+                                         {isEditing ? (
+                                            <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.address} onChange={e => handlePropertyChange('address', e.target.value)} />
+                                        ) : <p className={`font-medium ${t.text} truncate`}>{facility.address || '-'}</p>}
+                                    </div>
+                                     <div>
+                                        <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Kategori</label>
+                                        <p className={`font-medium ${t.text} truncate`}>{facility.category || '-'}</p>
+                                    </div>
+                                </div>
+                                {isEditing && (
+                                     <div>
+                                        <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Bild-URL</label>
+                                        <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.image} onChange={e => handlePropertyChange('image', e.target.value)} />
+                                    </div>
+                                )}
                             </div>
                         </div>
-                         <div className={`${t.card} lg:max-w-xs w-full border ${t.border} rounded-xl p-4 sm:p-6`}>
-                            <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}><BarChart size={16} className="text-green-500"/> Nyckeltal</h3>
-                             <div className="grid grid-cols-2 gap-4">
-                                 <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />
-                                 <KpiCard title="Utrymmen" value={kpis.rooms} icon={DoorClosed} />
+                         {!isEditing && (
+                             <div className={`${t.card} lg:max-w-xs w-full border ${t.border} rounded-xl p-4 sm:p-6`}>
+                                <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}><BarChart size={16} className="text-green-500"/> Nyckeltal</h3>
+                                 <div className="grid grid-cols-2 gap-4">
+                                     <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />
+                                     <KpiCard title="Utrymmen" value={kpis.rooms} icon={DoorClosed} />
+                                </div>
                             </div>
-                        </div>
+                         )}
                     </div>
                     
                     {isEditing ? (
-                        <div className={`${t.card} border ${t.border} rounded-xl p-4 sm:p-6 mt-6`}>
-                             <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}><Edit3 size={16} className="text-blue-500"/> Redigera Egenskaper</h3>
-                             <ObjectPropertyEditor object={editableFacility} setObject={setEditableFacility} />
-                             <div className="flex justify-end gap-2 mt-6 pt-4 border-t border-zinc-800">
+                        <div className={`${t.card} border ${t.border} rounded-xl mt-6`}>
+                             <div className="p-4 sm:p-6 border-b border-zinc-800">
+                                <h3 className={`text-base font-bold flex items-center gap-2 ${t.text}`}><Edit3 size={16} className="text-blue-500"/> Redigera detaljerade egenskaper</h3>
+                             </div>
+                             <div className="p-4 sm:p-6">
+                                <ObjectPropertyEditor object={editableFacility} setObject={setEditableFacility} />
+                             </div>
+                             <div className="flex justify-end gap-2 mt-6 p-4 border-t border-zinc-800">
                                 <AppButton variant="ghost" onClick={handleCancel}>Avbryt</AppButton>
                                 <AppButton variant="primary" onClick={handleSave} className="gap-2"><Save size={14}/> Spara</AppButton>
                              </div>

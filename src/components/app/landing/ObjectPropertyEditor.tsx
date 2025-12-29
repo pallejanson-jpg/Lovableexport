@@ -12,19 +12,21 @@ const ObjectPropertyEditor = ({ object, setObject }: { object: any, setObject: (
     const handleInputChange = (key: string, value: string) => {
         setObject((prev: any) => ({ ...prev, [key]: value }));
     };
+    
+    // Properties that should NOT be shown in the detailed Asset+ editor
+    const basicProperties = new Set(['name', 'address', 'image', 'area', 'numberOfLevels', 'numberOfSpaces', 'coordinates']);
 
     const editableProperties = Object.entries(object).filter(([key]) => {
         const value = object[key];
-        return typeof value !== 'object' || key === 'coordinates' ;
+        // Only show properties not in the basic set, and that are not complex objects (except null)
+        return !basicProperties.has(key) && (typeof value !== 'object' || value === null);
     }).sort(([keyA], [keyB]) => keyA.localeCompare(keyB));
 
     return (
         <div className="flex flex-col md:flex-row min-h-0 gap-6">
             {/* Properties List */}
             <div className="w-full md:w-2/3 space-y-4">
-                {editableProperties.map(([key, value]) => {
-                    if (key === 'coordinates' || (typeof value === 'object' && value !== null)) return null;
-
+                {editableProperties.length > 0 ? editableProperties.map(([key, value]) => {
                     const isReadOnly = key.toLowerCase().includes('guid') || ['objectType', 'id', 'buildingBimObjectId'].includes(key);
                     
                     return (
@@ -41,7 +43,9 @@ const ObjectPropertyEditor = ({ object, setObject }: { object: any, setObject: (
                             />
                         </div>
                     );
-                })}
+                }) : (
+                    <div className="text-sm text-zinc-500 text-center py-10">Inga detaljerade egenskaper från Asset+ att visa.</div>
+                )}
             </div>
             
             {/* Map and Coordinates */}
@@ -65,7 +69,7 @@ const ObjectPropertyEditor = ({ object, setObject }: { object: any, setObject: (
                         />
                     </div>
                  </div>
-                 <div className="flex-1 rounded-lg overflow-hidden min-h-[200px]">
+                 <div className="flex-1 rounded-lg overflow-hidden min-h-[200px] bg-zinc-900">
                     <CesiumViewer 
                         facilities={[object]}
                         onLocationPick={handleLocationPick}
