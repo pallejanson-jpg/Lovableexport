@@ -25,21 +25,17 @@ const KpiCard = ({ title, value, icon: Icon }: {title:string, value: string | nu
     );
 };
 
-const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onShowRooms, onOpen360 }: {
+const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onShowRooms, onOpen360, onToggle3D }: {
     facility:any, 
     onOpenMap:()=>void, 
     onOpenNavigator:(facility:any)=>void, 
     onShowAssets:(facility:any)=>void,
     onShowRooms:(facility:any)=>void,
-    onOpen360:()=>void
+    onOpen360:()=>void,
+    onToggle3D: () => void;
 }) => {
     const { theme } = React.useContext(AppContext);
     const t = THEMES[theme];
-    const [show3D, setShow3D] = useState(false);
-
-    if (show3D) {
-        return <AssetPlusViewer facility={facility} onClose={() => setShow3D(false)} />;
-    }
 
     return(
         <div className={`${t.card} border ${t.border} rounded-xl p-4 sm:p-6 mt-6`}>
@@ -49,7 +45,7 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
                 <AppButton variant="ghost" onClick={() => onShowRooms(facility)} className="!justify-start sm:!justify-center gap-2"><DoorClosed size={14}/> Rum</AppButton>
                 <AppButton variant="ghost" onClick={onOpenMap} className="!justify-start sm:!justify-center gap-2"><Globe size={14}/> Karta</AppButton>
                 <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)} className="!justify-start sm:!justify-center gap-2"><Network size={14}/> Navigator</AppButton>
-                <AppButton variant="ghost" onClick={() => setShow3D(true)} className="!justify-start sm:!justify-center gap-2"><Cuboid size={14}/> 3D</AppButton>
+                <AppButton variant="ghost" onClick={onToggle3D} className="!justify-start sm:!justify-center gap-2"><Cuboid size={14}/> 3D</AppButton>
                 <AppButton variant="ghost" onClick={onOpen360} className="!justify-start sm:!justify-center gap-2"><View size={14}/> 360+</AppButton>
             </div>
         </div>
@@ -70,6 +66,8 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     const t = THEMES[theme];
     const [isEditing, setIsEditing] = useState(false);
     const [editableFacility, setEditableFacility] = useState(facility);
+    const [show3D, setShow3D] = useState(false);
+
 
     const kpis = {
         floors: facility.numberOfLevels || 'N/A',
@@ -89,6 +87,11 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     const handlePropertyChange = useCallback((key: string, value: any) => {
         setEditableFacility((prev: any) => ({ ...prev, [key]: value }));
     }, []);
+    
+    if (show3D) {
+        return <div className="absolute inset-0 z-50"><AssetPlusViewer facility={facility} onClose={() => setShow3D(false)} /></div>;
+    }
+
 
     return (
          <div className={`absolute inset-0 z-40 ${t.bg} flex flex-col animate-in fade-in duration-300`}>
@@ -142,30 +145,32 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                                 )}
                             </div>
                         </div>
-                         {!isEditing && (
+                         {(!isEditing && kpis.floors && kpis.rooms) && (
                              <div className={`${t.card} lg:max-w-xs w-full border ${t.border} rounded-xl p-4 sm:p-6`}>
                                 <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}><BarChart size={16} className="text-green-500"/> Nyckeltal</h3>
                                  <div className="grid grid-cols-2 gap-4">
                                      <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />
-                                     <KpiCard title="Utrymmen" value={kpis.rooms} icon={DoorClosed} />
+                                     <KpiKpiCard title="Utrymmen" value={kpis.rooms} icon={DoorClosed} />
                                 </div>
                             </div>
                          )}
                     </div>
                     
                     {isEditing ? (
-                        <div className={`${t.card} border ${t.border} rounded-xl mt-6`}>
-                             <div className="p-4 sm:p-6 border-b border-zinc-800">
-                                <h3 className={`text-base font-bold flex items-center gap-2 ${t.text}`}><Edit3 size={16} className="text-blue-500"/> Redigera detaljerade egenskaper</h3>
-                             </div>
-                             <div className="p-4 sm:p-6">
-                                <ObjectPropertyEditor object={editableFacility} setObject={setEditableFacility} />
-                             </div>
-                             <div className="flex justify-end gap-2 mt-6 p-4 border-t border-zinc-800">
+                        <>
+                            <div className={`${t.card} border ${t.border} rounded-xl mt-6`}>
+                                <div className="p-4 sm:p-6 border-b border-zinc-800">
+                                    <h3 className={`text-base font-bold flex items-center gap-2 ${t.text}`}><Edit3 size={16} className="text-blue-500"/> Redigera detaljerade egenskaper</h3>
+                                </div>
+                                <div className="p-4 sm:p-6">
+                                    <ObjectPropertyEditor object={editableFacility} setObject={setEditableFacility} />
+                                </div>
+                            </div>
+                            <div className="flex justify-end gap-2 mt-6 p-4 rounded-xl bg-zinc-900/50 sticky bottom-4">
                                 <AppButton variant="ghost" onClick={handleCancel}>Avbryt</AppButton>
-                                <AppButton variant="primary" onClick={handleSave} className="gap-2"><Save size={14}/> Spara</AppButton>
-                             </div>
-                        </div>
+                                <AppButton variant="primary" onClick={handleSave} className="gap-2"><Save size={14}/> Spara ändringar</AppButton>
+                            </div>
+                        </>
                     ) : (
                         <QuickActions 
                             facility={facility}
@@ -174,6 +179,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                             onShowAssets={onShowAssets}
                             onShowRooms={onShowRooms}
                             onOpen360={onOpen360}
+                            onToggle3D={() => setShow3D(true)}
                         />
                     )}
                 </div>
