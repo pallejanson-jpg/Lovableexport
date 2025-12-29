@@ -65,21 +65,27 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     return (
          <div className="absolute inset-0 z-40 bg-zinc-950 flex flex-col animate-in fade-in duration-300">
             <AppButton onClick={onClose} variant="ghost" className="absolute top-4 right-4 h-10 w-10 p-0 z-50 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full"><XIcon size={20} /></AppButton>
-
-            <div className="h-48 md:h-64 relative w-full shrink-0">
-                <img src={facility.image} className="w-full h-full object-cover" alt="Building hero" />
-                <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 to-transparent" />
+            
+            {/* Hero Section */}
+            <div className="relative w-full shrink-0">
+                {/* Hero Image - Hidden on mobile */}
+                <div className="h-48 md:h-64 hidden md:block">
+                    <img src={facility.image} className="w-full h-full object-cover" alt="Building hero" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 to-transparent" />
+                </div>
                 
-                <div className="absolute bottom-4 left-4 md:bottom-6 md:left-8">
-                    <h1 className="text-2xl md:text-4xl font-bold text-white mb-1 drop-shadow-lg">{facility.name}</h1>
-                    <div className="flex items-center gap-2 text-sm text-zinc-200 drop-shadow-md">
+                {/* Header Content */}
+                <div className="md:absolute md:bottom-4 md:left-4 md:bottom-6 md:left-8 p-4 md:p-0">
+                    <h1 className="text-2xl md:text-4xl font-bold text-white mb-1 md:drop-shadow-lg">{facility.name}</h1>
+                    <div className="flex items-center gap-2 text-sm text-zinc-200 md:drop-shadow-md">
                         <MapPin size={14} className="text-blue-400"/> 
                         <span>{facility.address || 'No Address'}</span>
                     </div>
                 </div>
             </div>
+
             <ScrollArea className="flex-1">
-                <div className="max-w-5xl mx-auto p-4 sm:p-6 md:p-8 pb-24">
+                <div className="max-w-5xl mx-auto p-4 sm:p-6 md:p-8 pt-2 md:pt-8 pb-24">
                      <div className="flex flex-col lg:flex-row gap-6">
                         <div className="flex-1 bg-zinc-900/70 border border-zinc-800 rounded-xl p-4 sm:p-6">
                             <div className="flex justify-between items-center mb-4">
