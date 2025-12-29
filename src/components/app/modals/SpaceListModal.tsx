@@ -6,7 +6,7 @@ import { ScrollArea } from '../common/ScrollArea';
 import { useToast } from '@/hooks/use-toast';
 import { fetchAssetPlusData, updateAssetPlus } from '@/services/asset-plus-service';
 
-const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:()=>void, facility:any}) => {
+const SpaceListModal = ({ isOpen, onClose, facility, apiConfig }: {isOpen:boolean, onClose:()=>void, facility:any, apiConfig: any}) => {
     const [allRooms, setAllRooms] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -23,7 +23,7 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                 setError(null);
                 try {
                     const filter = [["buildingFmGuid", "=", facility.fmGuid], "and", ["objectType", "=", 3]];
-                    const facilityRooms = await fetchAssetPlusData(filter);
+                    const facilityRooms = await fetchAssetPlusData(filter, apiConfig);
                     setAllRooms(facilityRooms);
                 } catch (e: any) {
                     setError('Failed to load spaces.');
@@ -39,11 +39,11 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
         };
 
         fetchSpaces();
-    }, [isOpen, facility, toast]);
+    }, [isOpen, facility, toast, apiConfig]);
 
     const handleSaveRoom = async (updatedRoom: any) => {
         try {
-            await updateAssetPlus(updatedRoom);
+            await updateAssetPlus(updatedRoom, apiConfig);
             setAllRooms(prev => prev.map(a => a.fmGuid === updatedRoom.fmGuid ? updatedRoom : a));
             setEditingRoom(null);
             setViewingRoom(null);

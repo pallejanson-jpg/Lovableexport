@@ -9,9 +9,10 @@ import TreeNode from '@/components/app/tree/TreeNode';
 interface NavigatorViewProps {
     onNodeClick: (node: any) => void;
     onShowMatrix: (node: any) => void;
+    apiConfig: any;
 }
 
-const NavigatorView = ({ onNodeClick, onShowMatrix }: NavigatorViewProps) => {
+const NavigatorView = ({ onNodeClick, onShowMatrix, apiConfig }: NavigatorViewProps) => {
     const [treeData, setTreeData] = useState<any[]>([]);
     const [isNavigatorLoading, setIsNavigatorLoading] = useState(false);
     const { toast } = useToast();
@@ -65,7 +66,7 @@ const NavigatorView = ({ onNodeClick, onShowMatrix }: NavigatorViewProps) => {
                 ["category", "=", "Building"],
                 "or",
                 ["category", "=", "Building Storey"]
-            ]);
+            ], apiConfig);
             const constructedTree = buildTree(navigatorObjects);
             setTreeData(constructedTree);
         } catch (e: any) {
@@ -77,7 +78,7 @@ const NavigatorView = ({ onNodeClick, onShowMatrix }: NavigatorViewProps) => {
         } finally {
             setIsNavigatorLoading(false);
         }
-    }, [toast]);
+    }, [toast, apiConfig]);
 
     useEffect(() => {
         fetchNavigatorData();

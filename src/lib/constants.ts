@@ -1,3 +1,4 @@
+import { BarChart2, Building2, Box, Zap, Archive, Radar, KeyRound } from 'lucide-react';
 
 export const CESIUM_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI3MzYxODRjMi0xMjRhLTQxYWQtYWE1Zi1mMjc3ZjNkOWExYjMiLCJpZCI6MjgyMTIyLCJpYXQiOjE3NDEzMzMwMzB9.Dg4SiqhsUDZNi0qRXDPRziso3xpEkyZYKom_iUGjSLM";
 
@@ -34,15 +35,45 @@ export const THEMES: Record<string, Record<string, string>> = {
     }
 };
 
-import { BarChart2, Building2, Box, Zap, Archive, Radar } from 'lucide-react';
-
-// The API specific configs have been moved to the asset-plus-service.ts file
-// to centralize the API logic. This object now only contains app-level display configs.
 export const DEFAULT_APP_CONFIGS: Record<string, any> = {
-    insights: { label: 'Insights', url: '', icon: BarChart2, openMode: 'internal' },
-    fma_plus: { label: 'FMA+', url: 'https://swg-demo.bim.cloud/', icon: Building2, openMode: 'external' },
-    asset_plus: { label: 'Asset+', url: '', icon: Box, openMode: 'internal' },
-    iot: { label: 'IOT+', url: '', icon: Zap, openMode: 'internal' },
-    original_archive: { label: 'OA+', url: '', icon: Archive, openMode: 'internal' },
-    radar: { label: '360+', url: '', icon: Radar, openMode: 'internal' },
+    applications: {
+        insights: { label: 'Insights', url: '', icon: BarChart2, openMode: 'internal', username: '', password: '' },
+        fma_plus: { label: 'FMA+', url: 'https://swg-demo.bim.cloud/', icon: Building2, openMode: 'external', username: '', password: '' },
+        asset_plus: { label: 'Asset+', url: '', icon: Box, openMode: 'internal', username: '', password: '' },
+        iot: { label: 'IOT+', url: '', icon: Zap, openMode: 'internal', username: '', password: '' },
+        original_archive: { label: 'OA+', url: '', icon: Archive, openMode: 'internal', username: '', password: '' },
+        radar: { label: '360+', url: '', icon: Radar, openMode: 'internal', username: '', password: '' },
+    },
+    apis: {
+        asset_plus: { 
+            label: 'Asset+',
+            icon: Box,
+            tokenUrl: "https://sso-test.serviceworksglobal.cloud/realms/AssetPlusStaging/protocol/openid-connect/token",
+            apiUrl: "https://stage-demo-asset-plus.serviceworksglobal.cloud/api/v1/AssetDB",
+            clientId: "asset-api",
+            subscriptionKey: "e132b81e-45ba-43a3-8513-83d77ab2dbb7",
+            username: "paljanson@swg.com",
+            password: "Huggej2050!" 
+        },
+        iot_plus: {
+            label: 'IoT+',
+            icon: Zap,
+            tokenUrl: "",
+            apiUrl: "",
+            clientId: "",
+            subscriptionKey: "",
+            username: "",
+            password: ""
+        },
+        ivion: {
+            label: 'Ivion+',
+            icon: KeyRound,
+            tokenUrl: "",
+            apiUrl: "",
+            clientId: "",
+            subscriptionKey: "",
+            username: "",
+            password: ""
+        }
+    }
 };

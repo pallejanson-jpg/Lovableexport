@@ -1,30 +1,17 @@
-
 'use server';
-
-// This file contains the service to interact with the Asset+ API.
-// It is used to fetch and update data related to buildings, spaces, and assets.
-
-const DEFAULT_CONFIG = {
-  tokenUrl: "https://sso-test.serviceworksglobal.cloud/realms/AssetPlusStaging/protocol/openid-connect/token",
-  apiUrl: "https://stage-demo-asset-plus.serviceworksglobal.cloud/api/v1/AssetDB",
-  clientId: "asset-api",
-  subscriptionKey: "e132b81e-45ba-43a3-8513-83d77ab2dbb7",
-  username: "paljanson@swg.com",
-  password: "Huggej2050!" 
-};
 
 /**
  * Fetches a fresh authentication token from Asset+.
  * This function is not exposed to the client.
  */
-const getFreshToken = async (): Promise<string> => {
+const getFreshToken = async (apiConfig: any): Promise<string> => {
     const params = new URLSearchParams();
     params.append('grant_type', 'password');
-    params.append('client_id', DEFAULT_CONFIG.clientId);
-    params.append('username', DEFAULT_CONFIG.username);
-    params.append('password', DEFAULT_CONFIG.password);
+    params.append('client_id', apiConfig.clientId);
+    params.append('username', apiConfig.username);
+    params.append('password', apiConfig.password);
 
-    const response = await fetch(DEFAULT_CONFIG.tokenUrl, {
+    const response = await fetch(apiConfig.tokenUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: params,
@@ -44,18 +31,19 @@ const getFreshToken = async (): Promise<string> => {
 /**
  * Fetches asset data from the AssetPlus API based on a filter.
  * @param filter - The filter to apply to the data fetch.
+ * @param apiConfig - The API configuration object.
  * @returns The consolidated data returned from the API.
  */
-export async function fetchAssetPlusData(filter: any[]): Promise<any[]> {
-    const token = await getFreshToken();
+export async function fetchAssetPlusData(filter: any[], apiConfig: any): Promise<any[]> {
+    const token = await getFreshToken(apiConfig);
 
     const payload = { 
         outputType: "raw", 
-        apiKey: DEFAULT_CONFIG.subscriptionKey,
+        apiKey: apiConfig.subscriptionKey,
         filter: filter 
     };
 
-    const apiUrl = `${DEFAULT_CONFIG.apiUrl.replace(/\/+$/, '')}/PublishDataServiceGetMerged`;
+    const apiUrl = `${apiConfig.apiUrl.replace(/\/+$/, '')}/PublishDataServiceGetMerged`;
     console.log("Fetching from Asset+ with payload:", JSON.stringify(payload));
 
     const response = await fetch(apiUrl, { 
@@ -63,7 +51,7 @@ export async function fetchAssetPlusData(filter: any[]): Promise<any[]> {
         headers: { 
             'Authorization': `Bearer ${token}`, 
             'Content-Type': 'application/json',
-            'Ocp-Apim-Subscription-Key': DEFAULT_CONFIG.subscriptionKey 
+            'Ocp-Apim-Subscription-Key': apiConfig.subscriptionKey 
         }, 
         body: JSON.stringify(payload),
         cache: 'no-store'
@@ -82,21 +70,22 @@ export async function fetchAssetPlusData(filter: any[]): Promise<any[]> {
 /**
  * Updates an object in Asset+
  * @param data - The data object to update. Must contain an fmGuid.
+ * @param apiConfig - The API configuration object.
  * @returns The result from the API.
  */
-export async function updateAssetPlus(data: any): Promise<any> {
+export async function updateAssetPlus(data: any, apiConfig: any): Promise<any> {
     if (!data.fmGuid) {
         throw new Error("fmGuid is required to update an object in Asset+.");
     }
     
-    const accessToken = await getFreshToken();
+    const accessToken = await getFreshToken(apiConfig);
 
-    const updateResponse = await fetch(`${DEFAULT_CONFIG.apiUrl}/EditObject?hasFileUpload=false`, {
+    const updateResponse = await fetch(`${apiConfig.apiUrl}/EditObject?hasFileUpload=false`, {
         method: 'PUT',
         headers: {
             'Authorization': `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
-            'Ocp-Apim-Subscription-Key': DEFAULT_CONFIG.subscriptionKey
+            'Ocp-Apim-Subscription-Key': apiConfig.subscriptionKey
         },
         body: JSON.stringify(data),
         cache: 'no-store'

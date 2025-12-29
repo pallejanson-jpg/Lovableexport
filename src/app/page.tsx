@@ -81,7 +81,7 @@ function AppContent() {
     const fetchPortfolioData = useCallback(async () => {
         setIsLoadingData(true);
         try {
-            const facilityObjects = await fetchAssetPlusData([["category", "=", "Building"]]);
+            const facilityObjects = await fetchAssetPlusData([["category", "=", "Building"]], appConfigs.apis.asset_plus);
             
             if (!facilityObjects || facilityObjects.length === 0) {
                  toast({
@@ -128,7 +128,7 @@ function AppContent() {
         } finally {
             setIsLoadingData(false);
         }
-    }, [toast]);
+    }, [toast, appConfigs.apis.asset_plus]);
     
     useEffect(() => {
         fetchPortfolioData();
@@ -146,7 +146,7 @@ function AppContent() {
 
     const handleSaveObject = async (updatedData: any) => {
         try {
-            await updateAssetPlus(updatedData);
+            await updateAssetPlus(updatedData, appConfigs.apis.asset_plus);
             toast({ title: "Saved!", description: `${updatedData.name || 'Object'} has been updated.` });
             setEditingObject(null);
             await fetchPortfolioData();
@@ -249,7 +249,7 @@ function AppContent() {
     }
 
     const renderContent = () => {
-        if (activeApp === 'insights') return <InsightsDashboard />;
+        if (activeApp === 'insights') return <InsightsDashboard apiConfig={appConfigs.apis.asset_plus} />;
         
         if (selectedFacility) {
             return (
@@ -334,11 +334,12 @@ function AppContent() {
                 <NavigatorView
                     onNodeClick={(node) => setEditingObject(node)}
                     onShowMatrix={(node) => console.log("Show matrix for", node)}
+                    apiConfig={appConfigs.apis.asset_plus}
                 />
             );
         }
 
-        const currentAppConfig = appConfigs[activeApp];
+        const currentAppConfig = appConfigs.applications[activeApp];
         if (currentAppConfig && currentAppConfig.url) {
             return (
                 <div className="h-full w-full bg-white flex flex-col">
@@ -356,8 +357,8 @@ function AppContent() {
     
     const renderMobileNav = () => {
         const primaryAppKeys = ['insights', 'fma_plus', 'asset_plus', 'iot'];
-        const primaryApps = primaryAppKeys.map(key => [key, appConfigs[key]]).filter(([,cfg]) => cfg);
-        const secondaryApps = Object.entries(appConfigs).filter(([key]) => !primaryAppKeys.includes(key));
+        const primaryApps = primaryAppKeys.map(key => [key, appConfigs.applications[key]]).filter(([,cfg]) => cfg);
+        const secondaryApps = Object.entries(appConfigs.applications).filter(([key]) => !primaryAppKeys.includes(key));
         
         const handleMoreMenuClick = (e: React.MouseEvent) => {
             e.stopPropagation();
@@ -445,7 +446,7 @@ function AppContent() {
                         <nav className="flex-1 p-2 space-y-1">
                             <AppButton onClick={() => { setActiveApp('home'); setSelectedFacility(null); }} variant={activeApp === 'home' ? 'default' : 'ghost'} className={`w-full !justify-start gap-3`} title={isSidebarExpanded ? "" : "Home"}><Home size={18} /><span className={`${!isSidebarExpanded && 'hidden'}`}>Home</span></AppButton>
                             <div className={`h-px bg-zinc-800 my-2 mx-1`} />
-                            {Object.entries(appConfigs).map(([key, cfg]) => {
+                            {Object.entries(appConfigs.applications).map(([key, cfg]: [string, any]) => {
                                 const IconComp = cfg.icon || Box;
                                 return (
                                     <AppButton key={key} onClick={() => { if (cfg.openMode === 'external' && cfg.url) { window.open(cfg.url, '_blank'); } else { setActiveApp(key); } }} variant={activeApp === key ? 'default' : 'ghost'} className="w-full !justify-start gap-3" title={isSidebarExpanded ? "" : String(cfg.label)} >
@@ -533,7 +534,7 @@ function AppContent() {
                 {editingObject && <ObjectEditModal isOpen={!!editingObject} onClose={() => setEditingObject(null)} object={editingObject} onSave={handleSaveObject} />}
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} facilities={facilities} initialAssistant={aiAssistantType} />
                 {modalFacility && <AssetListModal isOpen={isAssetListOpen} onClose={() => setIsAssetListOpen(false)} facility={modalFacility} allData={allData} />}
-                {modalFacility && <SpaceListModal isOpen={isRoomListOpen} onClose={() => setIsRoomListOpen(false)} facility={modalFacility} />}
+                {modalFacility && <SpaceListModal isOpen={isRoomListOpen} onClose={() => setIsRoomListOpen(false)} facility={modalFacility} apiConfig={appConfigs.apis.asset_plus}/>}
                 {modalFacility && <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={modalFacility} onSave={handleCreateAsset} />}
             </div>
         </AppContext.Provider>
@@ -541,3 +542,5 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
+
+    

@@ -62,7 +62,7 @@ const MOCK_DATA = {
     }
 };
 
-const InsightsDashboard = () => {
+const InsightsDashboard = ({ apiConfig }: { apiConfig: any }) => {
     const [timePeriod, setTimePeriod] = useState<TimePeriod>('quarter');
     const [facilities, setFacilities] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -72,8 +72,8 @@ const InsightsDashboard = () => {
         const loadData = async () => {
             setLoading(true);
             try {
-                const facilityData = await fetchAssetPlusData([["category", "=", "Building"]]);
-                const facilitiesWithNames = facilityData.map(f => ({
+                const facilityData = await fetchAssetPlusData([["category", "=", "Building"]], apiConfig);
+                const facilitiesWithNames = facilityData.map((f: any) => ({
                     ...f,
                     name: f.commonName || f.buildingCommonName || f.name || 'Unnamed Building'
                 }));
@@ -90,7 +90,7 @@ const InsightsDashboard = () => {
             }
         };
         loadData();
-    }, [toast]);
+    }, [toast, apiConfig]);
     
     const currentData = MOCK_DATA[timePeriod];
     const { kpis } = currentData;
