@@ -69,7 +69,17 @@ function AppContent() {
     const [aiAssistantType, setAiAssistantType] = useState<string | null>(null);
     const [globalSearch, setGlobalSearch] = useState('');
     const [zoomTarget, setZoomTarget] = useState(null);
-    const [appConfigs, setAppConfigs] = useState(DEFAULT_APP_CONFIGS);
+    
+    // Store only the serializable config values, not the components.
+    const [appConfigs, setAppConfigs] = useState(() => {
+        const initialConfigs: Record<string, any> = {};
+        for (const key in DEFAULT_APP_CONFIGS) {
+            const { icon, label, ...serializableConfig } = DEFAULT_APP_CONFIGS[key];
+            initialConfigs[key] = serializableConfig;
+        }
+        return initialConfigs;
+    });
+
     const [allData, setAllData] = useState<any[]>([]);
     const [facilities, setFacilities] = useState<any[]>([]);
     const [groupedFacilities, setGroupedFacilities] = useState<GroupedFacilities>({});
@@ -85,14 +95,6 @@ function AppContent() {
     const isMobile = useIsMobile();
 
     const t = THEMES[theme];
-    const isLight = theme === 'light';
-
-    const getSerializableApiConfig = (apiId: string) => {
-        const config = appConfigs[apiId];
-        if (!config) return null;
-        const { icon, label, ...serializableConfig } = config;
-        return serializableConfig;
-    };
 
     const fetchPortfolioData = useCallback(async () => {
         setIsLoadingData(true);
@@ -398,18 +400,18 @@ function AppContent() {
                         <span className="flex items-center gap-2 truncate max-w-[70%]"><Globe size={12}/> {currentAppConfig.url}</span>
                         <span>External Module (Iframe)</span>
                     </div>
-                    <iframe src={currentAppConfig.url} className="flex-1 w-full h-full border-0" title={currentAppConfig.label} sandbox="allow-same-origin allow-scripts allow-forms" />
+                    <iframe src={currentAppConfig.url} className="flex-1 w-full h-full border-0" title={DEFAULT_APP_CONFIGS[activeApp]?.label} sandbox="allow-same-origin allow-scripts allow-forms" />
                 </div>
             );
         }
 
-        return <div className={`h-full flex items-center justify-center ${t.textSec} font-medium italic`}>Application "{currentAppConfig?.label || activeApp}" has no URL configured.</div>;
+        return <div className={`h-full flex items-center justify-center ${t.textSec} font-medium italic`}>Application "{DEFAULT_APP_CONFIGS[activeApp]?.label || activeApp}" has no URL configured.</div>;
     };
     
     const renderMobileNav = () => {
         const primaryAppKeys = ['insights', 'fma_plus', 'asset_plus', 'iot'];
-        const primaryApps = primaryAppKeys.map(key => [key, appConfigs[key]]).filter(([,cfg]) => cfg);
-        const secondaryApps = Object.entries(appConfigs).filter(([key]) => !primaryAppKeys.includes(key));
+        const primaryApps = primaryAppKeys.map(key => [key, DEFAULT_APP_CONFIGS[key]]).filter(([,cfg]) => cfg);
+        const secondaryApps = Object.entries(DEFAULT_APP_CONFIGS).filter(([key]) => !primaryAppKeys.includes(key));
         
         const handleMoreMenuClick = (e: React.MouseEvent) => {
             e.stopPropagation();
@@ -417,8 +419,8 @@ function AppContent() {
         };
 
         const handleAppClick = (key: string, cfg: any) => {
-            if (cfg.openMode === 'external' && cfg.url) {
-                window.open(cfg.url, '_blank');
+            if (cfg.openMode === 'external' && appConfigs[key].url) {
+                window.open(appConfigs[key].url, '_blank');
             } else {
                 setActiveApp(key);
             }
@@ -497,10 +499,11 @@ function AppContent() {
                         <nav className="flex-1 p-2 space-y-1">
                             <AppButton onClick={() => { setActiveApp('home'); setSelectedFacility(null); }} variant={activeApp === 'home' ? 'default' : 'ghost'} className={`w-full !justify-start gap-3`} title={isSidebarExpanded ? "" : "Home"}><Home size={18} /><span className={`${!isSidebarExpanded && 'hidden'}`}>Home</span></AppButton>
                             <div className={`h-px ${t.border} my-2 mx-1`} />
-                            {Object.entries(appConfigs).map(([key, cfg]: [string, any]) => {
+                            {Object.entries(DEFAULT_APP_CONFIGS).map(([key, cfg]: [string, any]) => {
                                 const IconComp = cfg.icon || Box;
+                                const currentAppConfig = appConfigs[key] || {};
                                 return (
-                                    <AppButton key={key} onClick={() => { if (cfg.openMode === 'external' && cfg.url) { window.open(cfg.url, '_blank'); } else { setActiveApp(key); } }} variant={activeApp === key ? 'default' : 'ghost'} className="w-full !justify-start gap-3" title={isSidebarExpanded ? "" : String(cfg.label)} >
+                                    <AppButton key={key} onClick={() => { if (cfg.openMode === 'external' && currentAppConfig.url) { window.open(currentAppConfig.url, '_blank'); } else { setActiveApp(key); } }} variant={activeApp === key ? 'default' : 'ghost'} className="w-full !justify-start gap-3" title={isSidebarExpanded ? "" : String(cfg.label)} >
                                         <IconComp size={18} /> <span className={`${!isSidebarExpanded && 'hidden'}`}>{String(cfg.label)}</span>
                                         {cfg.openMode === 'external' && <ExternalLink size={12} className={`ml-auto ${!isSidebarExpanded && 'hidden'}`} />}
                                     </AppButton>
@@ -587,7 +590,7 @@ function AppContent() {
                             <AppButton onClick={() => setIsRightSidebarExpanded(!isRightSidebarExpanded)} variant="ghost" className="h-10 w-10"> <MenuIcon size={20} /> </AppButton>
                         </div>
                     </header>
-                    <main className={`flex-1 relative overflow-auto ${isLight ? 'bg-zinc-100' : 'bg-[#050505]'} flex flex-row`}>
+                    <main className={`flex-1 relative overflow-auto ${theme === 'light' ? 'bg-zinc-100' : 'bg-[#050505]'} flex flex-row`}>
                         <div className={`flex-1 overflow-auto h-full ${t.bg} ${isMobile ? 'pb-14' : ''}`}>{renderContent()}</div>
                          <aside className={`transition-all duration-300 ${isRightSidebarExpanded ? 'w-80' : 'w-0'} border-l ${t.border} ${t.bgSec} flex flex-col overflow-hidden`}>
                             <Accordion type="single" collapsible className="w-full" defaultValue="">

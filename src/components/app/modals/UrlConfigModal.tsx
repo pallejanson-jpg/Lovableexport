@@ -2,14 +2,13 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Zap, KeyRound, X as XIcon } from 'lucide-react';
 import { AppButton as Button } from '../common/AppButton';
+import { DEFAULT_APP_CONFIGS } from '@/lib/constants';
 
 const UrlConfigModal = ({ isOpen, onClose, configs, onSave }: {isOpen: boolean, onClose: ()=>void, configs: Record<string, any>, onSave: (configs: Record<string,any>)=>void}) => {
     const [localConfigs, setLocalConfigs] = useState(configs);
 
     useEffect(() => {
-        if (configs) {
-            setLocalConfigs(JSON.parse(JSON.stringify(configs)));
-        }
+        setLocalConfigs(configs);
     }, [configs]);
 
     const handleChange = (appId: string, field: string, value: string) => {
@@ -24,10 +23,10 @@ const UrlConfigModal = ({ isOpen, onClose, configs, onSave }: {isOpen: boolean, 
                 <div className="p-4 border-b border-zinc-800 flex justify-between items-center"><h2 className="text-xl font-bold">Applikationsinställningar</h2><Button onClick={onClose} variant="ghost"><XIcon size={20} /></Button></div>
                 <div className="flex-1 overflow-y-auto p-6 space-y-6">
                     {Object.entries(localConfigs).map(([key, config]: [string, any]) => {
-                         const Icon = config.icon || Box;
+                         const Icon = DEFAULT_APP_CONFIGS[key]?.icon || Box;
                          return (
                             <div key={key} className="bg-zinc-950/50 p-4 rounded-lg border border-zinc-800">
-                                <h3 className="font-bold mb-3 flex items-center gap-2 text-blue-400"><Icon size={16}/> {config.label || key}</h3>
+                                <h3 className="font-bold mb-3 flex items-center gap-2 text-blue-400"><Icon size={16}/> {DEFAULT_APP_CONFIGS[key]?.label || key}</h3>
                                 <div className="space-y-3 text-sm">
                                      <div>
                                         <label className="text-xs text-zinc-500">URL</label>
