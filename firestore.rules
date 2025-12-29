@@ -1,0 +1,131 @@
+/**
+ * This ruleset enforces a security model based on a combination of user ownership,
+ * role-based access control (RBAC), and collaborative sharing. It is designed
+ * for rapid prototyping, providing strict authorization while allowing flexibility
+ * in data schemas.
+ *
+ * Core Philosophy:
+ * - Administrators ('Administrator' role) have global read-only access to all data
+ *   for moderation and support but cannot modify or delete user-generated content.
+ * - Standard users ('User' role) have full control over their own data.
+ * - Data access is primarily governed by document ownership, checked via an `ownerId`
+ *   field or by the document's path.
+ * - Canvases can be shared with specific collaborators, granting them edit access.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores private user profile information, including the critical
+ *   'role' field that drives RBAC. Each user manages their own document.
+ * - /geminiCanvases/{canvasId}: A top-level collection for all canvases. This flat
+ *   structure facilitates sharing and global queries.
+ * - /users/{userId}/geminiCanvases/{canvasId}: A user-specific subcollection of canvases.
+ *   This structure is primarily for simplifying client-side queries to fetch all
+ *   canvases belonging to a single user.
+ *
+ * Key Security Decisions:
+ * - User Enumeration is Disabled: Listing the `/users` collection is disallowed to
+ *   protect user privacy.
+ * - Admin Access is Read-Only: To prevent privilege abuse or accidental data loss,
+ *   Administrators can view all data but cannot write or delete content that does not
+ *   belong to them.
+ * - Ownership is Immutable: Once a document's owner is set (e.g., `ownerId`), it cannot
+ *   be changed.
+ * - Path and Data Consistency: For documents in user-specific subcollections, the rules
+ *   enforce that any internal ownership fields must match the `userId` from the path.
+ *
+ * Denormalization for Authorization:
+ * - The `role` is stored directly on the `/users/{userId}` document, enabling fast and
+ *   efficient role checks using a single `get()` call.
+ * - The `/geminiCanvases/{canvasId}` documents contain an `ownerId` field and a
+ *   `sharedWithUserIds` array. This denormalization is critical for writing performant
+ *   and secure rules without needing to inspect other documents or collections.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions for reusable logic
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isExistingDoc() {
+      return resource != null;
+    }
+
+    // Checks if the requesting user has the 'Administrator' role.
+    // This requires one document read per check.
+    function isAdmin() {
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Administrator';
+    }
+
+
+    /**
+     * @description Manages user profiles. A user can create and manage their own
+     *              profile. Admins have read-only access to all profiles.
+     * @path /users/{userId}
+     * @allow (get) An authenticated user with UID 'user-123' reading their own profile at /users/user-123.
+     * @allow (get) An admin reading the profile of 'user-123' at /users/user-123.
+     * @deny (list) Any user attempting to list all documents in the /users collection.
+     * @deny (update) A user trying to change their role from 'User' to 'Administrator'.
+     * @principle Restricts access to a user's own data tree and prevents privilege escalation.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.get('role', '') == 'User' && request.resource.data.get('id', '') == userId;
+      allow update: if isOwner(userId) && isExistingDoc() && request.resource.data.get('role', '') == resource.data.role;
+      allow delete: if isOwner(userId) && isExistingDoc();
+    }
+
+
+    /**
+     * @description Top-level collection for all Gemini Canvases. Access is granted to the
+     *              owner, users it's shared with, and admins (read-only).
+     * @path /geminiCanvases/{canvasId}
+     * @allow (create) An authenticated user creating a new canvas, setting `ownerId` to their own UID.
+     * @allow (get) A user whose UID is in the `sharedWithUserIds` array reading the canvas.
+     * @deny (delete) A user in `sharedWithUserIds` trying to delete the canvas; only the owner can.
+     * @deny (update) Any user trying to change the `ownerId` of an existing canvas.
+     * @principle Enforces document ownership and collaborative access via a denormalized list of members.
+     */
+    match /geminiCanvases/{canvasId} {
+      // Owner, collaborator, or admin can get the document.
+      allow get: if (isExistingDoc() && (isOwner(resource.data.ownerId) || request.auth.uid in resource.data.sharedWithUserIds)) || isAdmin();
+
+      // Admins can list all. Users can only list canvases they own via a constrained query.
+      allow list: if isAdmin() || (isSignedIn() && request.query.get('ownerId') == request.auth.uid);
+
+      // Any signed-in user can create a canvas, but must correctly assign themselves as owner.
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+
+      // Only the owner can change sharing settings. Owner and collaborators can edit content.
+      allow update: if isExistingDoc() && (isOwner(resource.data.ownerId) || request.auth.uid in resource.data.sharedWithUserIds) && request.resource.data.ownerId == resource.data.ownerId;
+      
+      // Only the owner can delete their own canvas.
+      allow delete: if isExistingDoc() && isOwner(resource.data.ownerId);
+    }
+
+
+    /**
+     * @description User-specific subcollection of canvases, primarily for easy querying.
+     *              Rules ensure that the path owner is the true owner of the documents within.
+     * @path /users/{userId}/geminiCanvases/{canvasId}
+     * @allow (create) User 'user-123' creating a canvas at /users/user-123/geminiCanvases/canvas-abc.
+     * @allow (list) User 'user-123' listing all their canvases from the /users/user-123/geminiCanvases subcollection.
+     * @deny (create) User 'user-456' trying to create a canvas at /users/user-123/geminiCanvases/canvas-xyz.
+     * @deny (update) User 'user-123' trying to change the `ownerId` field on an existing canvas within this subcollection.
+     * @principle Enforces strict ownership based on the document's path and ensures relational integrity.
+     */
+    match /users/{userId}/geminiCanvases/{canvasId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && request.resource.data.ownerId == userId;
+      allow update: if isOwner(userId) && isExistingDoc() && request.resource.data.ownerId == resource.data.ownerId;
+      allow delete: if isOwner(userId) && isExistingDoc();
+    }
+  }
+}

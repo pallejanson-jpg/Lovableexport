@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user within the application, storing their profile information and permissions.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user entity."
+        },
+        "username": {
+          "type": "string",
+          "description": "User's login ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User's display name."
+        },
+        "profileImageURL": {
+          "type": "string",
+          "description": "URL of the user's profile image.",
+          "format": "uri"
+        },
+        "role": {
+          "type": "string",
+          "description": "User's role (Administrator or User)."
+        },
+        "language": {
+          "type": "string",
+          "description": "Preferred language of the user (English or Swedish)."
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "displayName",
+        "role",
+        "language"
+      ]
+    },
+    "GeminiCanvas": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "GeminiCanvas",
+      "type": "object",
+      "description": "Represents a Gemini Canvas creation.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Gemini Canvas."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N GeminiCanvas)"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the Gemini Canvas."
+        },
+        "creationDate": {
+          "type": "string",
+          "description": "Date and time when the canvas was created.",
+          "format": "date-time"
+        },
+        "lastModified": {
+          "type": "string",
+          "description": "Date and time when the canvas was last modified.",
+          "format": "date-time"
+        },
+        "canvasData": {
+          "type": "string",
+          "description": "The data representing the canvas content (e.g., JSON or base64 encoded)."
+        },
+        "sharedWithUserIds": {
+          "type": "array",
+          "description": "References to Users with whom the canvas is shared. (Relationship: GeminiCanvas N:N User)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "creationDate",
+        "lastModified",
+        "canvasData"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information. User ID is used as the document ID. Includes user role (Administrator/User) for DBAC.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "Unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/geminiCanvases/{canvasId}",
+        "definition": {
+          "entityName": "GeminiCanvas",
+          "schema": {
+            "$ref": "#/backend/entities/GeminiCanvas"
+          },
+          "description": "Stores Gemini Canvas data. Includes denormalized 'ownerId' for authorization independence.",
+          "params": [
+            {
+              "name": "canvasId",
+              "description": "Unique identifier for the Gemini Canvas."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/geminiCanvases/{canvasId}",
+        "definition": {
+          "entityName": "GeminiCanvas",
+          "schema": {
+            "$ref": "#/backend/entities/GeminiCanvas"
+          },
+          "description": "Subcollection of Gemini Canvases for a specific user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "Unique identifier for the user."
+            },
+            {
+              "name": "canvasId",
+              "description": "Unique identifier for the Gemini Canvas."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore data structure is designed to support the MDP application, focusing on user management, Gemini Canvas creation and collaborative editing. It prioritizes Authorization Independence using denormalization and structural segregation for secure `list` operations (QAPs). \n\n*   `/users/{userId}`: Stores user profile data. The path-based ownership ensures private user data and easy management via security rules.\n*   `/geminiCanvases/{canvasId}`: Stores all Gemini Canvas data. Each canvas contains an `ownerId` to record ownership. This top-level collection avoids hierarchy and enables independent authorization.\n*   `/users/{userId}/geminiCanvases/{canvasId}`: This subcollection enables easy querying of canvases owned by a specific user.\n\n**Authorization Independence & DBAC:** The `GeminiCanvas` entity includes the `ownerId` field, denormalizing ownership for simplified security rules that do not require `get()` calls to parent documents. User roles (Administrator/User) are stored directly in the `User` document, enabling DBAC (Database-Based Access Control). There is no reliance on custom claims.\n\n**QAPs (Rules are not Filters):** The segregation of user data (`/users/{userId}`) and canvas data (`/geminiCanvases/{canvasId}`) ensures that `list` operations can be securely implemented. For example, listing all public canvases, or all canvases owned by a specific user can be implemented without exposing private data.\n"
+  }
+}
