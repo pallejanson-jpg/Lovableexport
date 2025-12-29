@@ -10,6 +10,7 @@ import { AppContext } from '@/app/page';
 const KpiCard = ({ title, value, icon: Icon }: {title:string, value: string | number, icon: React.ElementType}) => {
     const { theme } = React.useContext(AppContext);
     const t = THEMES[theme];
+    const isLight = theme === 'light';
     return (
         <div className={`${t.card} border ${t.border} rounded-lg p-4 h-full flex flex-col justify-between`}>
             <div>
@@ -39,13 +40,13 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onOpen2D, onOpen3D
         <div className={`${t.card} border ${t.border} rounded-xl p-4 sm:p-6 mt-6`}>
             <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}>Snabbåtgärder</h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 text-xs">
-                <AppButton variant="ghost" onClick={() => onShowAssets(facility)} className="!justify-start sm:!justify-center"><Package size={14}/> Assets</AppButton>
-                <AppButton variant="ghost" onClick={() => onShowRooms(facility)} className="!justify-start sm:!justify-center"><DoorClosed size={14}/> Rum</AppButton>
-                <AppButton variant="ghost" onClick={onOpenMap} className="!justify-start sm:!justify-center"><Globe size={14}/> Karta</AppButton>
-                <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)} className="!justify-start sm:!justify-center"><Network size={14}/> Navigator</AppButton>
-                <AppButton variant="ghost" onClick={onOpen2D} className="!justify-start sm:!justify-center"><LayoutGrid size={14}/> 2D</AppButton>
-                <AppButton variant="ghost" onClick={onOpen3D} className="!justify-start sm:!justify-center"><Cuboid size={14}/> 3D</AppButton>
-                <AppButton variant="ghost" onClick={onOpen360} className="!justify-start sm:!justify-center"><View size={14}/> 360+</AppButton>
+                <AppButton variant="ghost" onClick={() => onShowAssets(facility)} className="!justify-start sm:!justify-center gap-2"><Package size={14}/> Assets</AppButton>
+                <AppButton variant="ghost" onClick={() => onShowRooms(facility)} className="!justify-start sm:!justify-center gap-2"><DoorClosed size={14}/> Rum</AppButton>
+                <AppButton variant="ghost" onClick={onOpenMap} className="!justify-start sm:!justify-center gap-2"><Globe size={14}/> Karta</AppButton>
+                <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)} className="!justify-start sm:!justify-center gap-2"><Network size={14}/> Navigator</AppButton>
+                <AppButton variant="ghost" onClick={onOpen2D} className="!justify-start sm:!justify-center gap-2"><LayoutGrid size={14}/> 2D</AppButton>
+                <AppButton variant="ghost" onClick={onOpen3D} className="!justify-start sm:!justify-center gap-2"><Cuboid size={14}/> 3D</AppButton>
+                <AppButton variant="ghost" onClick={onOpen360} className="!justify-start sm:!justify-center gap-2"><View size={14}/> 360+</AppButton>
             </div>
         </div>
     )
@@ -76,7 +77,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 
     return (
          <div className={`absolute inset-0 z-40 ${t.bg} flex flex-col animate-in fade-in duration-300`}>
-            <AppButton onClick={onClose} variant="ghost" className={`absolute top-4 right-4 h-10 w-10 p-0 z-50 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full ${t.text}`}><XIcon size={20} /></AppButton>
+            <AppButton onClick={onClose} variant="ghost" className={`absolute top-4 right-4 h-10 w-10 p-0 z-50 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full text-white`}><XIcon size={20} /></AppButton>
             
             {/* Hero Section */}
             <div className="relative w-full shrink-0">
