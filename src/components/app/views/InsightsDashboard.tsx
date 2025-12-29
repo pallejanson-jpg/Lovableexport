@@ -64,7 +64,7 @@ const MOCK_DATA = {
     }
 };
 
-const InsightsDashboard = ({ apiConfig }: { apiConfig: any }) => {
+const InsightsDashboard = () => {
     const [timePeriod, setTimePeriod] = useState<TimePeriod>('quarter');
     const [facilities, setFacilities] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -75,18 +75,9 @@ const InsightsDashboard = ({ apiConfig }: { apiConfig: any }) => {
 
     useEffect(() => {
         const loadData = async () => {
-            if (!apiConfig) {
-                setLoading(false);
-                toast({
-                    variant: "destructive",
-                    title: "API Configuration Missing",
-                    description: "Cannot fetch insights data without API config.",
-                });
-                return;
-            }
             setLoading(true);
             try {
-                const facilityData = await fetchAssetPlusData([["category", "=", "Building"]], apiConfig);
+                const facilityData = await fetchAssetPlusData([["category", "=", "Building"]]);
                 const facilitiesWithNames = facilityData.map((f: any) => ({
                     ...f,
                     name: f.commonName || f.buildingCommonName || f.name || 'Unnamed Building'
@@ -104,7 +95,7 @@ const InsightsDashboard = ({ apiConfig }: { apiConfig: any }) => {
             }
         };
         loadData();
-    }, [toast, apiConfig]);
+    }, [toast]);
     
     const currentData = MOCK_DATA[timePeriod];
     const { kpis } = currentData;

@@ -1,28 +1,37 @@
 'use server';
 
-interface SerializableApiConfig {
-    tokenUrl: string;
-    apiUrl: string;
-    clientId: string;
-    subscriptionKey: string;
-    username: string;
-    password?: string;
-}
+// This is a placeholder for the actual API configuration.
+// In a real application, this would come from a secure source.
+const ASSET_PLUS_CONFIG = {
+    tokenUrl: "https://sso-test.serviceworksglobal.cloud/realms/AssetPlusStaging/protocol/openid-connect/token",
+    apiUrl: "https://stage-demo-asset-plus.serviceworksglobal.cloud/api/v1/AssetDB",
+    clientId: "asset-api",
+    subscriptionKey: "e132b81e-45ba-43a3-8513-83d77ab2dbb7",
+    username: "paljanson@swg.com",
+    password: "Huggej2050!" 
+};
+
+let tokenCache = {
+    accessToken: '',
+    expiresAt: 0
+};
 
 /**
- * Fetches a fresh authentication token from Asset+.
+ * Fetches a fresh authentication token from Asset+ if the cached one is expired.
  * This function is not exposed to the client.
  */
-const getFreshToken = async (apiConfig: SerializableApiConfig): Promise<string> => {
-    const params = new URLSearchParams();
-    params.append('grant_type', 'password');
-    params.append('client_id', apiConfig.clientId);
-    params.append('username', apiConfig.username);
-    if (apiConfig.password) {
-        params.append('password', apiConfig.password);
+const getAuthToken = async (): Promise<string> => {
+    if (tokenCache.accessToken && Date.now() < tokenCache.expiresAt) {
+        return tokenCache.accessToken;
     }
 
-    const response = await fetch(apiConfig.tokenUrl, {
+    const params = new URLSearchParams();
+    params.append('grant_type', 'password');
+    params.append('client_id', ASSET_PLUS_CONFIG.clientId);
+    params.append('username', ASSET_PLUS_CONFIG.username);
+    params.append('password', ASSET_PLUS_CONFIG.password);
+
+    const response = await fetch(ASSET_PLUS_CONFIG.tokenUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: params,
@@ -34,27 +43,32 @@ const getFreshToken = async (apiConfig: SerializableApiConfig): Promise<string> 
         console.error("Asset+ Token Renewal failed:", errorBody);
         throw new Error(`Could not renew token: ${response.status}`);
     }
+
     const data = await response.json();
-    return data.access_token;
+    tokenCache = {
+        accessToken: data.access_token,
+        expiresAt: Date.now() + (data.expires_in - 60) * 1000 // Refresh 1 minute before expiry
+    };
+
+    return tokenCache.accessToken;
 };
 
 
 /**
  * Fetches asset data from the AssetPlus API based on a filter.
  * @param filter - The filter to apply to the data fetch.
- * @param apiConfig - The serializable API configuration object.
  * @returns The consolidated data returned from the API.
  */
-export async function fetchAssetPlusData(filter: any[], apiConfig: SerializableApiConfig): Promise<any[]> {
-    const token = await getFreshToken(apiConfig);
+export async function fetchAssetPlusData(filter: any[]): Promise<any[]> {
+    const token = await getAuthToken();
 
     const payload = { 
-        outputType: "raw", 
-        apiKey: apiConfig.subscriptionKey,
+        outputType: "consolidated", 
+        apiKey: ASSET_PLUS_CONFIG.subscriptionKey,
         filter: filter 
     };
 
-    const apiUrl = `${apiConfig.apiUrl.replace(/\/+$/, '')}/PublishDataServiceGetMerged`;
+    const apiUrl = `${ASSET_PLUS_CONFIG.apiUrl.replace(/\/+$/, '')}/PublishDataServiceGetMerged`;
     console.log("Fetching from Asset+ with payload:", JSON.stringify(payload));
 
     const response = await fetch(apiUrl, { 
@@ -62,7 +76,7 @@ export async function fetchAssetPlusData(filter: any[], apiConfig: SerializableA
         headers: { 
             'Authorization': `Bearer ${token}`, 
             'Content-Type': 'application/json',
-            'Ocp-Apim-Subscription-Key': apiConfig.subscriptionKey 
+            'Ocp-Apim-Subscription-Key': ASSET_PLUS_CONFIG.subscriptionKey 
         }, 
         body: JSON.stringify(payload),
         cache: 'no-store'
@@ -74,29 +88,29 @@ export async function fetchAssetPlusData(filter: any[], apiConfig: SerializableA
         throw new Error(`API Error: ${response.status} - ${errorBody}`);
     }
 
-    const result = await response.json(); 
+    const result = await response.json();
     return result.data || [];
 }
+
 
 /**
  * Updates an object in Asset+
  * @param data - The data object to update. Must contain an fmGuid.
- * @param apiConfig - The serializable API configuration object.
  * @returns The result from the API.
  */
-export async function updateAssetPlus(data: any, apiConfig: SerializableApiConfig): Promise<any> {
+export async function updateAssetPlus(data: any): Promise<any> {
     if (!data.fmGuid) {
         throw new Error("fmGuid is required to update an object in Asset+.");
     }
     
-    const accessToken = await getFreshToken(apiConfig);
+    const accessToken = await getAuthToken();
 
-    const updateResponse = await fetch(`${apiConfig.apiUrl}/EditObject?hasFileUpload=false`, {
+    const updateResponse = await fetch(`${ASSET_PLUS_CONFIG.apiUrl}/EditObject?hasFileUpload=false`, {
         method: 'PUT',
         headers: {
             'Authorization': `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
-            'Ocp-Apim-Subscription-Key': apiConfig.subscriptionKey
+            'Ocp-Apim-Subscription-Key': ASSET_PLUS_CONFIG.subscriptionKey
         },
         body: JSON.stringify(data),
         cache: 'no-store'

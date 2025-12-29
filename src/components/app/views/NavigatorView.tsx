@@ -11,10 +11,9 @@ import { THEMES } from '@/lib/constants';
 interface NavigatorViewProps {
     onNodeClick: (node: any) => void;
     onShowMatrix: (node: any) => void;
-    apiConfig: any;
 }
 
-const NavigatorView = ({ onNodeClick, onShowMatrix, apiConfig }: NavigatorViewProps) => {
+const NavigatorView = ({ onNodeClick, onShowMatrix }: NavigatorViewProps) => {
     const [treeData, setTreeData] = useState<any[]>([]);
     const [isNavigatorLoading, setIsNavigatorLoading] = useState(false);
     const { toast } = useToast();
@@ -64,21 +63,13 @@ const NavigatorView = ({ onNodeClick, onShowMatrix, apiConfig }: NavigatorViewPr
     };
     
     const fetchNavigatorData = useCallback(async () => {
-        if (!apiConfig) {
-            toast({
-                variant: "destructive",
-                title: "API Configuration Missing",
-                description: "Cannot fetch navigator data without API config.",
-            });
-            return;
-        }
         setIsNavigatorLoading(true);
         try {
             const navigatorObjects = await fetchAssetPlusData([
                 ["category", "=", "Building"],
                 "or",
                 ["category", "=", "Building Storey"]
-            ], apiConfig);
+            ]);
             const constructedTree = buildTree(navigatorObjects);
             setTreeData(constructedTree);
         } catch (e: any) {
@@ -90,7 +81,7 @@ const NavigatorView = ({ onNodeClick, onShowMatrix, apiConfig }: NavigatorViewPr
         } finally {
             setIsNavigatorLoading(false);
         }
-    }, [toast, apiConfig]);
+    }, [toast]);
 
     useEffect(() => {
         fetchNavigatorData();

@@ -1,4 +1,4 @@
-import { BarChart2, Building2, Box, Zap, Archive, Radar, KeyRound } from 'lucide-react';
+import { BarChart2, Building2, Box, Zap, Archive, Radar } from 'lucide-react';
 
 export const CESIUM_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI3MzYxODRjMi0xMjRhLTQxYWQtYWE1Zi1mMjc3ZjNkOWExYjMiLCJpZCI6MjgyMTIyLCJpYXQiOjE3NDEzMzMwMzB9.Dg4SiqhsUDZNi0qRXDPRziso3xpEkyZYKom_iUGjSLM";
 
@@ -24,56 +24,23 @@ export const BUILDING_IMAGES = [
 
 export const THEMES: Record<string, Record<string, string>> = {
     dark: {
-        bg: 'bg-black', bgSec: 'bg-zinc-900', border: 'border-zinc-800',
+        bg: 'bg-black', bgSec: 'bg-zinc-900', border: 'border-zinc-700',
         text: 'text-zinc-50', textSec: 'text-zinc-400', accent: 'text-blue-500',
         card: 'bg-zinc-900', input: 'bg-zinc-800', hover: 'hover:bg-zinc-800'
     },
     light: {
-        bg: 'bg-zinc-100', bgSec: 'bg-zinc-50', border: 'border-zinc-200',
-        text: 'text-zinc-900', textSec: 'text-zinc-500', accent: 'text-blue-600',
-        card: 'bg-white', input: 'bg-white', hover: 'hover:bg-zinc-200/50'
+        bg: 'bg-zinc-100', bgSec: 'bg-white', border: 'border-zinc-200',
+        text: 'text-zinc-900', textSec: 'text-zinc-600', accent: 'text-blue-600',
+        card: 'bg-white', input: 'bg-white', hover: 'hover:bg-zinc-100'
     }
 };
 
+
 export const DEFAULT_APP_CONFIGS: Record<string, any> = {
-    applications: {
-        insights: { label: 'Insights', url: '', icon: BarChart2, openMode: 'internal', username: '', password: '' },
-        fma_plus: { label: 'FMA+', url: 'https://swg-demo.bim.cloud/', icon: Building2, openMode: 'external', username: '', password: '' },
-        asset_plus: { label: 'Asset+', url: '', icon: Box, openMode: 'internal', username: '', password: '' },
-        iot: { label: 'IOT+', url: '', icon: Zap, openMode: 'internal', username: '', password: '' },
-        original_archive: { label: 'OA+', url: '', icon: Archive, openMode: 'internal', username: '', password: '' },
-        radar: { label: '360+', url: '', icon: Radar, openMode: 'internal', username: '', password: '' },
-    },
-    apis: {
-        asset_plus: { 
-            label: 'Asset+',
-            icon: Box,
-            tokenUrl: "https://sso-test.serviceworksglobal.cloud/realms/AssetPlusStaging/protocol/openid-connect/token",
-            apiUrl: "https://stage-demo-asset-plus.serviceworksglobal.cloud/api/v1/AssetDB",
-            clientId: "asset-api",
-            subscriptionKey: "e132b81e-45ba-43a3-8513-83d77ab2dbb7",
-            username: "paljanson@swg.com",
-            password: "Huggej2050!" 
-        },
-        iot_plus: {
-            label: 'IoT+',
-            icon: Zap,
-            tokenUrl: "",
-            apiUrl: "",
-            clientId: "",
-            subscriptionKey: "",
-            username: "",
-            password: ""
-        },
-        ivion: {
-            label: 'Ivion+',
-            icon: KeyRound,
-            tokenUrl: "",
-            apiUrl: "",
-            clientId: "",
-            subscriptionKey: "",
-            username: "",
-            password: ""
-        }
-    }
+    insights: { label: 'Insights', url: '', icon: BarChart2, openMode: 'internal', username: '', password: '' },
+    fma_plus: { label: 'FMA+', url: 'https://swg-demo.bim.cloud/', icon: Building2, openMode: 'external', username: '', password: '' },
+    asset_plus: { label: 'Asset+', url: '', icon: Box, openMode: 'internal', username: '', password: '' },
+    iot: { label: 'IOT+', url: '', icon: Zap, openMode: 'internal', username: '', password: '' },
+    original_archive: { label: 'OA+', url: '', icon: Archive, openMode: 'internal', username: '', password: '' },
+    radar: { label: '360+', url: '', icon: Radar, openMode: 'internal', username: '', password: '' },
 };

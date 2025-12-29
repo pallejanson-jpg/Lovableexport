@@ -37,7 +37,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 import { useUser, useAuth } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { signOut, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
+import { signOut } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 
@@ -88,7 +88,7 @@ function AppContent() {
     const isLight = theme === 'light';
 
     const getSerializableApiConfig = (apiId: string) => {
-        const config = appConfigs.apis[apiId];
+        const config = appConfigs[apiId];
         if (!config) return null;
         const { icon, label, ...serializableConfig } = config;
         return serializableConfig;
@@ -96,19 +96,8 @@ function AppContent() {
 
     const fetchPortfolioData = useCallback(async () => {
         setIsLoadingData(true);
-        const serializableConfig = getSerializableApiConfig('asset_plus');
-        if (!serializableConfig) {
-            toast({
-                variant: "destructive",
-                title: "API Configuration Missing",
-                description: "Asset+ API configuration not found.",
-            });
-            setIsLoadingData(false);
-            return;
-        }
-
         try {
-            const facilityObjects = await fetchAssetPlusData([["category", "=", "Building"]], serializableConfig);
+            const facilityObjects = await fetchAssetPlusData([["category", "=", "Building"]]);
             
             if (!facilityObjects || facilityObjects.length === 0) {
                  toast({
@@ -155,7 +144,7 @@ function AppContent() {
         } finally {
             setIsLoadingData(false);
         }
-    }, [toast, appConfigs.apis]);
+    }, [toast]);
     
     useEffect(() => {
         if(user) {
@@ -174,13 +163,8 @@ function AppContent() {
     }, []);
 
     const handleSaveObject = async (updatedData: any) => {
-        const serializableConfig = getSerializableApiConfig('asset_plus');
-        if (!serializableConfig) {
-             toast({ variant: "destructive", title: "API Config Missing" });
-             return;
-        }
         try {
-            await (await import('@/services/asset-plus-service')).updateAssetPlus(updatedData, serializableConfig);
+            await (await import('@/services/asset-plus-service')).updateAssetPlus(updatedData);
             toast({ title: "Saved!", description: `${updatedData.name || 'Object'} has been updated.` });
             setEditingObject(null);
             await fetchPortfolioData();
@@ -254,20 +238,9 @@ function AppContent() {
     const openRoomList = (facility: any) => { setModalFacility(facility); setIsRoomListOpen(true); }
     const openCreateAsset = (facility: any) => { setModalFacility(facility); setIsCreateAssetOpen(true); }
 
-     const handleLogin = async () => {
-        const provider = new GoogleAuthProvider();
-        try {
-            await signInWithPopup(auth, provider);
-            setUserMenuOpen(false);
-            router.push('/');
-        } catch (error) {
-            console.error("Login failed:", error);
-            toast({
-                variant: 'destructive',
-                title: 'Login Failed',
-                description: 'Could not log in with Google.'
-            });
-        }
+     const handleLogin = () => {
+        router.push('/login');
+        setUserMenuOpen(false);
     };
 
     const handleLogout = async () => {
@@ -322,13 +295,13 @@ function AppContent() {
                 <UserX size={48} className="text-red-500" />
                 <h2 className="text-2xl font-bold">You are not logged in</h2>
                 <p className={t.textSec}>Please log in to access the application.</p>
-                <Button variant="primary" onClick={handleLogin}>
-                    <LogIn className="mr-2"/> Log in with Google
+                <Button variant="default" onClick={handleLogin}>
+                    <LogIn className="mr-2"/> Log in
                 </Button>
             </div>
         }
 
-        if (activeApp === 'insights') return <InsightsDashboard apiConfig={getSerializableApiConfig('asset_plus')} />;
+        if (activeApp === 'insights') return <InsightsDashboard />;
         
         if (selectedFacility) {
             return (
@@ -413,12 +386,11 @@ function AppContent() {
                 <NavigatorView
                     onNodeClick={(node) => setEditingObject(node)}
                     onShowMatrix={(node) => console.log("Show matrix for", node)}
-                    apiConfig={getSerializableApiConfig('asset_plus')}
                 />
             );
         }
 
-        const currentAppConfig = appConfigs.applications[activeApp];
+        const currentAppConfig = appConfigs[activeApp];
         if (currentAppConfig && currentAppConfig.url) {
             return (
                 <div className={`h-full w-full ${t.bg} flex flex-col`}>
@@ -436,8 +408,8 @@ function AppContent() {
     
     const renderMobileNav = () => {
         const primaryAppKeys = ['insights', 'fma_plus', 'asset_plus', 'iot'];
-        const primaryApps = primaryAppKeys.map(key => [key, appConfigs.applications[key]]).filter(([,cfg]) => cfg);
-        const secondaryApps = Object.entries(appConfigs.applications).filter(([key]) => !primaryAppKeys.includes(key));
+        const primaryApps = primaryAppKeys.map(key => [key, appConfigs[key]]).filter(([,cfg]) => cfg);
+        const secondaryApps = Object.entries(appConfigs).filter(([key]) => !primaryAppKeys.includes(key));
         
         const handleMoreMenuClick = (e: React.MouseEvent) => {
             e.stopPropagation();
@@ -525,7 +497,7 @@ function AppContent() {
                         <nav className="flex-1 p-2 space-y-1">
                             <AppButton onClick={() => { setActiveApp('home'); setSelectedFacility(null); }} variant={activeApp === 'home' ? 'default' : 'ghost'} className={`w-full !justify-start gap-3`} title={isSidebarExpanded ? "" : "Home"}><Home size={18} /><span className={`${!isSidebarExpanded && 'hidden'}`}>Home</span></AppButton>
                             <div className={`h-px ${t.border} my-2 mx-1`} />
-                            {Object.entries(appConfigs.applications).map(([key, cfg]: [string, any]) => {
+                            {Object.entries(appConfigs).map(([key, cfg]: [string, any]) => {
                                 const IconComp = cfg.icon || Box;
                                 return (
                                     <AppButton key={key} onClick={() => { if (cfg.openMode === 'external' && cfg.url) { window.open(cfg.url, '_blank'); } else { setActiveApp(key); } }} variant={activeApp === key ? 'default' : 'ghost'} className="w-full !justify-start gap-3" title={isSidebarExpanded ? "" : String(cfg.label)} >
@@ -607,7 +579,7 @@ function AppContent() {
                                                 <AppButton onClick={handleLogout} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2 text-red-500 hover:!bg-red-500/10 hover:!text-red-500"><LogOut size={14} /> Logga ut</AppButton>
                                             </>
                                         ) : (
-                                            <AppButton onClick={handleLogin} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><LogIn size={14} /> Logga in med Google</AppButton>
+                                            <AppButton onClick={handleLogin} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><LogIn size={14} /> Logga in</AppButton>
                                         )}
                                     </div>
                                 )}
@@ -646,7 +618,7 @@ function AppContent() {
                 {editingObject && <ObjectEditModal isOpen={!!editingObject} onClose={() => setEditingObject(null)} object={editingObject} onSave={handleSaveObject} />}
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} facilities={facilities} initialAssistant={aiAssistantType} />
                 {modalFacility && <AssetListModal isOpen={isAssetListOpen} onClose={() => setIsAssetListOpen(false)} facility={modalFacility} allData={allData} />}
-                {modalFacility && <SpaceListModal isOpen={isRoomListOpen} onClose={() => setIsRoomListOpen(false)} facility={modalFacility} apiConfig={getSerializableApiConfig('asset_plus')}/>}
+                {modalFacility && <SpaceListModal isOpen={isRoomListOpen} onClose={() => setIsRoomListOpen(false)} facility={modalFacility} />}
                 {modalFacility && <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={modalFacility} onSave={handleCreateAsset} />}
             </div>
         </AppContext.Provider>
