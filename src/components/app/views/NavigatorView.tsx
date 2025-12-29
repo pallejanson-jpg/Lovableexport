@@ -35,12 +35,13 @@ const NavigatorView = ({ onNodeClick, onShowMatrix }: NavigatorViewProps) => {
         for (const item of itemMap.values()) {
             const parentGuid = item.parentFmGuid;
             if (parentGuid && itemMap.has(parentGuid)) {
+                // This is a child, find its parent and add it to the parent's children array.
                 const parent = itemMap.get(parentGuid);
                 if (parent) {
                     parent.children.push(item);
                 }
-            } else if (item.category === 'Building') {
-                // If it has no parent but is a building, it's a root.
+            } else {
+                // This is a root node (has no parent in the fetched data).
                 roots.push(item);
             }
         }
@@ -60,7 +61,8 @@ const NavigatorView = ({ onNodeClick, onShowMatrix }: NavigatorViewProps) => {
         // Sort root buildings alphabetically
         roots.sort((a, b) => (a.commonName || a.name || "").localeCompare(b.commonName || b.name || ""));
         
-        return roots;
+        // Filter out any non-building roots, just in case
+        return roots.filter(item => item.category === 'Building');
     };
     
     const fetchNavigatorData = useCallback(async () => {
