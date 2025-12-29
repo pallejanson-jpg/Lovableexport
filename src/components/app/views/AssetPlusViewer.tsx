@@ -39,71 +39,33 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
     const auth = useAuth();
     const viewerRef = useRef<any>(null);
     const [status, setStatus] = useState<Status>({ loading: true, message: 'Startar visaren...', isError: false });
-    const isInitializing = useRef(false);
 
     useEffect(() => {
         let isMounted = true;
 
-        const loadScript = (src: string): Promise<void> => {
-            return new Promise((resolve, reject) => {
-                const existingScript = document.querySelector(`script[src='${src}']`);
-                if (existingScript) {
-                    resolve();
-                    return;
-                }
-                const script = document.createElement('script');
-                script.src = src;
-                script.async = false; // Ensure sequential loading
-                script.onload = () => resolve();
-                script.onerror = () => reject(new Error(`Kunde inte ladda skript: ${src}`));
-                document.body.appendChild(script);
-            });
-        };
-
-        const loadStyle = (href: string): Promise<void> => {
-            return new Promise((resolve, reject) => {
-                if (document.querySelector(`link[href='${href}']`)) {
-                    resolve();
-                    return;
-                }
-                const link = document.createElement('link');
-                link.rel = 'stylesheet';
-                link.href = href;
-                link.onload = () => resolve();
-                link.onerror = () => reject(new Error(`Kunde inte ladda stilmall: ${href}`));
-                document.head.appendChild(link);
-            });
-        };
+        // Add body classes
+        const body = document.body;
+        const classesToAdd = ["dx-device-desktop", "dx-device-generic", "dx-theme-material", "dx-theme-material-typography"];
+        body.classList.add(...classesToAdd);
+        body.style.height = "100%";
+        body.style.margin = "0px";
 
         const initViewer = async () => {
-            if (!isMounted || !facility?.fmGuid || isInitializing.current) {
+            if (typeof window.assetplusviewer !== 'function') {
+                if (isMounted) {
+                    setStatus({ loading: false, isError: true, message: 'Laddningen misslyckades', details: 'Visningsfunktionen är inte tillgänglig. Kontrollera att skripten laddats korrekt.' });
+                }
                 return;
             }
-            isInitializing.current = true;
+
+            if (!isMounted) return;
 
             try {
-                // Step 1: Load CSS
-                setStatus({ loading: true, message: 'Laddar CSS för visaren...', isError: false });
-                await loadStyle('https://unpkg.com/devextreme@23.2.3/dist/css/dx.light.css');
-                await loadStyle('/vendor/assetplusviewer/assetplusviewer.css');
-                
-                // Step 2: Load JS libraries sequentially
-                setStatus({ loading: true, message: 'Laddar DevExtreme-bibliotek...', isError: false });
-                await loadScript('https://unpkg.com/devextreme@23.2.3/dist/js/dx.all.js');
-
-                setStatus({ loading: true, message: 'Laddar Asset+ visningsbibliotek...', isError: false });
-                await loadScript('/vendor/assetplusviewer/assetplusviewer.umd.min.js');
-
-                if (typeof window.assetplusviewer !== 'function') {
-                    throw new Error("Visningsfunktionen (window.assetplusviewer) är inte tillgänglig. Kontrollera att skripten laddats korrekt.");
-                }
-
-                // Step 3: Initialize viewer
                 setStatus({ loading: true, message: 'Initierar visaren...', isError: false });
 
                 const getAccessToken = async (): Promise<string> => {
                     if (!auth.currentUser) {
-                        setStatus(prev => ({...prev, isError: true, message: "Fel: Användaren är inte inloggad.", details: "Kan inte hämta åtkomsttoken."}));
+                         setStatus(prev => ({...prev, isError: true, message: "Fel: Användaren är inte inloggad.", details: "Kan inte hämta åtkomsttoken."}));
                         throw new Error("Användaren är inte inloggad.");
                     }
                     setStatus(prev => ({ ...prev, message: "Hämtar säkerhetstoken..." }));
@@ -144,17 +106,19 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
             } catch (error) {
                 console.error("Failed to initialize Asset+ Viewer:", error);
                 if (isMounted) setStatus({ loading: false, message: `Fel vid initiering av visare`, isError: true, details: error instanceof Error ? error.message : 'Okänt fel' });
-            } finally {
-                 if (isMounted) {
-                    isInitializing.current = false;
-                }
             }
         };
 
-        initViewer();
+        // Defer init until next tick to ensure scripts are processed
+        const timer = setTimeout(initViewer, 0);
 
         return () => {
             isMounted = false;
+            clearTimeout(timer);
+            // Cleanup: remove body classes
+            body.classList.remove(...classesToAdd);
+            body.style.height = "";
+            body.style.margin = "";
             if (viewerRef.current?.clearData) {
                 try {
                     viewerRef.current.clearData();
@@ -168,7 +132,7 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
 
     return (
         <div className="w-full h-full bg-black relative flex flex-col">
-             <header className="absolute top-0 left-0 right-0 p-4 flex justify-between items-center z-10 bg-gradient-to-b from-black/70 to-transparent">
+             <header className="absolute top-0 left-0 right-0 p-4 flex justify-between items-center z-20 bg-gradient-to-b from-black/70 to-transparent">
                  <h3 className="text-white font-bold text-lg">3D Viewer: {facility.name}</h3>
                  <AppButton onClick={onClose} variant="ghost" className="h-10 w-10 p-0 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full text-white">
                     <XIcon size={20} />
@@ -176,7 +140,7 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
             </header>
             
             {(status.loading || status.isError) && (
-                 <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/80 text-white gap-3 p-4 text-center">
+                 <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/80 text-white gap-3 p-4 text-center">
                     {status.loading && <Loader2 className="animate-spin" size={32}/>}
                     {status.isError && <AlertTriangle size={40} className="text-red-500" />}
                     <p className={`font-bold ${status.isError ? 'text-red-400' : 'text-white'}`}>
@@ -186,7 +150,7 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                  </div>
             )}
 
-            <div className="dx-viewport flex-1">
+            <div className="dx-viewport flex-1 h-full w-full">
                 <div 
                     id="AssetPlusViewer" 
                     style={{ 
