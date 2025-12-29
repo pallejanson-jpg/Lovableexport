@@ -120,7 +120,7 @@ const UrlConfigModal = ({ isOpen, onClose, configs, onSave }: { isOpen: boolean,
                     </>
                 );
             case 'labels':
-                return <div className="p-6 text-zinc-500">Label manager coming soon.</div>;
+                return <div className="flex-1 p-6 text-zinc-500 text-center">Label manager coming soon.</div>;
             case 'map':
                 return (
                     <ScrollArea className="flex-1 p-6 space-y-6 overflow-y-auto">
