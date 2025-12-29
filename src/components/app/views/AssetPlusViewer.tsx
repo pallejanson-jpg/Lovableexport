@@ -36,31 +36,66 @@ type Status = {
 const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => void }) => {
     const auth = useAuth();
     const viewerRef = useRef<any>(null);
-    const [status, setStatus] = useState<Status>({ loading: true, message: 'Väntar på visare...', isError: false });
+    const [status, setStatus] = useState<Status>({ loading: true, message: 'Väntar...', isError: false });
+    const isInitializing = useRef(false);
 
     useEffect(() => {
         let isMounted = true;
+
+        const loadScript = (src: string): Promise<void> => {
+            return new Promise((resolve, reject) => {
+                if (document.querySelector(`script[src='${src}']`)) {
+                    resolve();
+                    return;
+                }
+                const script = document.createElement('script');
+                script.src = src;
+                script.onload = () => resolve();
+                script.onerror = () => reject(new Error(`Failed to load script: ${src}`));
+                document.body.appendChild(script);
+            });
+        };
         
+        const loadStyle = (href: string): Promise<void> => {
+            return new Promise((resolve, reject) => {
+                 if (document.querySelector(`link[href='${href}']`)) {
+                    resolve();
+                    return;
+                }
+                const link = document.createElement('link');
+                link.rel = 'stylesheet';
+                link.href = href;
+                link.onload = () => resolve();
+                link.onerror = () => reject(new Error(`Failed to load style: ${href}`));
+                document.head.appendChild(link);
+            });
+        };
+
         const initViewer = async () => {
-            if (!isMounted || !facility?.fmGuid) {
-                setStatus({ loading: false, message: 'Fastighets-GUID saknas.', isError: true });
+            if (!isMounted || !facility?.fmGuid || isInitializing.current) {
                 return;
             }
+            isInitializing.current = true;
             
-            // Prevent re-initialization
-            if (viewerRef.current) return;
-
-            // Wait for the global function to be available
-            if (typeof window.assetplusviewer !== 'function') {
-                setStatus(prev => ({...prev, message: 'Visningsfunktionen är inte tillgänglig. Försöker igen...'}));
-                const waitTimeout = setTimeout(initViewer, 200);
-                return () => clearTimeout(waitTimeout);
-            }
-
             try {
+                setStatus({ loading: true, message: 'Laddar CSS för visaren...', isError: false });
+                await loadStyle('/vendor/assetplusviewer/assetplusviewer.css');
+                await loadStyle('https://unpkg.com/devextreme@23.2.3/dist/css/dx.light.css');
+
+                setStatus({ loading: true, message: 'Laddar DevExtreme-bibliotek...', isError: false });
+                await loadScript('https://unpkg.com/devextreme@23.2.3/dist/js/dx.all.js');
+
+                setStatus({ loading: true, message: 'Laddar Asset+ visningsbibliotek...', isError: false });
+                await loadScript('/vendor/assetplusviewer/assetplusviewer.umd.min.js');
+
+                if (typeof window.assetplusviewer !== 'function') {
+                    throw new Error("window.assetplusviewer är inte en funktion efter laddning.");
+                }
+
+                setStatus({ loading: true, message: 'Initierar visaren...', isError: false });
+
                 const getAccessToken = async (): Promise<string> => {
                     if (!auth.currentUser) {
-                        setStatus({loading: false, message: "Användaren är inte inloggad.", isError: true})
                         throw new Error("Användaren är inte inloggad.");
                     }
                     setStatus(prev => ({ ...prev, message: "Hämtar åtkomsttoken..." }));
@@ -72,9 +107,8 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                     if (isMounted && !modelsLoaded) {
                         setStatus({ loading: false, message: "Timeout: Kunde inte ladda 3D-modeller. Kontrollera om fastigheten har kopplade modeller.", isError: true });
                     }
-                }, 30000); 
+                }, 30000);
 
-                setStatus(prev => ({ ...prev, message: "Anropar visningsfunktionen..." }));
                 const viewerInstance = await window.assetplusviewer(
                     ASSET_PLUS_CONFIG.apiUrl,
                     ASSET_PLUS_CONFIG.subscriptionKey,
@@ -101,6 +135,10 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
             } catch (error) {
                 console.error("Failed to initialize Asset+ Viewer:", error);
                 if (isMounted) setStatus({ loading: false, message: `Fel vid initiering: ${error instanceof Error ? error.message : 'Okänt fel'}`, isError: true });
+            } finally {
+                 if (isMounted) {
+                    isInitializing.current = false;
+                }
             }
         };
 
