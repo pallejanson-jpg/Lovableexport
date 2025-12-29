@@ -36,23 +36,16 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
         let isMounted = true;
         
         const initViewer = async () => {
-            if (typeof window.assetplusviewer !== 'function') {
-                console.error("Asset+ viewer function not available. Retrying...");
-                setTimeout(initViewer, 500); // Retry after a short delay
-                return;
-            }
+            if (!isMounted || !facility?.fmGuid) return;
 
-            if (!isMounted) return;
             setIsLoading(true);
 
             try {
                 const getAccessToken = async (): Promise<string> => {
+                    // This function now has access to the `auth` object from the hook's scope
                     if (!auth.currentUser) {
-                         await new Promise(resolve => setTimeout(resolve, 1000));
-                         if (!auth.currentUser) {
-                            console.error("User not authenticated for Asset+ Viewer.");
-                            throw new Error("User not authenticated.");
-                        }
+                        console.error("User not authenticated for Asset+ Viewer.");
+                        throw new Error("User not authenticated.");
                     }
                     return auth.currentUser.getIdToken();
                 };
@@ -65,7 +58,7 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                     (fmGuids, added, removed) => console.log('FMGUIDs changed:', { fmGuids, added, removed }),
                     () => {
                         console.log('All models loaded');
-                        setIsLoading(false);
+                        if (isMounted) setIsLoading(false);
                     },
                     async (itemId) => true, // isItemIdEditableCallback
                     async (fmGuid) => true  // isFmGuidEditableCallback
@@ -75,9 +68,7 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
 
                 viewerRef.current = viewerInstance;
 
-                if (facility && facility.fmGuid) {
-                    await viewerInstance.setAvailableModelsByFmGuid(facility.fmGuid);
-                }
+                await viewerInstance.setAvailableModelsByFmGuid(facility.fmGuid);
 
             } catch (error) {
                 console.error("Failed to initialize Asset+ Viewer:", error);
@@ -85,10 +76,19 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
             }
         };
 
-        initViewer();
+        // Poll for the existence of the assetplusviewer function
+        const intervalId = setInterval(() => {
+            if (typeof window.assetplusviewer === 'function') {
+                clearInterval(intervalId);
+                initViewer();
+            } else {
+                 console.log("Asset+ viewer function not available yet. Retrying...");
+            }
+        }, 100); // Check every 100ms
 
         return () => {
             isMounted = false;
+            clearInterval(intervalId); // Clear interval on unmount
             viewerRef.current?.clearData?.();
             viewerRef.current = null;
         };
