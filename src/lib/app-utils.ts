@@ -2,9 +2,12 @@
 import { BUILDING_IMAGES, NORDIC_CITIES } from './constants';
 
 export const getRandomImage = (id: string | number) => {
-    if (!id) return BUILDING_IMAGES[0];
-    const index = String(id).charCodeAt(0) % BUILDING_IMAGES.length;
-    return BUILDING_IMAGES[index];
+    if (!id) {
+        // Fallback to a default image if no ID is provided
+        return `https://picsum.photos/seed/default/600/400`;
+    }
+    // Use the ID as a seed for a consistent "random" image from picsum.photos
+    return `https://picsum.photos/seed/${id}/600/400`;
 };
 
 export const getRandomizedCoordinates = () => {
@@ -16,5 +19,3 @@ export const getRandomizedCoordinates = () => {
         lng: city.lng + lngOffset
     };
 };
-
-    
