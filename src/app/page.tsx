@@ -1,4 +1,3 @@
-
 'use client';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { 
@@ -83,35 +82,38 @@ function AppContent() {
     const fetchPortfolioData = useCallback(async () => {
         setIsLoadingData(true);
         try {
-            // Simplified fetch: only get buildings for stability.
-            const facilityObjects = await fetchAssetPlusData([
-                ["category", "=", "Building"]
+            const allObjects = await fetchAssetPlusData([
+                ["category", "=", "Building"],
+                "or",
+                ["category", "=", "Building Storey"]
             ]);
             
-            if (!facilityObjects || facilityObjects.length === 0) {
+            if (!allObjects || allObjects.length === 0) {
                  toast({
                     variant: "default",
                     title: "Inga byggnader hittades",
-                    description: "API-anropet lyckades men returnerade inga byggnader. Kontrollera API-konfigurationen och att det finns objekt med category='Building'.",
+                    description: "API-anropet lyckades men returnerade inga byggnader. Kontrollera API-konfigurationen.",
                 });
                 setFacilities([]);
                 setGroupedFacilities({});
-                setAllData([]); // Clear all data if no buildings are found
+                setAllData([]);
                 setIsLoadingData(false);
                 return;
             }
 
-            // This is now the master list for the entire app (portfolio, search, tree)
-            setAllData(facilityObjects);
+            setAllData(allObjects);
+
+            const facilityObjects = allObjects.filter(obj => obj.category === 'Building');
+            const buildingStoreys = allObjects.filter(obj => obj.category === 'Building Storey');
 
             const facilitiesWithImages = facilityObjects.map((f:any) => ({
                 ...f,
                 name: f.commonName || f.buildingCommonName || f.name || 'Unnamed Building',
                 image: f.image || getRandomImage(f.fmGuid),
                 coordinates: f.coordinates?.lat ? f.coordinates : getRandomizedCoordinates(),
-                area: f.area || 'N/A', // Use actual area if available
-                numberOfLevels: f.numberOfLevels || 'N/A', // Placeholder
-                numberOfSpaces: 0 // Placeholder
+                area: f.area || 'N/A',
+                numberOfLevels: buildingStoreys.filter(bs => bs.parentFmGuid === f.fmGuid).length || 'N/A',
+                numberOfSpaces: 0 
             }));
             
             facilitiesWithImages.sort((a,b) => (a.name || "").localeCompare(b.name || ""));
@@ -139,7 +141,6 @@ function AppContent() {
     }, [toast]);
     
     useEffect(() => {
-        // Single data fetch on initial load
         fetchPortfolioData();
     }, [fetchPortfolioData]);
 
@@ -156,21 +157,29 @@ function AppContent() {
     
     const buildTree = (items: any[]) => {
         if (!items || items.length === 0) return [];
-
+    
         const itemMap = new Map();
         const roots: any[] = [];
     
-        // First pass: create a map of all items and initialize children arrays
+        // Pass 1: Create a map of all items and initialize children arrays
         for (const item of items) {
             itemMap.set(item.fmGuid, { ...item, children: [] });
         }
     
-        // Second pass: build the tree
+        // Pass 2: Build the tree structure by linking children to parents
         for (const item of itemMap.values()) {
-            // Since we only fetch buildings, they are all roots.
-            // This logic can be expanded when more object types are fetched.
-            if (item.category === 'Building') { 
+            if (item.category === 'Building') {
                 roots.push(item);
+            } else if (item.parentFmGuid && itemMap.has(item.parentFmGuid)) {
+                const parent = itemMap.get(item.parentFmGuid);
+                parent.children.push(item);
+            }
+        }
+
+        // Pass 3: Sort children for each node
+        for (const item of itemMap.values()) {
+            if (item.children.length > 0) {
+                item.children.sort((a: any, b: any) => (a.commonName || a.name || "").localeCompare(b.commonName || b.name || ""));
             }
         }
     
@@ -194,7 +203,6 @@ function AppContent() {
             await updateAssetPlus(updatedData);
             toast({ title: "Saved!", description: `${updatedData.name || 'Object'} has been updated.` });
             setEditingObject(null);
-            // Refetch all data to keep things in sync
             await fetchPortfolioData();
         } catch (e: any) {
             toast({ variant: "destructive", title: "Save failed", description: e.message });
@@ -220,7 +228,7 @@ function AppContent() {
                 (item.designation || '').toLowerCase().includes(lowerTerm) ||
                 (item.categoryName || '').toLowerCase().includes(lowerTerm)
             );
-            setSearchResults(results.slice(0, 10)); // Limit to 10 results
+            setSearchResults(results.slice(0, 10));
         } else {
             setSearchResults([]);
         }
@@ -232,11 +240,9 @@ function AppContent() {
         setIsSearchFocused(false);
 
         if (item.category === 'Building' || item.objectType === 2) {
-            // Find the full facility object from the `facilities` state to get all processed data like images
             const facilityDetails = facilities.find(f => f.fmGuid === item.fmGuid) || item;
             setSelectedFacility(facilityDetails);
         } else {
-            // For other object types like rooms or assets, open the edit modal
             setEditingObject(item);
         }
     };
@@ -605,25 +611,3 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
-    
-    
-
-    
-
-    
-
-
-
-
-    
-
-    
-
-    
-
-
-
-
-
-
-
