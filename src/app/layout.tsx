@@ -23,8 +23,8 @@ export default function RootLayout({
         {/* Dependencies for AssetPlusViewer */}
         <link rel="stylesheet" href="https://unpkg.com/devextreme@23.2.3/dist/css/dx.light.css" />
         <link rel="stylesheet" href="/vendor/assetplusviewer/assetplusviewer.css" />
-        <script src="https://unpkg.com/devextreme@23.2.3/dist/js/dx.all.js" async></script>
-        <script src="/vendor/assetplusviewer/assetplusviewer.umd.min.js" async></script>
+        <script src="https://unpkg.com/devextreme@23.2.3/dist/js/dx.all.js"></script>
+        <script src="/vendor/assetplusviewer/assetplusviewer.umd.min.js"></script>
 
         <style>{`
           .scrollbar-thin {

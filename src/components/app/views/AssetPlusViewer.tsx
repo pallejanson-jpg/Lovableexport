@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { X as XIcon, Loader2 } from 'lucide-react';
+import { X as XIcon, Loader2, AlertTriangle } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { useAuth } from '@/firebase';
 import { ASSET_PLUS_CONFIG } from '@/lib/asset-plus-config';
@@ -30,51 +30,46 @@ declare global {
 type Status = {
     loading: boolean;
     message: string;
+    isError: boolean;
 };
 
 const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => void }) => {
     const auth = useAuth();
     const viewerRef = useRef<any>(null);
-    const [status, setStatus] = useState<Status>({ loading: true, message: 'Laddar resurser...' });
+    const [status, setStatus] = useState<Status>({ loading: true, message: 'Väntar på att sidresurser ska laddas...', isError: false });
 
     useEffect(() => {
         let isMounted = true;
         
         const initViewer = async () => {
-            if (!isMounted || !facility?.fmGuid) {
-                setStatus({ loading: false, message: 'Fastighetsdata saknas.' });
-                return;
-            }
-             if (viewerRef.current) {
-                console.log("Visare redan initierad.");
+            if (!isMounted || !facility?.fmGuid || viewerRef.current) {
                 return;
             }
 
             if (typeof window.assetplusviewer !== 'function') {
-                setStatus({ loading: false, message: 'Visningsfunktionen är inte tillgänglig. Kontrollera att skripten laddats korrekt.' });
+                setStatus({ loading: false, message: 'Visningsfunktionen är inte tillgänglig. Kontrollera att skripten laddats korrekt.', isError: true });
                 return;
             }
             
             try {
-                setStatus({ loading: true, message: "Initierar visare..." });
+                setStatus({ loading: true, message: "Initierar visare...", isError: false });
 
                 const getAccessToken = async (): Promise<string> => {
                     if (!auth.currentUser) {
-                         setStatus({ loading: false, message: "Autentiseringsfel: Användaren är inte inloggad." });
-                        throw new Error("User not authenticated.");
+                        throw new Error("Användaren är inte inloggad.");
                     }
-                    setStatus({ loading: true, message: "Hämtar åtkomsttoken..." });
+                    setStatus(prev => ({ ...prev, message: "Hämtar åtkomsttoken..." }));
                     return auth.currentUser.getIdToken();
                 };
 
                 let modelsLoaded = false;
                 const loadTimeout = setTimeout(() => {
                     if (isMounted && !modelsLoaded) {
-                        setStatus({ loading: false, message: "Timeout: Kunde inte ladda 3D-modeller. Kontrollera om fastigheten har kopplade modeller." });
+                        setStatus({ loading: false, message: "Timeout: Kunde inte ladda 3D-modeller. Kontrollera om fastigheten har kopplade modeller.", isError: true });
                     }
-                }, 30000); // 30 second timeout
+                }, 30000); 
 
-                setStatus({ loading: true, message: "Anropar visare..." });
+                setStatus(prev => ({ ...prev, message: "Anropar visningsfunktionen..." }));
                 const viewerInstance = await window.assetplusviewer(
                     ASSET_PLUS_CONFIG.apiUrl,
                     ASSET_PLUS_CONFIG.subscriptionKey,
@@ -82,11 +77,10 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                     (items, added, removed) => console.log('Selection changed:', { items, added, removed }),
                     (fmGuids, added, removed) => console.log('FMGUIDs changed:', { fmGuids, added, removed }),
                     () => {
-                        console.log('allModelsLoadedCallback anropad.');
                         modelsLoaded = true;
                         clearTimeout(loadTimeout);
                         if (isMounted) {
-                            setStatus({ loading: false, message: "" });
+                            setStatus({ loading: false, message: "", isError: false });
                         }
                     },
                     async (itemId) => true,
@@ -96,21 +90,29 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                 if (!isMounted) return;
                 viewerRef.current = viewerInstance;
 
-                setStatus({ loading: true, message: `Laddar modeller för fastighet...` });
+                setStatus(prev => ({ ...prev, message: `Laddar modeller för fastighet...` }));
                 await viewerInstance.setAvailableModelsByFmGuid(facility.fmGuid);
-                console.log(`setAvailableModelsByFmGuid anropad för ${facility.fmGuid}`);
-
 
             } catch (error) {
                 console.error("Failed to initialize Asset+ Viewer:", error);
-                if (isMounted) setStatus({ loading: false, message: `Fel vid initiering: ${error instanceof Error ? error.message : 'Okänt fel'}` });
+                if (isMounted) setStatus({ loading: false, message: `Fel vid initiering: ${error instanceof Error ? error.message : 'Okänt fel'}`, isError: true });
             }
         };
 
-        initViewer();
+        const handleLoad = () => {
+            console.log("Window onload event fired. Attempting to init viewer.");
+            initViewer();
+        };
+
+        if (document.readyState === 'complete') {
+            initViewer();
+        } else {
+            window.addEventListener('load', handleLoad);
+        }
 
         return () => {
             isMounted = false;
+            window.removeEventListener('load', handleLoad);
             if (viewerRef.current) {
                 try {
                     viewerRef.current.clearData?.();
@@ -132,18 +134,18 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
             </header>
             
             {status.loading && (
-                 <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/70 text-white gap-3">
+                 <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/70 text-white gap-3 p-4 text-center">
                     <Loader2 className="animate-spin" size={32}/>
                     <p>{status.message}</p>
                  </div>
             )}
-             {!status.loading && status.message && (
-                 <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/70 text-white gap-3 text-center p-4">
+             {status.isError && (
+                 <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/80 text-white gap-3 text-center p-4">
+                    <AlertTriangle size={40} className="text-red-500" />
                     <p className="text-red-400 font-bold">Laddningen misslyckades</p>
-                    <p className="text-sm">{status.message}</p>
+                    <p className="text-sm max-w-sm">{status.message}</p>
                 </div>
             )}
-
 
             <div className="dx-viewport flex-1">
                 <div 
@@ -156,7 +158,6 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                         backgroundImage: 'radial-gradient(90% 100% at center top, rgb(236, 236, 236), rgb(42, 42, 50))' 
                     }}
                 >
-                    {/* The viewer will be mounted here */}
                 </div>
             </div>
         </div>
