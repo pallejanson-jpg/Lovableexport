@@ -83,6 +83,7 @@ function AppContent() {
     const fetchPortfolioData = useCallback(async () => {
         setIsLoadingData(true);
         try {
+            // Simplified fetch: only get buildings for stability.
             const facilityObjects = await fetchAssetPlusData([
                 ["category", "=", "Building"]
             ]);
@@ -95,16 +96,22 @@ function AppContent() {
                 });
                 setFacilities([]);
                 setGroupedFacilities({});
+                setAllData([]); // Clear all data if no buildings are found
                 setIsLoadingData(false);
                 return;
             }
+
+            // This is now the master list for the entire app (portfolio, search, tree)
+            setAllData(facilityObjects);
 
             const facilitiesWithImages = facilityObjects.map((f:any) => ({
                 ...f,
                 name: f.commonName || f.buildingCommonName || f.name || 'Unnamed Building',
                 image: f.image || getRandomImage(f.fmGuid),
-                 coordinates: f.coordinates?.lat ? f.coordinates : getRandomizedCoordinates(),
-                area: 'N/A' 
+                coordinates: f.coordinates?.lat ? f.coordinates : getRandomizedCoordinates(),
+                area: f.area || 'N/A', // Use actual area if available
+                numberOfLevels: f.numberOfLevels || 'N/A', // Placeholder
+                numberOfSpaces: 0 // Placeholder
             }));
             
             facilitiesWithImages.sort((a,b) => (a.name || "").localeCompare(b.name || ""));
@@ -131,21 +138,10 @@ function AppContent() {
         }
     }, [toast]);
     
-    // Separate fetch for global data for search and tree
-    const fetchGlobalData = useCallback(async () => {
-        // Fetch all data for search and tree at once
-        const allItems = await fetchAssetPlusData([
-            ["objectType", "in", [2, 3, 4, 12]] // Building, Space, Asset, Storey
-        ]);
-        setAllData(allItems);
-    }, []);
-
     useEffect(() => {
-        // Initial load for portfolio
+        // Single data fetch on initial load
         fetchPortfolioData();
-        // Background load for all other data
-        fetchGlobalData();
-    }, [fetchPortfolioData, fetchGlobalData]);
+    }, [fetchPortfolioData]);
 
 
     useEffect(() => {
@@ -171,29 +167,15 @@ function AppContent() {
     
         // Second pass: build the tree
         for (const item of itemMap.values()) {
-            if (item.parentFmGuid && itemMap.has(item.parentFmGuid)) {
-                const parent = itemMap.get(item.parentFmGuid);
-                parent.children.push(item);
-            } else if (item.objectType === 2) { // Buildings are roots
+            // Since we only fetch buildings, they are all roots.
+            // This logic can be expanded when more object types are fetched.
+            if (item.category === 'Building') { 
                 roots.push(item);
             }
         }
     
-        const sortChildren = (node: any) => {
-            if (node.children && node.children.length > 0) {
-                // Sort children by designation or name
-                node.children.sort((a: any, b: any) => {
-                    const nameA = a.designation || a.commonName || a.name || "";
-                    const nameB = b.designation || b.commonName || b.name || "";
-                    return nameA.localeCompare(nameB, undefined, { numeric: true });
-                });
-                node.children.forEach(sortChildren);
-            }
-        };
-    
         // Sort root buildings
         roots.sort((a, b) => (a.commonName || a.name || "").localeCompare(b.commonName || b.name || ""));
-        roots.forEach(sortChildren);
         
         return roots;
     };
@@ -213,7 +195,6 @@ function AppContent() {
             toast({ title: "Saved!", description: `${updatedData.name || 'Object'} has been updated.` });
             setEditingObject(null);
             // Refetch all data to keep things in sync
-            await fetchGlobalData();
             await fetchPortfolioData();
         } catch (e: any) {
             toast({ variant: "destructive", title: "Save failed", description: e.message });
@@ -400,7 +381,7 @@ function AppContent() {
             return (
                  <ScrollArea className="h-full p-4">
                     <h2 className={`text-2xl font-bold tracking-tight ${t.text} mb-4`}>Navigator</h2>
-                    {treeData.length === 0 ? (
+                    {treeData.length === 0 && isLoadingData ? (
                          <div className="flex flex-col items-center justify-center h-64 gap-2 text-zinc-500">
                             <Loader2 className="animate-spin text-blue-500" size={32} />
                             <span className="font-medium text-sm">Laddar navigator...</span>
@@ -639,6 +620,7 @@ export default function App() { return <ErrorBoundary><AppContent /></ErrorBound
     
 
     
+
 
 
 
