@@ -100,7 +100,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                         <span>{facility.address || 'No Address'}</span>
                     </div>
                 </div>
-                 <div className="relative h-24 w-2/5 max-w-md hidden md:block rounded-lg overflow-hidden border-2 border-zinc-700/50 shadow-lg">
+                 <div className="relative h-32 w-1/3 max-w-md hidden md:block rounded-lg overflow-hidden border-2 border-zinc-700/50 shadow-lg">
                     <img src={facility.image} className="w-full h-full object-cover" alt="Building hero" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                 </div>
