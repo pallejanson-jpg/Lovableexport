@@ -36,7 +36,7 @@ const AiAssistantModal = ({ isOpen, onClose, facilities, initialAssistant }: {is
 
         try {
             if (assistantType === 'gunnar') {
-                const aiResponse = await askGunnar({ question: input, facilities: facilities || [] });
+                const aiResponse = await askGunnar({ question: input });
                 setMessages(prev => [...prev, { role: 'gunnar', content: aiResponse.answer }]);
             } else {
                  setMessages(prev => [...prev, { role: 'ilean', content: "I'm still under development." }]);

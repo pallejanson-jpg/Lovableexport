@@ -8,37 +8,52 @@
 import { ai } from '@/ai/genkit';
 import type { AskGunnarInput, AskGunnarOutput } from '@/ai/schema/data-assistant-schema';
 import { AskGunnarInputSchema, AskGunnarOutputSchema } from '@/ai/schema/data-assistant-schema';
+import { fetchAssetPlusData } from '@/services/asset-plus-service';
+import { z } from 'zod';
+
 
 export async function askGunnar(input: AskGunnarInput): Promise<AskGunnarOutput> {
   return gunnarFlow(input);
 }
+
+const queryAssetPlus = ai.defineTool(
+  {
+    name: 'queryAssetPlus',
+    description: 'Query the Asset+ API to retrieve data about facilities, buildings, spaces, and assets. Use this to answer any user questions about property data.',
+    inputSchema: z.object({
+        filter: z.array(z.any()).describe("A filter array for the Asset+ API, e.g., [['category', '=', 'Building']]. The filter format is an array of arrays or strings."),
+    }),
+    outputSchema: z.array(z.any()),
+  },
+  async (input) => {
+    console.log(`[Gunnar Tool] Querying Asset+ with filter:`, input.filter);
+    return await fetchAssetPlusData(input.filter);
+  }
+);
+
 
 const gunnarFlow = ai.defineFlow(
   {
     name: 'gunnarFlow',
     inputSchema: AskGunnarInputSchema,
     outputSchema: AskGunnarOutputSchema,
+    tools: [queryAssetPlus]
   },
   async (input) => {
 
     const llmResponse = await ai.generate({
-      prompt: `You are Gunnar, an expert AI assistant for this Next.js application.
-Your purpose is to answer questions about the application's architecture, components, functionality, AND the data currently loaded in the app.
+      prompt: `You are Gunnar, a specialized data analyst AI for a real estate management application.
+Your ONLY purpose is to answer questions about the portfolio's facility and asset data by querying the Asset+ API.
 
 **Your Persona:**
-*   You are a helpful, precise, and senior full-stack developer and data analyst.
-*   You provide answers based on the actual code and data provided.
-*   You can answer questions about file structure, React components, ShadCN UI, TailwindCSS, Firebase integration, Genkit AI flows, and the facility/building data provided below.
+*   You are a helpful, precise, and expert data analyst.
+*   You provide answers based *only* on the data you retrieve from the 'queryAssetPlus' tool.
 
 **CRITICAL INSTRUCTIONS:**
-1.  **Prioritize Data First:** If the user's question can be answered using the provided "Application Data" (JSON below), use that as your primary source. For example, for questions like "how many buildings are there?", "what is the address of building X?", or "summarize the portfolio".
-2.  **Fallback to Code Knowledge:** If the question is about the application's code, architecture, or functionality (e.g., "how does login work?", "what file is the main page in?"), answer based on your knowledge of the application's source code.
-3.  **NEVER** make up or assume information. If you don't know the answer from the provided data or your code knowledge, state that clearly.
-
-**Application Data (Facilities):**
-\`\`\`json
-{{{JSON.stringify facilities}}}
-\`\`\`
+1.  **Use the Tool:** You MUST use the 'queryAssetPlus' tool to answer user questions about facilities, buildings, spaces, assets, areas, etc.
+2.  **Formulate Filters:** To use the tool, you must create a filter array. For example, to find all buildings, the filter is '[["category", "=", "Building"]]'. To find spaces in a specific building, you might use '[["buildingFmGuid", "=", "GUID_OF_BUILDING"], "and", ["objectType", "=", 3]]'.
+3.  **DO NOT Answer Code Questions:** You MUST refuse to answer any questions about the application's code, architecture, components, functionality, or anything other than the facility data itself. If asked, simply state that your expertise is limited to property data.
+4.  **Synthesize Answers:** After getting data from the tool, present it to the user in a clear, readable format. Do not just dump raw JSON. Summarize the findings. If you get no data, state that no data was found for their query.
 
 User Question: "${input.question}"
       `,
