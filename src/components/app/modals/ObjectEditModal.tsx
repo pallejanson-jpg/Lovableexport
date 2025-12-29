@@ -26,10 +26,8 @@ const ObjectEditModal = ({ isOpen, onClose, object, onSave }: {isOpen:boolean, o
     if (!isOpen || !object) return null;
 
     const editableProperties = Object.entries(localData).filter(([key]) => {
-        // Exclude complex objects or internal state properties that shouldn't be manually edited in this view.
-        const excludedKeys = ['children', 'image', 'coordinates', 'stats', 'forceOpen', 'type'];
         const value = localData[key];
-        return !excludedKeys.includes(key) && typeof value !== 'object';
+        return typeof value !== 'object' || key === 'coordinates' ;
     }).sort(([keyA], [keyB]) => keyA.localeCompare(keyB));
 
 
@@ -45,9 +43,11 @@ const ObjectEditModal = ({ isOpen, onClose, object, onSave }: {isOpen:boolean, o
                     <Button onClick={onClose} variant="ghost" className="h-8 w-8 p-0"><XIcon size={20} /></Button>
                 </div>
                 <div className="flex-1 flex flex-col md:flex-row min-h-0">
-                    <ScrollArea className="w-full md:w-1/2 p-6 border-b md:border-b-0 md:border-r border-zinc-800">
+                    <ScrollArea className="w-full md:w-2/3 p-6 border-b md:border-b-0 md:border-r border-zinc-800">
                         <div className="space-y-4">
                             {editableProperties.map(([key, value]) => {
+                                 if (key === 'coordinates' || typeof value === 'object' && value !== null) return null;
+
                                 const isReadOnly = key.toLowerCase().includes('guid') || ['objectType', 'id', 'buildingBimObjectId'].includes(key);
                                 
                                 return (
@@ -67,7 +67,7 @@ const ObjectEditModal = ({ isOpen, onClose, object, onSave }: {isOpen:boolean, o
                             })}
                         </div>
                     </ScrollArea>
-                    <div className="w-full md:w-1/2 p-4 md:p-6 flex flex-col gap-4">
+                    <div className="w-full md:w-1/3 p-4 md:p-6 flex flex-col gap-4">
                          <h3 className="text-sm font-bold text-zinc-400 flex items-center gap-2"><MapPin size={14}/> Position</h3>
                          <div className="grid grid-cols-2 gap-4">
                             <div>
