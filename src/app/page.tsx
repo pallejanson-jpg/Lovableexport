@@ -32,7 +32,6 @@ import SpaceListModal from '@/components/app/modals/SpaceListModal';
 import CreateAssetModal from '@/components/app/modals/CreateAssetModal';
 import ApiDocViewer from '@/components/app/views/ApiDocViewer';
 import NavigatorView from '@/components/app/views/NavigatorView';
-import { updateAssetPlus } from '@/services/asset-plus-service';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
@@ -146,7 +145,7 @@ function AppContent() {
 
     const handleSaveObject = async (updatedData: any) => {
         try {
-            await updateAssetPlus(updatedData, appConfigs.apis.asset_plus);
+            await (await import('@/services/asset-plus-service')).updateAssetPlus(updatedData, appConfigs.apis.asset_plus);
             toast({ title: "Saved!", description: `${updatedData.name || 'Object'} has been updated.` });
             setEditingObject(null);
             await fetchPortfolioData();
@@ -542,5 +541,3 @@ function AppContent() {
 }
 
 export default function App() { return <ErrorBoundary><AppContent /></ErrorBoundary>; }
-
-    
