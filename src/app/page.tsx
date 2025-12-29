@@ -508,11 +508,11 @@ function AppContent() {
                  {isMobile && !selectedFacility && (
                     <div className="fixed bottom-4 left-4 z-50">
                         {isMobileMenuOpen ? (
-                             <AppButton onClick={() => setIsMobileMenuOpen(false)} variant="primary" className="h-12 w-12 rounded-full shadow-lg">
+                             <AppButton onClick={() => setIsMobileMenuOpen(false)} variant="primary" className="h-10 w-10 rounded-full shadow-lg">
                                 <XIcon />
                             </AppButton>
                         ) : (
-                            <AppButton onClick={() => setIsMobileMenuOpen(true)} variant="primary" className="h-12 w-12 rounded-full shadow-lg">
+                            <AppButton onClick={() => setIsMobileMenuOpen(true)} variant="primary" className="h-10 w-10 rounded-full shadow-lg">
                                 <MenuIcon />
                             </AppButton>
                         )}
@@ -639,6 +639,7 @@ export default function App() { return <ErrorBoundary><AppContent /></ErrorBound
     
 
     
+
 
 
 

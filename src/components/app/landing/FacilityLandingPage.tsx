@@ -81,8 +81,8 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
             </div>
             <ScrollArea className="flex-1">
                 <div className="max-w-5xl mx-auto p-6 md:p-8 pb-24">
-                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <div className="lg:col-span-2 bg-zinc-900/70 border border-zinc-800 rounded-xl p-6">
+                     <div className="flex flex-col lg:flex-row gap-6">
+                        <div className="flex-1 bg-zinc-900/70 border border-zinc-800 rounded-xl p-6">
                             <div className="flex justify-between items-center mb-4">
                                 <h3 className="text-base font-bold flex items-center gap-2 text-white"><Info size={16} className="text-blue-500"/> Grundinformation</h3>
                                 <AppButton variant="ghost" onClick={() => onEdit(facility)} className="text-xs gap-2"><Edit3 size={14}/> Redigera</AppButton>
@@ -95,7 +95,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                                 <div><label className="text-[10px] uppercase font-bold text-zinc-500">FM GUID</label><p className="font-mono text-[11px] text-zinc-400 truncate">{facility.fmGuid}</p></div>
                             </div>
                         </div>
-                         <div className="lg:col-span-1 bg-zinc-900/70 border border-zinc-800 rounded-xl p-6">
+                         <div className="flex-1 bg-zinc-900/70 border border-zinc-800 rounded-xl p-6">
                             <h3 className="text-base font-bold flex items-center gap-2 text-white mb-4"><BarChart size={16} className="text-green-500"/> Nyckeltal</h3>
                              <div className="grid grid-cols-2 gap-4">
                                  <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />
@@ -120,3 +120,4 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 };
 
 export default FacilityLandingPage;
+
