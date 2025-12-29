@@ -36,7 +36,7 @@ type Status = {
 const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => void }) => {
     const auth = useAuth();
     const viewerRef = useRef<any>(null);
-    const [status, setStatus] = useState<Status>({ loading: true, message: 'Väntar på att sidresurser ska laddas...', isError: false });
+    const [status, setStatus] = useState<Status>({ loading: true, message: 'Initierar visare...', isError: false });
 
     useEffect(() => {
         let isMounted = true;
@@ -52,10 +52,9 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
             }
             
             try {
-                setStatus({ loading: true, message: "Initierar visare...", isError: false });
-
                 const getAccessToken = async (): Promise<string> => {
                     if (!auth.currentUser) {
+                        setStatus({loading: false, message: "Användaren är inte inloggad.", isError: true})
                         throw new Error("Användaren är inte inloggad.");
                     }
                     setStatus(prev => ({ ...prev, message: "Hämtar åtkomsttoken..." }));
@@ -99,20 +98,13 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
             }
         };
 
-        const handleLoad = () => {
-            console.log("Window onload event fired. Attempting to init viewer.");
-            initViewer();
-        };
-
-        if (document.readyState === 'complete') {
-            initViewer();
-        } else {
-            window.addEventListener('load', handleLoad);
-        }
+        // Since scripts are now at the end of <body>, they should be loaded
+        // when this component mounts. A small delay can help in edge cases.
+        const startTimeout = setTimeout(initViewer, 100);
 
         return () => {
             isMounted = false;
-            window.removeEventListener('load', handleLoad);
+            clearTimeout(startTimeout);
             if (viewerRef.current) {
                 try {
                     viewerRef.current.clearData?.();
