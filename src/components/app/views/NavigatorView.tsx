@@ -1,10 +1,12 @@
 'use client';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useContext } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import { fetchAssetPlusData } from '@/services/asset-plus-service';
 import { ScrollArea } from '@/components/app/common/ScrollArea';
 import { Loader2 } from 'lucide-react';
 import TreeNode from '@/components/app/tree/TreeNode';
+import { AppContext } from '@/app/page';
+import { THEMES } from '@/lib/constants';
 
 interface NavigatorViewProps {
     onNodeClick: (node: any) => void;
@@ -16,6 +18,8 @@ const NavigatorView = ({ onNodeClick, onShowMatrix, apiConfig }: NavigatorViewPr
     const [treeData, setTreeData] = useState<any[]>([]);
     const [isNavigatorLoading, setIsNavigatorLoading] = useState(false);
     const { toast } = useToast();
+    const { theme } = useContext(AppContext);
+    const t = THEMES[theme];
 
     const buildTree = (items: any[]) => {
         if (!items || items.length === 0) return [];
@@ -86,9 +90,9 @@ const NavigatorView = ({ onNodeClick, onShowMatrix, apiConfig }: NavigatorViewPr
 
     return (
         <ScrollArea className="h-full p-4">
-            <h2 className="text-2xl font-bold tracking-tight text-zinc-100 mb-4">Navigator</h2>
+            <h2 className={`text-2xl font-bold tracking-tight ${t.text} mb-4`}>Navigator</h2>
             {isNavigatorLoading ? (
-                <div className="flex flex-col items-center justify-center h-64 gap-2 text-zinc-500">
+                <div className={`flex flex-col items-center justify-center h-64 gap-2 ${t.textSec}`}>
                     <Loader2 className="animate-spin text-blue-500" size={32} />
                     <span className="font-medium text-sm">Laddar navigator...</span>
                 </div>
@@ -102,7 +106,7 @@ const NavigatorView = ({ onNodeClick, onShowMatrix, apiConfig }: NavigatorViewPr
                      />
                 ))
             ) : (
-                <div className="text-center text-zinc-500 p-10 text-sm">Inga objekt att visa i navigatorn.</div>
+                <div className={`text-center ${t.textSec} p-10 text-sm`}>Inga objekt att visa i navigatorn.</div>
             )}
         </ScrollArea>
     );

@@ -275,7 +275,7 @@ function AppContent() {
                 <ScrollArea className="h-full">
                     <div className="p-4 sm:p-8 space-y-10">
                         {isLoadingData ? (
-                            <div className="flex flex-col items-center justify-center h-96 gap-2 text-zinc-500">
+                            <div className={`flex flex-col items-center justify-center h-96 gap-2 ${t.textSec}`}>
                                 <Loader2 className="animate-spin text-blue-500" size={48} />
                                 <span className="font-medium">Loading Portfolio...</span>
                             </div>
@@ -288,7 +288,7 @@ function AppContent() {
                                             {buildings.map((building: any) => (
                                                 <div 
                                                     key={building.fmGuid} 
-                                                    className={`h-1.5 w-1.5 rounded-full transition-colors ${hoveredBuilding === building.fmGuid ? 'bg-white' : 'bg-zinc-700'}`} 
+                                                    className={`h-1.5 w-1.5 rounded-full transition-colors ${hoveredBuilding === building.fmGuid ? t.text : 'bg-zinc-700'}`} 
                                                 />
                                             ))}
                                         </div>
@@ -302,7 +302,7 @@ function AppContent() {
                                                 onMouseLeave={() => setHoveredBuilding(null)}
                                                 className={`w-40 shrink-0 ${t.card} border ${t.border} rounded-lg overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-lg cursor-pointer`}
                                             >
-                                                <div className="h-24 bg-zinc-800 relative">
+                                                <div className={`h-24 ${t.card} relative`}>
                                                     <img
                                                         src={f.image || getRandomImage(f.fmGuid)}
                                                         className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
@@ -320,7 +320,7 @@ function AppContent() {
                                 </div>
                             ))
                         ) : (
-                            <div className="col-span-full text-center text-zinc-500 p-10 font-mono">
+                            <div className={`col-span-full text-center ${t.textSec} p-10 font-mono`}>
                                 {globalSearch ? `No buildings found for "${globalSearch}".` : "No buildings found in portfolio."}
                             </div>
                         )}
@@ -341,8 +341,8 @@ function AppContent() {
         const currentAppConfig = appConfigs.applications[activeApp];
         if (currentAppConfig && currentAppConfig.url) {
             return (
-                <div className="h-full w-full bg-white flex flex-col">
-                    <div className="h-10 bg-zinc-100 border-b border-zinc-200 flex items-center px-4 justify-between text-xs text-zinc-500">
+                <div className={`h-full w-full ${t.bg} flex flex-col`}>
+                    <div className={`${t.bgSec} h-10 border-b ${t.border} flex items-center px-4 justify-between text-xs ${t.textSec}`}>
                         <span className="flex items-center gap-2 truncate max-w-[70%]"><Globe size={12}/> {currentAppConfig.url}</span>
                         <span>External Module (Iframe)</span>
                     </div>
@@ -351,7 +351,7 @@ function AppContent() {
             );
         }
 
-        return <div className="h-full flex items-center justify-center text-zinc-500 font-medium italic">Application "{currentAppConfig?.label || activeApp}" has no URL configured.</div>;
+        return <div className={`h-full flex items-center justify-center ${t.textSec} font-medium italic`}>Application "{currentAppConfig?.label || activeApp}" has no URL configured.</div>;
     };
     
     const renderMobileNav = () => {
@@ -377,7 +377,7 @@ function AppContent() {
         if (!isMobileMenuOpen) return null;
 
         return (
-            <div className={`fixed bottom-0 left-0 right-0 h-14 bg-zinc-900 border-t border-zinc-800 z-40 md:hidden flex items-center`}>
+            <div className={`fixed bottom-0 left-0 right-0 h-14 ${t.bgSec} border-t ${t.border} z-40 md:hidden flex items-center`}>
                 <div className="flex items-center justify-around h-full px-2 w-full overflow-x-auto scrollbar-thin">
                     {primaryApps.map(([key, cfg]) => {
                         const IconComp = cfg.icon || Box;
@@ -386,7 +386,7 @@ function AppContent() {
                                 key={key} 
                                 onClick={() => handleAppClick(key, cfg)}
                                 variant={'ghost'} 
-                                className={`flex-col !h-auto !w-auto !p-1 ${activeApp === key ? 'text-blue-500' : 'text-zinc-400'}`}
+                                className={`flex-col !h-auto !w-auto !p-1 ${activeApp === key ? 'text-blue-500' : t.textSec}`}
                             >
                                 <IconComp size={18} />
                                 <span className="text-[9px]">{String(cfg.label)}</span>
@@ -394,17 +394,17 @@ function AppContent() {
                         );
                     })}
                      <div className="relative">
-                        <AppButton onClick={handleMoreMenuClick} variant={'ghost'} className="flex-col !h-auto !w-auto !p-1 text-zinc-400">
+                        <AppButton onClick={handleMoreMenuClick} variant={'ghost'} className={`flex-col !h-auto !w-auto !p-1 ${t.textSec}`}>
                            <MoreVerticalIcon size={18} />
                         </AppButton>
                         {moreMenuOpen && (
                             <>
                                 <div className="fixed inset-0 bg-black/50 z-40" onClick={() => setMoreMenuOpen(false)}></div>
-                                <div className="absolute bottom-full right-0 mb-2 w-48 bg-zinc-800 border border-zinc-700 rounded-xl shadow-lg z-50 py-2">
+                                <div className={`absolute bottom-full right-0 mb-2 w-48 ${t.bgSec} border ${t.border} rounded-xl shadow-lg z-50 py-2`}>
                                     {secondaryApps.map(([key, cfg]) => {
                                         const IconComp = cfg.icon || Box;
                                         return (
-                                            <button key={key} onClick={() => handleAppClick(key, cfg)} className="w-full text-left px-4 py-2 text-sm text-white hover:bg-zinc-700 flex items-center gap-3">
+                                            <button key={key} onClick={() => handleAppClick(key, cfg)} className={`w-full text-left px-4 py-2 text-sm ${t.text} ${t.hover} flex items-center gap-3`}>
                                                  <IconComp size={16} />
                                                  <span>{String(cfg.label)}</span>
                                             </button>
@@ -438,13 +438,13 @@ function AppContent() {
                 
 
                 <aside className={`fixed md:static inset-y-0 left-0 z-40 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-48' : '-translate-x-full md:translate-x-0 md:w-16'} ${isMobile ? 'hidden' : ''} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
-                    <div className="p-2 flex h-16 border-b border-zinc-800 items-center justify-center">
+                    <div className={`p-2 flex h-16 border-b ${t.border} items-center justify-center`}>
                         <AppButton onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} variant="ghost" className="h-10 w-10"> <MenuIcon size={20} /> </AppButton>
                     </div>
                     <div className={`transition-opacity duration-200 ${isSidebarExpanded ? 'opacity-100' : 'opacity-0 md:opacity-100'}`}>
                         <nav className="flex-1 p-2 space-y-1">
                             <AppButton onClick={() => { setActiveApp('home'); setSelectedFacility(null); }} variant={activeApp === 'home' ? 'default' : 'ghost'} className={`w-full !justify-start gap-3`} title={isSidebarExpanded ? "" : "Home"}><Home size={18} /><span className={`${!isSidebarExpanded && 'hidden'}`}>Home</span></AppButton>
-                            <div className={`h-px bg-zinc-800 my-2 mx-1`} />
+                            <div className={`h-px ${t.border} my-2 mx-1`} />
                             {Object.entries(appConfigs.applications).map(([key, cfg]: [string, any]) => {
                                 const IconComp = cfg.icon || Box;
                                 return (
@@ -471,7 +471,7 @@ function AppContent() {
 
                         <div ref={searchRef} className="flex-1 flex justify-center px-1 sm:px-4">
                            <div className="relative group w-full max-w-xs">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/>
+                                <Search className={`absolute left-3 top-1/2 -translate-y-1/2 ${t.textSec}`} size={14}/>
                                 <input 
                                     className={`${t.input} border ${t.border} rounded-full pl-9 pr-4 py-1.5 text-xs w-full outline-none ${t.text} transition-all focus:ring-1 focus:ring-blue-600`} 
                                     placeholder="Search anything..." 
@@ -480,12 +480,12 @@ function AppContent() {
                                     onFocus={() => setIsSearchFocused(true)}
                                 />
                                 {isSearchFocused && searchResults.length > 0 && (
-                                    <div className="absolute top-full mt-2 w-full bg-zinc-900 border border-zinc-800 rounded-xl shadow-lg z-50 max-h-80 overflow-y-auto scrollbar-thin">
+                                    <div className={`absolute top-full mt-2 w-full ${t.bgSec} border ${t.border} rounded-xl shadow-lg z-50 max-h-80 overflow-y-auto scrollbar-thin`}>
                                         <ul>
                                             {searchResults.map(item => (
-                                                <li key={item.fmGuid} onClick={() => handleSearchResultClick(item)} className="px-4 py-3 hover:bg-zinc-800 cursor-pointer border-b border-zinc-800 last:border-b-0">
-                                                    <p className="font-bold text-sm text-white truncate">{item.commonName || item.name}</p>
-                                                    <p className="text-xs text-zinc-400 font-mono truncate">{item.designation || item.categoryName}</p>
+                                                <li key={item.fmGuid} onClick={() => handleSearchResultClick(item)} className={`px-4 py-3 ${t.hover} cursor-pointer border-b ${t.border} last:border-b-0`}>
+                                                    <p className={`font-bold text-sm ${t.text} truncate`}>{item.commonName || item.name}</p>
+                                                    <p className={`text-xs ${t.textSec} font-mono truncate`}>{item.designation || item.categoryName}</p>
                                                 </li>
                                             ))}
                                         </ul>
@@ -497,30 +497,30 @@ function AppContent() {
                         <div className="flex items-center gap-1 sm:gap-2">
                             <div className="relative">
                                 <AppButton onClick={() => setUserMenuOpen(!userMenuOpen)} variant="ghost" className={`w-9 h-9 p-0 rounded-full ${t.card} border ${t.border}`}><UserIcon size={16} className={t.text} /></AppButton>
-                                {userMenuOpen && <div className="absolute right-0 top-12 w-60 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl py-2 z-50 text-white"><div className="px-4 py-2 border-b border-zinc-800 mb-1"><p className="text-sm font-bold">Admin Session</p></div><AppButton onClick={() => { setConfigOpen(true); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><Settings size={14} /> Settings</AppButton><AppButton onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark'); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><Moon size={14} /> Change Theme</AppButton></div>}
+                                {userMenuOpen && <div className={`absolute right-0 top-12 w-60 ${t.bgSec} border ${t.border} rounded-xl shadow-2xl py-2 z-50 ${t.text}`}><div className={`px-4 py-2 border-b ${t.border} mb-1`}><p className="text-sm font-bold">Admin Session</p></div><AppButton onClick={() => { setConfigOpen(true); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><Settings size={14} /> Settings</AppButton><AppButton onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark'); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><Moon size={14} /> Change Theme</AppButton></div>}
                             </div>
                             <AppButton onClick={() => setIsRightSidebarExpanded(!isRightSidebarExpanded)} variant="ghost" className="h-10 w-10"> <MenuIcon size={20} /> </AppButton>
                         </div>
                     </header>
                     <main className="flex-1 relative overflow-auto bg-[#050505] flex flex-row">
-                        <div className={`flex-1 overflow-auto h-full ${isMobile ? 'pb-14' : ''}`}>{renderContent()}</div>
-                         <aside className={`transition-all duration-300 ${isRightSidebarExpanded ? 'w-80' : 'w-0'} border-l border-zinc-800 bg-zinc-900/50 flex flex-col overflow-hidden`}>
+                        <div className={`flex-1 overflow-auto h-full ${t.bg} ${isMobile ? 'pb-14' : ''}`}>{renderContent()}</div>
+                         <aside className={`transition-all duration-300 ${isRightSidebarExpanded ? 'w-80' : 'w-0'} border-l ${t.border} ${t.bgSec} flex flex-col overflow-hidden`}>
                             <Accordion type="single" collapsible className="w-full" defaultValue="">
                                 <AccordionItem value="item-1">
-                                    <AccordionTrigger className="p-4 bg-zinc-900 font-bold text-sm"><div className="flex items-center gap-3"><LifeBuoy className="text-blue-500" size={18}/> Support</div></AccordionTrigger>
-                                    <AccordionContent className="p-4 text-center text-zinc-500 text-xs">
+                                    <AccordionTrigger className={`p-4 ${t.bg} font-bold text-sm`}><div className="flex items-center gap-3"><LifeBuoy className="text-blue-500" size={18}/> Support</div></AccordionTrigger>
+                                    <AccordionContent className={`p-4 text-center ${t.textSec} text-xs`}>
                                         Support functionality coming soon.
                                     </AccordionContent>
                                 </AccordionItem>
                                 <AccordionItem value="item-2">
-                                    <AccordionTrigger className="p-4 bg-zinc-900 font-bold text-sm"><div className="flex items-center gap-3"><BookOpen className="text-cyan-500" size={18}/> Dokumentation</div></AccordionTrigger>
+                                    <AccordionTrigger className={`p-4 ${t.bg} font-bold text-sm`}><div className="flex items-center gap-3"><BookOpen className="text-cyan-500" size={18}/> Dokumentation</div></AccordionTrigger>
                                     <AccordionContent className="p-0 h-[60vh]">
                                         <ApiDocViewer />
                                     </AccordionContent>
                                 </AccordionItem>
                                 <AccordionItem value="item-3">
-                                    <AccordionTrigger className="p-4 bg-zinc-900 font-bold text-sm"><div className="flex items-center gap-3"><MessageSquare className="text-purple-500" size={18}/> Chat</div></AccordionTrigger>
-                                    <AccordionContent className="p-4 text-center text-zinc-500 text-xs">
+                                    <AccordionTrigger className={`p-4 ${t.bg} font-bold text-sm`}><div className="flex items-center gap-3"><MessageSquare className="text-purple-500" size={18}/> Chat</div></AccordionTrigger>
+                                    <AccordionContent className={`p-4 text-center ${t.textSec} text-xs`}>
                                         Chat functionality coming soon.
                                     </AccordionContent>
                                 </AccordionItem>

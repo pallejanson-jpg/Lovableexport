@@ -24,14 +24,14 @@ export const BUILDING_IMAGES = [
 
 export const THEMES: Record<string, Record<string, string>> = {
     dark: {
-        bg: 'bg-[#0a0a0a]', bgSec: 'bg-[#111111]', border: 'border-zinc-800',
-        text: 'text-zinc-100', textSec: 'text-zinc-400', accent: 'blue-600',
-        card: 'bg-zinc-900', input: 'bg-zinc-950', hover: 'hover:bg-zinc-800'
+        bg: 'bg-black', bgSec: 'bg-zinc-900', border: 'border-zinc-800',
+        text: 'text-zinc-50', textSec: 'text-zinc-400', accent: 'text-blue-500',
+        card: 'bg-zinc-900', input: 'bg-zinc-800', hover: 'hover:bg-zinc-800'
     },
     light: {
-        bg: 'bg-zinc-100', bgSec: 'bg-white', border: 'border-zinc-400',
-        text: 'text-zinc-950', textSec: 'text-zinc-700', accent: 'blue-700',
-        card: 'bg-white', input: 'bg-zinc-200', hover: 'hover:bg-zinc-300'
+        bg: 'bg-zinc-50', bgSec: 'bg-white', border: 'border-zinc-200',
+        text: 'text-zinc-900', textSec: 'text-zinc-500', accent: 'text-blue-600',
+        card: 'bg-white', input: 'bg-zinc-100', hover: 'hover:bg-zinc-100'
     }
 };
 
