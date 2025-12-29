@@ -32,36 +32,6 @@ type Status = {
     message: string;
 };
 
-const loadScript = (src: string): Promise<boolean> => {
-    return new Promise((resolve, reject) => {
-        if (document.querySelector(`script[src="${src}"]`)) {
-            resolve(true);
-            return;
-        }
-        const script = document.createElement('script');
-        script.src = src;
-        script.onload = () => resolve(true);
-        script.onerror = () => reject(new Error(`Failed to load script: ${src}`));
-        document.body.appendChild(script);
-    });
-};
-
-const loadStyle = (href: string): Promise<boolean> => {
-    return new Promise((resolve, reject) => {
-        if (document.querySelector(`link[href="${href}"]`)) {
-            resolve(true);
-            return;
-        }
-        const link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = href;
-        link.onload = () => resolve(true);
-        link.onerror = () => reject(new Error(`Failed to load style: ${href}`));
-        document.head.appendChild(link);
-    });
-};
-
-
 const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => void }) => {
     const auth = useAuth();
     const viewerRef = useRef<any>(null);
@@ -71,28 +41,17 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
         let isMounted = true;
         
         const initViewer = async () => {
-            if (!isMounted || !facility?.fmGuid || viewerRef.current) return;
-            
-            setStatus({ loading: true, message: 'Laddar visningsbibliotek...' });
-            
-            try {
-                // Using a non-existent but valid-looking URL for demonstration, as the real one is not public.
-                // Replace with your actual CDN or local path in a real scenario.
-                await loadStyle('https://unpkg.com/devextreme@23.2.3/dist/css/dx.light.css');
-                await loadScript('https://unpkg.com/devextreme@23.2.3/dist/js/dx.all.js');
-                await loadStyle('/vendor/assetplusviewer/assetplusviewer.css');
-                await loadScript('/vendor/assetplusviewer/assetplusviewer.umd.min.js');
-            } catch (error) {
-                if (isMounted) {
-                    setStatus({ loading: false, message: `Kunde inte ladda visningsresurser: ${error instanceof Error ? error.message : 'Okänt fel'}` });
-                }
+            if (!isMounted || !facility?.fmGuid) {
+                setStatus({ loading: false, message: 'Fastighetsdata saknas.' });
+                return;
+            }
+             if (viewerRef.current) {
+                console.log("Visare redan initierad.");
                 return;
             }
 
-            if (!isMounted) return;
-
             if (typeof window.assetplusviewer !== 'function') {
-                setStatus({ loading: false, message: 'Visningsfunktionen är inte tillgänglig trots att skript har laddats.' });
+                setStatus({ loading: false, message: 'Visningsfunktionen är inte tillgänglig. Kontrollera att skripten laddats korrekt.' });
                 return;
             }
             
@@ -101,13 +60,21 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
 
                 const getAccessToken = async (): Promise<string> => {
                     if (!auth.currentUser) {
-                        setStatus({ loading: false, message: "Autentiseringsfel: Användaren är inte inloggad." });
+                         setStatus({ loading: false, message: "Autentiseringsfel: Användaren är inte inloggad." });
                         throw new Error("User not authenticated.");
                     }
                     setStatus({ loading: true, message: "Hämtar åtkomsttoken..." });
                     return auth.currentUser.getIdToken();
                 };
 
+                let modelsLoaded = false;
+                const loadTimeout = setTimeout(() => {
+                    if (isMounted && !modelsLoaded) {
+                        setStatus({ loading: false, message: "Timeout: Kunde inte ladda 3D-modeller. Kontrollera om fastigheten har kopplade modeller." });
+                    }
+                }, 30000); // 30 second timeout
+
+                setStatus({ loading: true, message: "Anropar visare..." });
                 const viewerInstance = await window.assetplusviewer(
                     ASSET_PLUS_CONFIG.apiUrl,
                     ASSET_PLUS_CONFIG.subscriptionKey,
@@ -115,7 +82,9 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                     (items, added, removed) => console.log('Selection changed:', { items, added, removed }),
                     (fmGuids, added, removed) => console.log('FMGUIDs changed:', { fmGuids, added, removed }),
                     () => {
-                        console.log('All models loaded callback received.');
+                        console.log('allModelsLoadedCallback anropad.');
+                        modelsLoaded = true;
+                        clearTimeout(loadTimeout);
                         if (isMounted) {
                             setStatus({ loading: false, message: "" });
                         }
@@ -125,11 +94,12 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                 );
 
                 if (!isMounted) return;
-
                 viewerRef.current = viewerInstance;
 
                 setStatus({ loading: true, message: `Laddar modeller för fastighet...` });
                 await viewerInstance.setAvailableModelsByFmGuid(facility.fmGuid);
+                console.log(`setAvailableModelsByFmGuid anropad för ${facility.fmGuid}`);
+
 
             } catch (error) {
                 console.error("Failed to initialize Asset+ Viewer:", error);
@@ -142,7 +112,11 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
         return () => {
             isMounted = false;
             if (viewerRef.current) {
-                viewerRef.current.clearData?.();
+                try {
+                    viewerRef.current.clearData?.();
+                } catch (e) {
+                    console.error("Fel vid nedmontering av visare:", e);
+                }
                 viewerRef.current = null;
             }
         };
@@ -163,6 +137,13 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                     <p>{status.message}</p>
                  </div>
             )}
+             {!status.loading && status.message && (
+                 <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/70 text-white gap-3 text-center p-4">
+                    <p className="text-red-400 font-bold">Laddningen misslyckades</p>
+                    <p className="text-sm">{status.message}</p>
+                </div>
+            )}
+
 
             <div className="dx-viewport flex-1">
                 <div 
