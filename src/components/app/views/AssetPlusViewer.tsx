@@ -43,7 +43,7 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
     useEffect(() => {
         let isMounted = true;
 
-        // Add body classes
+        // Add body classes required by the viewer
         const body = document.body;
         const classesToAdd = ["dx-device-desktop", "dx-device-generic", "dx-theme-material", "dx-theme-material-typography"];
         body.classList.add(...classesToAdd);
@@ -51,21 +51,18 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
         body.style.margin = "0px";
 
         const initViewer = async () => {
-            if (typeof window.assetplusviewer !== 'function') {
-                if (isMounted) {
-                    setStatus({ loading: false, isError: true, message: 'Laddningen misslyckades', details: 'Visningsfunktionen är inte tillgänglig. Kontrollera att skripten laddats korrekt.' });
-                }
-                return;
-            }
-
             if (!isMounted) return;
 
             try {
+                if (typeof window.assetplusviewer !== 'function') {
+                    throw new Error('Visningsfunktionen är inte tillgänglig. Kontrollera att skripten laddats korrekt.');
+                }
+                
                 setStatus({ loading: true, message: 'Initierar visaren...', isError: false });
 
                 const getAccessToken = async (): Promise<string> => {
                     if (!auth.currentUser) {
-                         setStatus(prev => ({...prev, isError: true, message: "Fel: Användaren är inte inloggad.", details: "Kan inte hämta åtkomsttoken."}));
+                        setStatus(prev => ({ ...prev, isError: true, message: "Fel: Användaren är inte inloggad.", details: "Kan inte hämta åtkomsttoken." }));
                         throw new Error("Användaren är inte inloggad.");
                     }
                     setStatus(prev => ({ ...prev, message: "Hämtar säkerhetstoken..." }));
@@ -77,7 +74,7 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                     if (isMounted && !modelsLoaded) {
                         setStatus({ loading: false, message: `Timeout: Kunde inte ladda modeller för FMGUID: ${facility.fmGuid}.`, isError: true, details: "Kontrollera nätverksanslutningen och om det finns modeller kopplade till fastigheten i Asset+." });
                     }
-                }, 30000); // 30 second timeout
+                }, 30000);
 
                 const viewerInstance = await window.assetplusviewer(
                     ASSET_PLUS_CONFIG.apiUrl,
@@ -85,16 +82,16 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                     getAccessToken,
                     (items, added, removed) => console.log('Selection changed:', { items, added, removed }),
                     (fmGuids, added, removed) => console.log('FMGUIDs changed:', { fmGuids, added, removed }),
-                    (models) => { // allModelsLoadedCallback
+                    (models) => {
                         modelsLoaded = true;
                         clearTimeout(loadTimeout);
                         if (isMounted) {
                             const modelNames = models.map(m => m.name).join(', ') || 'Inga';
-                            setStatus({ loading: false, message: `Modeller färdigladdade: ${modelNames}`, isError: false });
+                             setStatus({ loading: false, message: `Modeller färdigladdade: ${modelNames}`, isError: false });
                         }
                     },
-                    async (itemId) => true,
-                    async (fmGuid) => true
+                    async (itemId) => true, // isItemIdEditableCallback
+                    async (fmGuid) => true  // isFmGuidEditableCallback
                 );
 
                 if (!isMounted) return;
@@ -105,17 +102,17 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
 
             } catch (error) {
                 console.error("Failed to initialize Asset+ Viewer:", error);
-                if (isMounted) setStatus({ loading: false, message: `Fel vid initiering av visare`, isError: true, details: error instanceof Error ? error.message : 'Okänt fel' });
+                if (isMounted) setStatus({ loading: false, message: `Laddningen misslyckades`, isError: true, details: error instanceof Error ? error.message : 'Okänt fel' });
             }
         };
 
-        // Defer init until next tick to ensure scripts are processed
-        const timer = setTimeout(initViewer, 0);
+        // Use setTimeout to defer execution until after the current render cycle, giving scripts time to load.
+        const timerId = setTimeout(initViewer, 0);
 
         return () => {
             isMounted = false;
-            clearTimeout(timer);
-            // Cleanup: remove body classes
+            clearTimeout(timerId);
+            // Cleanup: remove body classes and destroy viewer instance
             body.classList.remove(...classesToAdd);
             body.style.height = "";
             body.style.margin = "";
