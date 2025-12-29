@@ -75,6 +75,15 @@ const InsightsDashboard = ({ apiConfig }: { apiConfig: any }) => {
 
     useEffect(() => {
         const loadData = async () => {
+            if (!apiConfig) {
+                setLoading(false);
+                toast({
+                    variant: "destructive",
+                    title: "API Configuration Missing",
+                    description: "Cannot fetch insights data without API config.",
+                });
+                return;
+            }
             setLoading(true);
             try {
                 const facilityData = await fetchAssetPlusData([["category", "=", "Building"]], apiConfig);

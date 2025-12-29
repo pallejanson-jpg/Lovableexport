@@ -1,15 +1,26 @@
 'use server';
 
+interface SerializableApiConfig {
+    tokenUrl: string;
+    apiUrl: string;
+    clientId: string;
+    subscriptionKey: string;
+    username: string;
+    password?: string;
+}
+
 /**
  * Fetches a fresh authentication token from Asset+.
  * This function is not exposed to the client.
  */
-const getFreshToken = async (apiConfig: any): Promise<string> => {
+const getFreshToken = async (apiConfig: SerializableApiConfig): Promise<string> => {
     const params = new URLSearchParams();
     params.append('grant_type', 'password');
     params.append('client_id', apiConfig.clientId);
     params.append('username', apiConfig.username);
-    params.append('password', apiConfig.password);
+    if (apiConfig.password) {
+        params.append('password', apiConfig.password);
+    }
 
     const response = await fetch(apiConfig.tokenUrl, {
         method: 'POST',
@@ -31,10 +42,10 @@ const getFreshToken = async (apiConfig: any): Promise<string> => {
 /**
  * Fetches asset data from the AssetPlus API based on a filter.
  * @param filter - The filter to apply to the data fetch.
- * @param apiConfig - The API configuration object.
+ * @param apiConfig - The serializable API configuration object.
  * @returns The consolidated data returned from the API.
  */
-export async function fetchAssetPlusData(filter: any[], apiConfig: any): Promise<any[]> {
+export async function fetchAssetPlusData(filter: any[], apiConfig: SerializableApiConfig): Promise<any[]> {
     const token = await getFreshToken(apiConfig);
 
     const payload = { 
@@ -70,10 +81,10 @@ export async function fetchAssetPlusData(filter: any[], apiConfig: any): Promise
 /**
  * Updates an object in Asset+
  * @param data - The data object to update. Must contain an fmGuid.
- * @param apiConfig - The API configuration object.
+ * @param apiConfig - The serializable API configuration object.
  * @returns The result from the API.
  */
-export async function updateAssetPlus(data: any, apiConfig: any): Promise<any> {
+export async function updateAssetPlus(data: any, apiConfig: SerializableApiConfig): Promise<any> {
     if (!data.fmGuid) {
         throw new Error("fmGuid is required to update an object in Asset+.");
     }

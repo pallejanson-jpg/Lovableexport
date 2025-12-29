@@ -11,7 +11,7 @@ import {
     Maximize2 as Maximize2Icon, Minimize2 as Minimize2Icon,
     Plus, Edit3, ArrowUpRight, BarChart, View, Cuboid, LogOut, LogIn,
     MoreVertical as MoreVerticalIcon, Radar, Code, LifeBuoy, BookOpen,
-    PanelBottomOpen, UserCog
+    PanelBottomOpen, UserCog, UserX
 } from 'lucide-react';
 import ErrorBoundary from '@/components/app/ErrorBoundary';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
@@ -37,7 +37,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 import { useUser, useAuth } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { signOut } from 'firebase/auth';
+import { signOut, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 
@@ -87,16 +87,28 @@ function AppContent() {
     const t = THEMES[theme];
     const isLight = theme === 'light';
 
-    useEffect(() => {
-        if (!isUserLoading && !user) {
-            router.push('/login');
-        }
-    }, [user, isUserLoading, router]);
+    const getSerializableApiConfig = (apiId: string) => {
+        const config = appConfigs.apis[apiId];
+        if (!config) return null;
+        const { icon, label, ...serializableConfig } = config;
+        return serializableConfig;
+    };
 
     const fetchPortfolioData = useCallback(async () => {
         setIsLoadingData(true);
+        const serializableConfig = getSerializableApiConfig('asset_plus');
+        if (!serializableConfig) {
+            toast({
+                variant: "destructive",
+                title: "API Configuration Missing",
+                description: "Asset+ API configuration not found.",
+            });
+            setIsLoadingData(false);
+            return;
+        }
+
         try {
-            const facilityObjects = await fetchAssetPlusData([["category", "=", "Building"]], appConfigs.apis.asset_plus);
+            const facilityObjects = await fetchAssetPlusData([["category", "=", "Building"]], serializableConfig);
             
             if (!facilityObjects || facilityObjects.length === 0) {
                  toast({
@@ -143,7 +155,7 @@ function AppContent() {
         } finally {
             setIsLoadingData(false);
         }
-    }, [toast, appConfigs.apis.asset_plus]);
+    }, [toast, appConfigs.apis]);
     
     useEffect(() => {
         if(user) {
@@ -162,8 +174,13 @@ function AppContent() {
     }, []);
 
     const handleSaveObject = async (updatedData: any) => {
+        const serializableConfig = getSerializableApiConfig('asset_plus');
+        if (!serializableConfig) {
+             toast({ variant: "destructive", title: "API Config Missing" });
+             return;
+        }
         try {
-            await (await import('@/services/asset-plus-service')).updateAssetPlus(updatedData, appConfigs.apis.asset_plus);
+            await (await import('@/services/asset-plus-service')).updateAssetPlus(updatedData, serializableConfig);
             toast({ title: "Saved!", description: `${updatedData.name || 'Object'} has been updated.` });
             setEditingObject(null);
             await fetchPortfolioData();
@@ -237,6 +254,37 @@ function AppContent() {
     const openRoomList = (facility: any) => { setModalFacility(facility); setIsRoomListOpen(true); }
     const openCreateAsset = (facility: any) => { setModalFacility(facility); setIsCreateAssetOpen(true); }
 
+     const handleLogin = async () => {
+        const provider = new GoogleAuthProvider();
+        try {
+            await signInWithPopup(auth, provider);
+            setUserMenuOpen(false);
+            router.push('/');
+        } catch (error) {
+            console.error("Login failed:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Login Failed',
+                description: 'Could not log in with Google.'
+            });
+        }
+    };
+
+    const handleLogout = async () => {
+        try {
+            await signOut(auth);
+            setUserMenuOpen(false);
+            router.push('/login');
+        } catch (error) {
+             console.error("Logout failed:", error);
+             toast({
+                variant: 'destructive',
+                title: 'Logout Failed',
+                description: 'Could not log out.'
+            });
+        }
+    };
+
     const renderHomePage = () => {
         return (
             <ScrollArea className="h-full relative">
@@ -266,7 +314,21 @@ function AppContent() {
     }
 
     const renderContent = () => {
-        if (activeApp === 'insights') return <InsightsDashboard apiConfig={appConfigs.apis.asset_plus} />;
+        if (isUserLoading) {
+            return <div className={`h-full w-full flex items-center justify-center ${t.bg} gap-3 ${t.text}`}><Loader2 className="animate-spin text-blue-500"/> Loading session...</div>;
+        }
+        if (!user) {
+             return <div className="h-full flex items-center justify-center flex-col gap-4 text-center p-8">
+                <UserX size={48} className="text-red-500" />
+                <h2 className="text-2xl font-bold">You are not logged in</h2>
+                <p className={t.textSec}>Please log in to access the application.</p>
+                <Button variant="primary" onClick={handleLogin}>
+                    <LogIn className="mr-2"/> Log in with Google
+                </Button>
+            </div>
+        }
+
+        if (activeApp === 'insights') return <InsightsDashboard apiConfig={getSerializableApiConfig('asset_plus')} />;
         
         if (selectedFacility) {
             return (
@@ -351,7 +413,7 @@ function AppContent() {
                 <NavigatorView
                     onNodeClick={(node) => setEditingObject(node)}
                     onShowMatrix={(node) => console.log("Show matrix for", node)}
-                    apiConfig={appConfigs.apis.asset_plus}
+                    apiConfig={getSerializableApiConfig('asset_plus')}
                 />
             );
         }
@@ -437,12 +499,6 @@ function AppContent() {
         );
     };
 
-    if (isUserLoading) {
-        return <div className={`h-screen w-screen flex items-center justify-center ${t.bg} gap-3 ${t.text}`}><Loader2 className="animate-spin text-blue-500"/> Loading session...</div>;
-    }
-
-    if(!user) return null;
-
     return (
         <AppContext.Provider value={{ theme, allData }}>
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
@@ -521,28 +577,38 @@ function AppContent() {
                         <div className="flex items-center gap-1 sm:gap-2">
                             <div className="relative">
                                 <AppButton onClick={() => setUserMenuOpen(!userMenuOpen)} variant="ghost" className={`w-9 h-9 p-0 rounded-full ${t.card} border ${t.border}`}>
-                                      <Avatar className="h-8 w-8">
-                                        <AvatarImage src={user.photoURL || ''} alt={user.displayName || 'User'} />
-                                        <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
-                                      </Avatar>
+                                     {user ? (
+                                        <Avatar className="h-8 w-8">
+                                            <AvatarImage src={user.photoURL || ''} alt={user.displayName || 'User'} />
+                                            <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                                        </Avatar>
+                                     ) : (
+                                        <UserIcon size={18} />
+                                     )}
                                 </AppButton>
                                 {userMenuOpen && (
                                     <div className={`absolute right-0 top-12 w-64 ${t.bgSec} border ${t.border} rounded-xl shadow-2xl py-2 z-50 ${t.text}`}>
-                                        <div className={`px-4 py-3 border-b ${t.border} mb-1 flex items-center gap-3`}>
-                                            <Avatar className="h-10 w-10">
-                                                <AvatarImage src={user.photoURL || ''} alt={user.displayName || 'User'} />
-                                                <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
-                                            </Avatar>
-                                            <div>
-                                                <p className="text-sm font-bold truncate">{user.displayName}</p>
-                                                <p className="text-xs text-zinc-400 truncate">{user.email}</p>
-                                            </div>
-                                        </div>
-                                        <AppButton onClick={() => { setConfigOpen(true); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><Settings size={14} /> Settings</AppButton>
-                                        <AppButton onClick={() => { setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><UserCog size={14} /> User Administration</AppButton>
-                                        <AppButton onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark'); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"> {theme === 'dark' ? <Sun size={14}/> : <Moon size={14}/>} Change Theme</AppButton>
-                                        <div className={`h-px ${t.border} my-1`}/>
-                                        <AppButton onClick={() => signOut(auth)} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2 text-red-500 hover:!bg-red-500/10 hover:!text-red-500"><LogOut size={14} /> Logga ut</AppButton>
+                                        { user ? (
+                                            <>
+                                                <div className={`px-4 py-3 border-b ${t.border} mb-1 flex items-center gap-3`}>
+                                                    <Avatar className="h-10 w-10">
+                                                        <AvatarImage src={user.photoURL || ''} alt={user.displayName || 'User'} />
+                                                        <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                                                    </Avatar>
+                                                    <div>
+                                                        <p className="text-sm font-bold truncate">{user.displayName}</p>
+                                                        <p className="text-xs text-zinc-400 truncate">{user.email}</p>
+                                                    </div>
+                                                </div>
+                                                <AppButton onClick={() => { setConfigOpen(true); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><Settings size={14} /> Settings</AppButton>
+                                                <AppButton onClick={() => { setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><UserCog size={14} /> User Administration</AppButton>
+                                                <AppButton onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark'); setUserMenuOpen(false); }} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"> {theme === 'dark' ? <Sun size={14}/> : <Moon size={14}/>} Change Theme</AppButton>
+                                                <div className={`h-px ${t.border} my-1`}/>
+                                                <AppButton onClick={handleLogout} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2 text-red-500 hover:!bg-red-500/10 hover:!text-red-500"><LogOut size={14} /> Logga ut</AppButton>
+                                            </>
+                                        ) : (
+                                            <AppButton onClick={handleLogin} variant="ghost" className="w-full !justify-start gap-3 text-sm px-3 py-2"><LogIn size={14} /> Logga in med Google</AppButton>
+                                        )}
                                     </div>
                                 )}
                             </div>
@@ -580,7 +646,7 @@ function AppContent() {
                 {editingObject && <ObjectEditModal isOpen={!!editingObject} onClose={() => setEditingObject(null)} object={editingObject} onSave={handleSaveObject} />}
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} facilities={facilities} initialAssistant={aiAssistantType} />
                 {modalFacility && <AssetListModal isOpen={isAssetListOpen} onClose={() => setIsAssetListOpen(false)} facility={modalFacility} allData={allData} />}
-                {modalFacility && <SpaceListModal isOpen={isRoomListOpen} onClose={() => setIsRoomListOpen(false)} facility={modalFacility} apiConfig={appConfigs.apis.asset_plus}/>}
+                {modalFacility && <SpaceListModal isOpen={isRoomListOpen} onClose={() => setIsRoomListOpen(false)} facility={modalFacility} apiConfig={getSerializableApiConfig('asset_plus')}/>}
                 {modalFacility && <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={modalFacility} onSave={handleCreateAsset} />}
             </div>
         </AppContext.Provider>

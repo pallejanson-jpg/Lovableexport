@@ -19,6 +19,11 @@ const SpaceListModal = ({ isOpen, onClose, facility, apiConfig }: {isOpen:boolea
     useEffect(() => {
         const fetchSpaces = async () => {
             if (isOpen && facility?.fmGuid) {
+                if (!apiConfig) {
+                    setError('API configuration is missing.');
+                    setLoading(false);
+                    return;
+                }
                 setLoading(true);
                 setError(null);
                 try {
@@ -42,6 +47,10 @@ const SpaceListModal = ({ isOpen, onClose, facility, apiConfig }: {isOpen:boolea
     }, [isOpen, facility, toast, apiConfig]);
 
     const handleSaveRoom = async (updatedRoom: any) => {
+        if (!apiConfig) {
+             toast({ variant: "destructive", title: "Save Failed", description: "API Config missing" });
+             return;
+        }
         try {
             await updateAssetPlus(updatedRoom, apiConfig);
             setAllRooms(prev => prev.map(a => a.fmGuid === updatedRoom.fmGuid ? updatedRoom : a));

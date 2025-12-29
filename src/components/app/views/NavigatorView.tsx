@@ -64,6 +64,14 @@ const NavigatorView = ({ onNodeClick, onShowMatrix, apiConfig }: NavigatorViewPr
     };
     
     const fetchNavigatorData = useCallback(async () => {
+        if (!apiConfig) {
+            toast({
+                variant: "destructive",
+                title: "API Configuration Missing",
+                description: "Cannot fetch navigator data without API config.",
+            });
+            return;
+        }
         setIsNavigatorLoading(true);
         try {
             const navigatorObjects = await fetchAssetPlusData([
