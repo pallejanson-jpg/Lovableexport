@@ -4,7 +4,8 @@ import { Box, Zap, KeyRound, Loader2, X as XIcon, LayoutDashboard, ExternalLink,
 import { AppButton as Button } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { CESIUM_TOKEN } from '@/lib/constants';
-import LabelManager from '../views/LabelManager';
+// Temporarily removing LabelManager to fix circular dependency
+// import LabelManager from '../views/LabelManager';
 
 
 const UrlConfigModal = ({ isOpen, onClose, configs, onSave }: { isOpen: boolean, onClose: ()=>void, configs: Record<string, any>, onSave: (configs: Record<string,any>)=>void }) => {
@@ -121,7 +122,8 @@ const UrlConfigModal = ({ isOpen, onClose, configs, onSave }: { isOpen: boolean,
                     </>
                 );
             case 'labels':
-                return <LabelManager />;
+                // return <LabelManager />;
+                return <div className="p-6 text-zinc-500">Label manager coming soon.</div>;
             case 'map':
                 return (
                     <ScrollArea className="flex-1 p-6 space-y-6 overflow-y-auto">
