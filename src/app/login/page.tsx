@@ -2,10 +2,10 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useUser } from '@/firebase';
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { signInAnonymously } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
-import { FcGoogle } from 'react-icons/fc';
+import { LogIn } from 'lucide-react';
 
 export default function LoginPage() {
     const auth = useAuth();
@@ -18,13 +18,12 @@ export default function LoginPage() {
         }
     }, [user, isUserLoading, router]);
 
-    const handleGoogleSignIn = async () => {
-        const provider = new GoogleAuthProvider();
+    const handleAnonymousSignIn = async () => {
         try {
-            await signInWithPopup(auth, provider);
+            await signInAnonymously(auth);
             // onAuthStateChanged will handle the redirect
         } catch (error) {
-            console.error("Google Sign-In Error:", error);
+            console.error("Anonymous Sign-In Error:", error);
             // Optionally show a toast message to the user
         }
     };
@@ -48,17 +47,17 @@ export default function LoginPage() {
                         Logga in för att komma åt din digitala fastighetsryggrad.
                     </p>
                     <Button
-                        variant="google"
-                        className="w-full"
-                        onClick={handleGoogleSignIn}
+                        variant="default"
+                        className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                        onClick={handleAnonymousSignIn}
                         disabled={isUserLoading}
                     >
                         {isUserLoading ? (
                             <Loader2 className="animate-spin" />
                         ) : (
                             <>
-                                <FcGoogle className="mr-2" size={20}/>
-                                Logga in med Google
+                                <LogIn className="mr-2" size={20}/>
+                                Logga in anonymt
                             </>
                         )}
                     </Button>
