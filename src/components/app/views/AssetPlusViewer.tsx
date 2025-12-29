@@ -36,7 +36,7 @@ type Status = {
 const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => void }) => {
     const auth = useAuth();
     const viewerRef = useRef<any>(null);
-    const [status, setStatus] = useState<Status>({ loading: true, message: 'Initierar visare...', isError: false });
+    const [status, setStatus] = useState<Status>({ loading: true, message: 'Väntar på visare...', isError: false });
 
     useEffect(() => {
         let isMounted = true;
@@ -46,14 +46,16 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                 setStatus({ loading: false, message: 'Fastighets-GUID saknas.', isError: true });
                 return;
             }
-
-            if (typeof window.assetplusviewer !== 'function') {
-                setStatus({ loading: false, message: 'Visningsfunktionen är inte tillgänglig. Kontrollera att skripten laddats korrekt.', isError: true });
-                return;
-            }
             
             // Prevent re-initialization
             if (viewerRef.current) return;
+
+            // Wait for the global function to be available
+            if (typeof window.assetplusviewer !== 'function') {
+                setStatus(prev => ({...prev, message: 'Visningsfunktionen är inte tillgänglig. Försöker igen...'}));
+                const waitTimeout = setTimeout(initViewer, 200);
+                return () => clearTimeout(waitTimeout);
+            }
 
             try {
                 const getAccessToken = async (): Promise<string> => {
@@ -102,11 +104,10 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
             }
         };
 
-        const startTimeout = setTimeout(initViewer, 100);
+        initViewer();
 
         return () => {
             isMounted = false;
-            clearTimeout(startTimeout);
             if (viewerRef.current) {
                 try {
                     viewerRef.current.clearData?.();
@@ -132,9 +133,9 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                     {status.loading && <Loader2 className="animate-spin" size={32}/>}
                     {status.isError && <AlertTriangle size={40} className="text-red-500" />}
                     <p className={status.isError ? 'text-red-400 font-bold' : ''}>
-                        {status.isError ? "Laddningen misslyckades" : status.message}
+                        {status.isError ? "Laddningen misslyckades" : "Laddar 3D-modell..."}
                     </p>
-                     {status.isError && <p className="text-sm max-w-sm">{status.message}</p>}
+                     {status.message && <p className="text-sm max-w-sm">{status.message}</p>}
                  </div>
             )}
 
