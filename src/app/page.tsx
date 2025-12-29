@@ -187,25 +187,32 @@ function AppContent() {
         const itemMap = new Map();
         const roots: any[] = [];
     
+        // First pass: create a map of all items and initialize children arrays.
         for (const item of items) {
             itemMap.set(item.fmGuid, { ...item, children: [] });
         }
     
+        // Second pass: build the tree by linking children to their parents.
         for (const item of itemMap.values()) {
-            if (item.category === 'Building') {
-                roots.push(item);
-            } else if (item.parentFmGuid && itemMap.has(item.parentFmGuid)) {
+            if (item.parentFmGuid && itemMap.has(item.parentFmGuid)) {
                 const parent = itemMap.get(item.parentFmGuid);
-                if(parent) parent.children.push(item);
+                if (parent) {
+                    parent.children.push(item);
+                }
+            } else if (item.category === 'Building') {
+                // If it has no parent but is a building, it's a root.
+                roots.push(item);
             }
         }
-
+    
+        // Sort children for each node
         for (const item of itemMap.values()) {
             if (item.children.length > 0) {
                 item.children.sort((a: any, b: any) => (a.commonName || a.name || "").localeCompare(b.commonName || b.name || ""));
             }
         }
     
+        // Sort root buildings
         roots.sort((a, b) => (a.commonName || a.name || "").localeCompare(b.commonName || b.name || ""));
         
         return roots;
