@@ -42,6 +42,7 @@ import { signOut } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import ApiConfigModal from '@/components/app/modals/ApiConfigModal';
 import MapConfigModal from '@/components/app/modals/MapConfigModal';
+import PdfViewerModal from '@/components/app/modals/PdfViewerModal';
 
 
 export const AppContext = React.createContext<{ theme: string; allData?: any[] }>({ theme: 'dark', allData: [] });
@@ -103,8 +104,38 @@ function AppContent() {
     const searchRef = useRef<HTMLDivElement>(null);
     const isMobile = useIsMobile();
     const isLight = theme === 'light';
+    const [drawingViewerUrl, setDrawingViewerUrl] = useState<string | null>(null);
 
     const t = THEMES[theme];
+
+    const buildNavigatorTree = useCallback((items: any[]) => {
+        const buildings = items.filter(item => item.category === 'Building');
+        const storeys = items.filter(item => item.category === 'Building Storey');
+    
+        const buildingMap = new Map();
+        buildings.forEach(building => {
+            buildingMap.set(building.commonName || building.name, {
+                ...building,
+                children: []
+            });
+        });
+    
+        storeys.forEach(storey => {
+            const parentBuilding = buildingMap.get(storey.buildingCommonName);
+            if (parentBuilding) {
+                parentBuilding.children.push(storey);
+            }
+        });
+    
+        const sortedTree = Array.from(buildingMap.values());
+        sortedTree.forEach(building => {
+            building.children.sort((a: any, b: any) => 
+                (a.commonName || a.name || '').localeCompare(b.commonName || b.name || '', undefined, { numeric: true })
+            );
+        });
+        sortedTree.sort((a,b) => (a.commonName || a.name || '').localeCompare(b.commonName || b.name || ''));
+        return sortedTree;
+    }, []);
 
     const fetchPortfolioData = useCallback(async () => {
         setIsLoadingData(true);
@@ -166,35 +197,6 @@ function AppContent() {
         }
     }, [toast]);
     
-    const buildNavigatorTree = useCallback((items: any[]) => {
-        const buildings = items.filter(item => item.category === 'Building');
-        const storeys = items.filter(item => item.category === 'Building Storey');
-    
-        const buildingMap = new Map();
-        buildings.forEach(building => {
-            buildingMap.set(building.commonName || building.name, {
-                ...building,
-                children: []
-            });
-        });
-    
-        storeys.forEach(storey => {
-            const parentBuilding = buildingMap.get(storey.buildingCommonName);
-            if (parentBuilding) {
-                parentBuilding.children.push(storey);
-            }
-        });
-    
-        const sortedTree = Array.from(buildingMap.values());
-        sortedTree.forEach(building => {
-            building.children.sort((a: any, b: any) => 
-                (a.commonName || a.name || '').localeCompare(b.commonName || b.name || '', undefined, { numeric: true })
-            );
-        });
-        sortedTree.sort((a,b) => (a.commonName || a.name || '').localeCompare(b.commonName || b.name || ''));
-        return sortedTree;
-    }, []);
-
     const fetchNavigatorData = useCallback(async () => {
         // Reuse the data already fetched by fetchPortfolioData if available
         if (allData.length > 0) {
@@ -476,6 +478,7 @@ function AppContent() {
                     isLoading={isNavigatorLoading}
                     onNodeClick={handleNavigatorNodeClick}
                     onShowMatrix={(node) => setEditingObject(node)}
+                    onShowDrawing={(url) => setDrawingViewerUrl(url)}
                 />
             );
         }
@@ -716,6 +719,7 @@ function AppContent() {
                 {modalFacility && <SpaceListModal isOpen={isRoomListOpen} onClose={() => setIsRoomListOpen(false)} facility={modalFacility} />}
                 {modalFacility && <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={modalFacility} onSave={handleCreateAsset} />}
                 {modalFacility && <DocsPlusModal isOpen={isDocsPlusOpen} onClose={() => setIsDocsPlusOpen(false)} facility={modalFacility} />}
+                {drawingViewerUrl && <PdfViewerModal url={drawingViewerUrl} onClose={() => setDrawingViewerUrl(null)} />}
             </div>
         </AppContext.Provider>
     );

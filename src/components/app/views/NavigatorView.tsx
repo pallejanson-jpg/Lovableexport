@@ -8,22 +8,24 @@ import { AppContext } from '@/app/page';
 import { THEMES } from '@/lib/constants';
 import { AppButton } from '../common/AppButton';
 import AssetPlusViewer from './AssetPlusViewer';
+import { fetchFmAccessDocuments } from '@/services/fm-access-service';
 
 interface NavigatorViewProps {
     treeData: any[];
     isLoading: boolean;
     onNodeClick: (node: any) => void;
     onShowMatrix: (node: any) => void;
+    onShowDrawing: (url: string) => void;
 }
 
-const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix }: NavigatorViewProps) => {
+const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix, onShowDrawing }: NavigatorViewProps) => {
     const [forceOpen, setForceOpen] = useState<boolean | null>(null);
-    const [viewing2D, setViewing2D] = useState<any>(null);
+    const [viewing3D, setViewing3D] = useState<any>(null);
     const { toast } = useToast();
     const { theme } = useContext(AppContext);
     const t = THEMES[theme];
 
-    const handleActionClick = (action: string, node: any) => {
+    const handleActionClick = async (action: string, node: any) => {
         console.log("Action:", action, "on node:", node.commonName);
         switch (action) {
             case 'properties':
@@ -34,17 +36,28 @@ const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix }: Navig
                 // Here you would navigate to an insights page for the node
                 break;
             case '2d':
-                 if (node.category === 'Building Storey' || node.category === 'Building') {
-                    setViewing2D(node);
+                if (node.category === 'Building Storey' && node.fmGuid) {
+                    try {
+                        toast({ title: "Hämtar ritning...", description: `Letar efter arkitektritning för ${node.commonName}.` });
+                        const documents = await fetchFmAccessDocuments(node.fmGuid);
+                        const drawing = documents.find(doc => doc.category.toLowerCase().includes('arkitekt'));
+                        if (drawing && drawing.url) {
+                            onShowDrawing(drawing.url);
+                        } else {
+                            toast({ variant: 'destructive', title: "Ingen ritning hittades", description: "Kunde inte hitta ett arkitektdokument för denna våning." });
+                        }
+                    } catch (error: any) {
+                        toast({ variant: 'destructive', title: "Fel vid hämtning", description: error.message });
+                    }
                 } else {
-                    toast({ title: "2D View Unavailable", description: "2D views are only available for buildings and storeys." });
+                    toast({ variant: 'destructive', title: "2D-vy Ej Tillgänglig", description: "2D-ritningar är endast tillgängliga för våningsplan." });
                 }
                 break;
             case '3d':
                 if (node.category === 'Building') {
-                   setViewing2D(node); // Reusing the same viewer component for 3D
+                   setViewing3D(node);
                 } else {
-                     toast({ title: "3D View Unavailable", description: "3D views are only available for buildings." });
+                     toast({ variant: 'destructive', title: "3D View Unavailable", description: "3D views are only available for buildings." });
                 }
                 break;
             default:
@@ -58,8 +71,8 @@ const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix }: Navig
         setTimeout(() => setForceOpen(null), 100); // Reset after a short delay
     };
 
-    if (viewing2D) {
-        return <AssetPlusViewer facility={viewing2D} onClose={() => setViewing2D(null)} />;
+    if (viewing3D) {
+        return <AssetPlusViewer facility={viewing3D} onClose={() => setViewing3D(null)} />;
     }
 
     return (
