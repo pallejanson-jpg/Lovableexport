@@ -342,7 +342,7 @@ function AppContent() {
                     <div className="pt-8 sm:pt-12 w-full max-w-2xl mx-auto">
                         <div className="bg-black/20 backdrop-blur-md border border-white/10 rounded-2xl p-4 sm:p-6">
                             <h3 className="text-lg font-bold text-white mb-4 flex items-center justify-center gap-2"><Sparkles className="text-purple-400"/> AI Assistants</h3>
-                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                 <button onClick={() => openAssistant('gunnar')} className="bg-zinc-800/50 hover:bg-zinc-700/70 p-4 rounded-xl flex items-center gap-4 transition-all group border border-white/10">
                                     <div className="w-10 h-10 bg-green-500/20 rounded-full flex items-center justify-center text-green-400 group-hover:bg-green-500 group-hover:text-white"><Database size={20} /></div>
                                     <div className="text-left"><div className="font-bold text-white">Gunnar</div><div className="text-xs text-zinc-400">Data Assistant</div></div>
@@ -350,6 +350,10 @@ function AppContent() {
                                 <button onClick={() => openAssistant('ilean')} className="bg-zinc-800/50 hover:bg-zinc-700/70 p-4 rounded-xl flex items-center gap-4 transition-all group border border-white/10">
                                     <div className="w-10 h-10 bg-blue-500/20 rounded-full flex items-center justify-center text-blue-400 group-hover:bg-blue-500 group-hover:text-white"><FileQuestion size={20} /></div>
                                     <div className="text-left"><div className="font-bold text-white">Ilean</div><div className="text-xs text-zinc-400">Document Assistant</div></div>
+                                </button>
+                                <button onClick={() => openAssistant('doris')} className="bg-zinc-800/50 hover:bg-zinc-700/70 p-4 rounded-xl flex items-center gap-4 transition-all group border border-white/10 sm:col-span-2 lg:col-span-1">
+                                    <div className="w-10 h-10 bg-amber-500/20 rounded-full flex items-center justify-center text-amber-400 group-hover:bg-amber-500 group-hover:text-white"><Server size={20} /></div>
+                                    <div className="text-left"><div className="font-bold text-white">Doris</div><div className="text-xs text-zinc-400">FM Access Assistant</div></div>
                                 </button>
                             </div>
                         </div>
