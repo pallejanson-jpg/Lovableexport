@@ -60,33 +60,33 @@ const getAuthToken = async (): Promise<string> => {
 
 
 /**
- * Fetches the latest HDC Version ID.
- * This is a placeholder and needs the correct endpoint.
+ * Fetches the latest HDC Version ID from the /system/versions/latest endpoint.
  */
 const getVersionId = async (token: string): Promise<string> => {
     if (versionCache.versionId && Date.now() < versionCache.expiresAt) {
         return versionCache.versionId;
     }
 
-    //
-    // TODO: Replace with the actual endpoint for fetching the system version ID.
-    //
     const versionEndpoint = `${FM_ACCESS_CONFIG.apiUrl}/system/versions/latest`; 
-    console.log("Fetching Version ID from placeholder endpoint:", versionEndpoint);
+    console.log("Fetching Version ID from endpoint:", versionEndpoint);
     
-    //
-    // --- SIMULATED RESPONSE ---
-    //
-    // In a real scenario, an actual fetch call would be made, e.g.:
-    // const response = await fetch(versionEndpoint, { headers: { 'Authorization': `Bearer ${token}` } });
-    // const data = await response.json();
-    // const versionId = data.id; 
-    //
-    const versionId = "mock-version-id-12345"; // Using a mock ID for now
-    // --- END SIMULATION ---
+    const response = await fetch(versionEndpoint, { 
+        headers: { 
+            'Authorization': `Bearer ${token}` 
+        },
+        cache: 'no-store'
+    });
+
+    if (!response.ok) {
+        const errorBody = await response.text();
+        throw new Error(`Could not fetch Version ID: ${response.status} - ${errorBody}`);
+    }
+
+    const data = await response.json();
+    const versionId = data?.id; // Assuming the ID is in the 'id' property
     
     if (!versionId) {
-        throw new Error("Could not fetch a valid system version ID.");
+        throw new Error("Could not extract a valid system version ID from the API response.");
     }
     
     versionCache = {
@@ -112,18 +112,33 @@ export async function fetchFmAccessDocuments(fmGuid: string): Promise<any[]> {
         const token = await getAuthToken();
         const versionId = await getVersionId(token);
 
-        // --- SIMULATED RESPONSE ---
-        // This block now *only* returns mock data after successfully getting a token.
-        // If token fails, the error will be thrown and this part won't be reached.
-        console.log(`Successfully got token. Now returning SIMULATED document data for fmGuid: ${fmGuid}`);
+        const documentsEndpoint = `${FM_ACCESS_CONFIG.apiUrl}/documents?fmGuid=${fmGuid}`;
+        console.log(`Fetching documents from: ${documentsEndpoint}`);
+
+        const response = await fetch(documentsEndpoint, {
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'X-Hdc-Version-Id': versionId,
+                'Content-Type': 'application/json'
+            },
+            cache: 'no-store'
+        });
+
+        if (!response.ok) {
+             const errorBody = await response.text();
+            throw new Error(`Failed to fetch documents: ${response.status} - ${errorBody}`);
+        }
         
-        return [
-            { id: 'doc1', name: '(SIMULERAD DATA) Bygglovsritning A-01.pdf', category: 'Ritning', date: '2022-05-10', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
-            { id: 'doc2', name: 'OVK-protokoll 2023.pdf', category: 'Besiktning', date: '2023-11-20', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
-            { id: 'doc3', name: 'Energideklaration.pdf', category: 'Deklaration', date: '2021-08-01', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
-            { id: 'doc4', name: 'Relationshandlingar El.dwg', category: 'Ritning', date: '2022-06-15', url: '#' },
-        ];
-        // --- END SIMULATION ---
+        const documents = await response.json();
+        
+        // Assuming the API returns an array of documents. Adapt if the structure is different.
+        return documents.map((doc: any) => ({
+             id: doc.id,
+             name: doc.fileName,
+             category: doc.documentType?.name || 'Okategoriserad',
+             date: doc.createdDate ? new Date(doc.createdDate).toLocaleDateString() : 'Okänt datum',
+             url: doc.url,
+        }));
 
     } catch (error) {
         // Log the error and re-throw it to be caught by the calling component

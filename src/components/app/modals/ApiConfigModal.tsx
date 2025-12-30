@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect } from 'react';
-import { KeyRound, Save, X as XIcon, Loader2 } from 'lucide-react';
+import { KeyRound, Save, X as XIcon, Loader2, CheckCircle } from 'lucide-react';
 import { AppButton as Button } from '../common/AppButton';
 import { ASSET_PLUS_CONFIG } from '@/lib/asset-plus-config';
 import { useToast } from '@/hooks/use-toast';
@@ -11,6 +11,7 @@ import { testFmAccessConnection } from '@/services/fm-access-service';
 const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void }) => {
     const { toast } = useToast();
     const [isTesting, setIsTesting] = useState(false);
+    const [testSuccess, setTestSuccess] = useState(false);
     const [assetPlusConfig, setAssetPlusConfig] = useState(ASSET_PLUS_CONFIG);
     const [ivionConfig, setIvionConfig] = useState({ apiUrl: '', apiKey: '', username: '', password: '' });
     const [senslincConfig, setSenslincConfig] = useState({ apiUrl: '', userKey: '', username: '', password: '' });
@@ -25,6 +26,7 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
 
     useEffect(() => {
         if (isOpen) {
+            setTestSuccess(false);
             setAssetPlusConfig(ASSET_PLUS_CONFIG);
             // In a real app, you would fetch these configs securely
             setIvionConfig({ apiUrl: 'https://api.ivion.io/v1', apiKey: 'SECRET_IVION_KEY', username: 'ivion-user', password: 'ivion-password' });
@@ -54,9 +56,11 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
 
     const handleTestFmAccess = async () => {
         setIsTesting(true);
+        setTestSuccess(false);
         try {
             const success = await testFmAccessConnection();
             if (success) {
+                setTestSuccess(true);
                 toast({
                     title: "Anslutning lyckades!",
                     description: "En giltig token för FM Access hämtades.",
@@ -72,6 +76,7 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
             });
         } finally {
             setIsTesting(false);
+            setTimeout(() => setTestSuccess(false), 2000); // Reset button color after 2s
         }
     };
 
@@ -100,7 +105,7 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
                 </div>
                 <ScrollArea className="flex-1">
                     <div className="p-6">
-                        <Tabs defaultValue="asset_plus">
+                        <Tabs defaultValue="fm_access">
                             <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto sm:h-10">
                                 <TabsTrigger value="asset_plus">Asset+</TabsTrigger>
                                 <TabsTrigger value="ivion">Ivion</TabsTrigger>
@@ -171,11 +176,20 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
                                 </div>
                                 {renderCredentialsFields(fmAccessConfig, setFmAccessConfig)}
                                 <div className="pt-4">
-                                    <Button onClick={handleTestFmAccess} disabled={isTesting}>
+                                     <Button 
+                                        onClick={handleTestFmAccess} 
+                                        disabled={isTesting}
+                                        className={`transition-colors ${testSuccess ? 'bg-green-600 hover:bg-green-700' : ''}`}
+                                    >
                                         {isTesting ? (
                                             <>
                                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                                                 Testar...
+                                            </>
+                                        ) : testSuccess ? (
+                                            <>
+                                                <CheckCircle className="mr-2 h-4 w-4" />
+                                                Anslutning OK!
                                             </>
                                         ) : (
                                             "Testa FM Access-anslutning"
