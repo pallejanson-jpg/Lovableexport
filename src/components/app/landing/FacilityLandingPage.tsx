@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useContext } from 'react';
 import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers, Save } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
@@ -52,7 +52,7 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
     )
 };
 
-const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen360, onShowAssets, onShowRooms }: {
+const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen360, onShowAssets, onShowRooms, onCreateAsset }: {
     facility:any, 
     onClose:()=>void, 
     onEdit:(facility:any)=>void, 
@@ -60,9 +60,10 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     onOpenNavigator:(facility:any)=>void, 
     onOpen360:()=>void, 
     onShowAssets:(facility:any)=>void,
-    onShowRooms:(facility:any)=>void
+    onShowRooms:(facility:any)=>void,
+    onCreateAsset:(facility:any)=>void
 }) => {
-    const { theme } = React.useContext(AppContext);
+    const { theme } = useContext(AppContext);
     const t = THEMES[theme];
     const [isEditing, setIsEditing] = useState(false);
     const [editableFacility, setEditableFacility] = useState(facility);
@@ -95,7 +96,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     }
 
     const title = facility.name || facility.commonName || 'Unnamed Object';
-    const subTitle = facility.category === 'Building' ? (facility.address || 'No Address') : (facility.category || 'No Category');
+    const subTitle = facility.category === 'Building' ? (facility.address || facility.category || 'No Category') : (facility.category || 'No Category');
     const heroImage = facility.image || (facility.category === 'Building Storey' ? 'https://images.unsplash.com/photo-1588496695222-d8227b6b7994?q=80&w=1600' : 'https://images.unsplash.com/photo-1515263487990-61b07816b324?q=80&w=1600');
 
 
