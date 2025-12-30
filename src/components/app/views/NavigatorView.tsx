@@ -26,43 +26,43 @@ const NavigatorView = ({ onNodeClick, onShowMatrix }: NavigatorViewProps) => {
         const itemMap = new Map();
         const roots: any[] = [];
     
-        // First pass: create a map of all items and initialize children arrays.
-        for (const item of items) {
+        // First pass: create a map of all items, initializing children arrays.
+        items.forEach(item => {
             itemMap.set(item.fmGuid, { ...item, children: [] });
-        }
+        });
     
-        // Second pass: build the tree by linking children to their parents.
-        for (const item of itemMap.values()) {
+        // Second pass: link children to their parents.
+        itemMap.forEach(item => {
             const parentGuid = item.parentFmGuid;
             if (parentGuid && itemMap.has(parentGuid)) {
-                // This is a child, find its parent and add it to the parent's children array.
                 const parent = itemMap.get(parentGuid);
-                if (parent) {
-                    parent.children.push(item);
-                }
-            } else {
-                // This is a root node (has no parent in the fetched data).
+                parent.children.push(item);
+            } else if (item.category === 'Building') {
+                // If it's a building and has no parent in the map, it's a root.
                 roots.push(item);
             }
-        }
+        });
     
         // Sort children for each node
-        for (const item of itemMap.values()) {
+        itemMap.forEach(item => {
             if (item.children.length > 0) {
-                // Sort levels/storeys numerically by designation if possible
                 item.children.sort((a: any, b: any) => {
                     const nameA = a.commonName || a.name || "";
                     const nameB = b.commonName || b.name || "";
+                    // Use localeCompare with numeric option for natural sorting of level names like "Plan 1", "Plan 10"
                     return nameA.localeCompare(nameB, undefined, { numeric: true, sensitivity: 'base' });
                 });
             }
-        }
+        });
     
-        // Sort root buildings alphabetically
-        roots.sort((a, b) => (a.commonName || a.name || "").localeCompare(b.commonName || b.name || ""));
+        // Sort root buildings alphabetically by name
+        roots.sort((a, b) => {
+            const nameA = a.commonName || a.name || "";
+            const nameB = b.commonName || b.name || "";
+            return nameA.localeCompare(nameB);
+        });
         
-        // Filter out any non-building roots, just in case
-        return roots.filter(item => item.category === 'Building');
+        return roots;
     };
     
     const fetchNavigatorData = useCallback(async () => {
