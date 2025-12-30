@@ -67,7 +67,10 @@ const getVersionId = async (token: string): Promise<string> => {
         return versionCache.versionId;
     }
 
-    const versionEndpoint = `${FM_ACCESS_CONFIG.apiUrl}/system/versions/latest`; 
+    // Correctly construct the URL for the version endpoint
+    const baseUrl = new URL(FM_ACCESS_CONFIG.apiUrl);
+    const versionEndpoint = `${baseUrl.origin}/system/versions/latest`;
+    
     console.log("Fetching Version ID from endpoint:", versionEndpoint);
     
     const response = await fetch(versionEndpoint, { 
