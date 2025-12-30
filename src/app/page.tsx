@@ -218,6 +218,13 @@ function AppContent() {
         }
     };
 
+    const handleNavigatorNodeClick = (node: any) => {
+        if (node.category === 'Building') {
+            setSelectedFacility(node);
+        } else {
+            setEditingObject(node);
+        }
+    };
 
     const filteredGroupedFacilities = useMemo(() => {
         if (!globalSearch || !(activeApp === 'portfolio' && viewMode === 'grid')) {
@@ -388,8 +395,8 @@ function AppContent() {
         if (activeApp === 'navigation') {
             return (
                 <NavigatorView
-                    onNodeClick={(node) => setEditingObject(node)}
-                    onShowMatrix={(node) => console.log("Show matrix for", node)}
+                    onNodeClick={handleNavigatorNodeClick}
+                    onShowMatrix={(node) => setEditingObject(node)}
                 />
             );
         }

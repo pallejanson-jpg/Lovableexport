@@ -1,32 +1,45 @@
 'use client';
 import React, { useState, useContext } from 'react';
-import { Building2, Layers, DoorOpen, Package, ChevronRight, Table as TableIcon } from 'lucide-react';
+import { 
+    Building2, Layers, DoorOpen, Package, ChevronRight, 
+    Table as TableIcon, Box, Cuboid, View, BarChart2 
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AppContext } from '@/app/page';
 import { THEMES } from '@/lib/constants';
 
-const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, level?: number, onShowMatrix: (node: any) => void, onNodeClick: (node: any) => void }) => {
-    const [isOpen, setIsOpen] = useState(level < 1); // Open first level by default
+const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: { 
+    node: any, 
+    level?: number, 
+    onNodeClick: (node: any) => void,
+    onActionClick: (action: string, node: any) => void,
+    forceOpen: boolean | null 
+}) => {
+    const [isOpen, setIsOpen] = useState(level < 1);
     const { theme } = useContext(AppContext);
     const t = THEMES[theme];
+
+    React.useEffect(() => {
+        if (forceOpen !== null) {
+            setIsOpen(forceOpen);
+        }
+    }, [forceOpen]);
 
     const getIcon = (objectType: number, category: string) => {
         if (category === 'Building') return Building2;
         if (category === 'Building Storey') return Layers;
-        if (objectType === 3) return DoorOpen;
-        if (objectType === 4) return Package;
-        // Default icon for Sites/Complexes or unknown types
-        return Building2;
+        if (category === 'Space') return DoorOpen;
+        if (objectType === 4) return Package; // Assets
+        return Building2; // Default for Sites/Complexes
     }
     
     const getColor = (objectType: number, category: string) => {
         if (category === 'Building') return 'text-blue-500';
         if (category === 'Building Storey') return 'text-amber-500';
-        if (objectType === 3) return 'text-emerald-500';
+        if (category === 'Space') return 'text-emerald-500';
         if (objectType === 4) return 'text-purple-500';
-        // Default color for Sites/Complexes
-        return t.textSec;
+        return t.textSec; // Default
     }
 
     const hasChildren = node.children && node.children.length > 0;
@@ -40,6 +53,11 @@ const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, l
         e.stopPropagation();
         onNodeClick(node);
     };
+
+    const handleAction = (e: React.MouseEvent, action: string) => {
+        e.stopPropagation();
+        onActionClick(action, node);
+    }
 
     const Icon = getIcon(node.objectType, node.category);
     const color = getColor(node.objectType, node.category);
@@ -62,12 +80,44 @@ const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, l
 
                 <div className="flex-1" />
 
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                     <TooltipProvider>
+                         <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" className={`h-6 w-6 ${t.textSec} hover:text-cyan-400 hover:bg-zinc-800`} onClick={(e) => handleAction(e, 'insights')}>
+                                    <BarChart2 size={14} />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent><p>Insights</p></TooltipContent>
+                        </Tooltip>
                         <Tooltip>
                             <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" className={`h-7 w-7 ${t.textSec} hover:text-emerald-400 hover:bg-zinc-800`} onClick={(e) => { e.stopPropagation(); onShowMatrix(node); }}>
-                                    <TableIcon size={15} />
+                                <Button variant="ghost" size="icon" className={`h-6 w-6 ${t.textSec} hover:text-sky-400 hover:bg-zinc-800`} onClick={(e) => handleAction(e, '2d')}>
+                                    <Box size={14} />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent><p>Show 2D</p></TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" className={`h-6 w-6 ${t.textSec} hover:text-fuchsia-400 hover:bg-zinc-800`} onClick={(e) => handleAction(e, '3d')}>
+                                    <Cuboid size={14} />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent><p>Show 3D</p></TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" className={`h-6 w-6 ${t.textSec} hover:text-rose-400 hover:bg-zinc-800`} onClick={(e) => handleAction(e, '360')}>
+                                    <View size={14} />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent><p>Show 360+</p></TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" className={`h-6 w-6 ${t.textSec} hover:text-emerald-400 hover:bg-zinc-800`} onClick={(e) => handleAction(e, 'properties')}>
+                                    <TableIcon size={14} />
                                 </Button>
                             </TooltipTrigger>
                             <TooltipContent><p>Show Properties</p></TooltipContent>
@@ -79,7 +129,14 @@ const TreeNode = ({ node, level = 0, onShowMatrix, onNodeClick }: { node: any, l
             {isOpen && hasChildren && (
                 <div className="animate-in slide-in-from-top-1 duration-200">
                     {node.children.map((child: any) => (
-                        <TreeNode key={child.fmGuid} node={child} level={level + 1} onShowMatrix={onShowMatrix} onNodeClick={onNodeClick} />
+                        <TreeNode 
+                            key={child.fmGuid} 
+                            node={child} 
+                            level={level + 1} 
+                            onNodeClick={onNodeClick} 
+                            onActionClick={onActionClick}
+                            forceOpen={forceOpen}
+                        />
                     ))}
                 </div>
             )}
