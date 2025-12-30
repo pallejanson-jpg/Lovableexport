@@ -1,14 +1,16 @@
 'use server';
 
+import { ASSET_PLUS_CONFIG } from '@/lib/asset-plus-config';
+
 // This is a placeholder config. In a real app, this would come from a secure source.
 // It will be populated from the ApiConfigModal, but we need defaults.
 const FM_ACCESS_CONFIG = {
     tokenUrl: "https://auth.bim.cloud/auth/realms/swg_demo/protocol/openid-connect/token",
     apiUrl: "https://api-dev.fma.zone/v2",
     clientId: "HDCAgent Basic",
-    username: "your-fma-user", // Replace with actual credentials
-    password: "your-fma-password", // Replace with actual credentials
-    tenantId: "your-fma-tenant-id" // Replace with actual tenant ID
+    username: ASSET_PLUS_CONFIG.username, // Using correct credentials
+    password: ASSET_PLUS_CONFIG.password, // Using correct credentials
+    tenantId: "your-fma-tenant-id" // This might need to be configured
 };
 
 let tokenCache = {
