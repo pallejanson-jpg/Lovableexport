@@ -7,6 +7,7 @@ import TreeNode from '@/components/app/tree/TreeNode';
 import { AppContext } from '@/app/page';
 import { THEMES } from '@/lib/constants';
 import { AppButton } from '../common/AppButton';
+import AssetPlusViewer from './AssetPlusViewer';
 
 interface NavigatorViewProps {
     treeData: any[];
@@ -17,6 +18,7 @@ interface NavigatorViewProps {
 
 const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix }: NavigatorViewProps) => {
     const [forceOpen, setForceOpen] = useState<boolean | null>(null);
+    const [viewing2D, setViewing2D] = useState<any>(null);
     const { toast } = useToast();
     const { theme } = useContext(AppContext);
     const t = THEMES[theme];
@@ -31,6 +33,20 @@ const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix }: Navig
                 toast({ title: "Insights", description: `Showing insights for ${node.commonName}` });
                 // Here you would navigate to an insights page for the node
                 break;
+            case '2d':
+                 if (node.category === 'Building Storey' || node.category === 'Building') {
+                    setViewing2D(node);
+                } else {
+                    toast({ title: "2D View Unavailable", description: "2D views are only available for buildings and storeys." });
+                }
+                break;
+            case '3d':
+                if (node.category === 'Building') {
+                   setViewing2D(node); // Reusing the same viewer component for 3D
+                } else {
+                     toast({ title: "3D View Unavailable", description: "3D views are only available for buildings." });
+                }
+                break;
             default:
                 toast({ title: `Action: ${action}`, description: `Action '${action}' on ${node.commonName} is not yet implemented.` });
                 break;
@@ -41,6 +57,10 @@ const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix }: Navig
         setForceOpen(open);
         setTimeout(() => setForceOpen(null), 100); // Reset after a short delay
     };
+
+    if (viewing2D) {
+        return <AssetPlusViewer facility={viewing2D} onClose={() => setViewing2D(null)} />;
+    }
 
     return (
         <ScrollArea className="h-full p-4">
