@@ -150,7 +150,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                                 <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}><BarChart size={16} className="text-green-500"/> Nyckeltal</h3>
                                  <div className="grid grid-cols-2 gap-4">
                                      <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />
-                                     <KpiKpiCard title="Utrymmen" value={kpis.rooms} icon={DoorClosed} />
+                                     <KpiCard title="Utrymmen" value={kpis.rooms} icon={DoorClosed} />
                                 </div>
                             </div>
                          )}
@@ -189,3 +189,5 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 };
 
 export default FacilityLandingPage;
+
+    
