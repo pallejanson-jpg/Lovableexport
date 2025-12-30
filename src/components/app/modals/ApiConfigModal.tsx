@@ -1,15 +1,16 @@
 'use client';
 import React, { useState, useEffect } from 'react';
-import { KeyRound, Save, X as XIcon } from 'lucide-react';
+import { KeyRound, Save, X as XIcon, Loader2 } from 'lucide-react';
 import { AppButton as Button } from '../common/AppButton';
 import { ASSET_PLUS_CONFIG } from '@/lib/asset-plus-config';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from '../common/ScrollArea';
+import { testFmAccessConnection } from '@/services/fm-access-service';
 
 const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void }) => {
     const { toast } = useToast();
-
+    const [isTesting, setIsTesting] = useState(false);
     const [assetPlusConfig, setAssetPlusConfig] = useState(ASSET_PLUS_CONFIG);
     const [ivionConfig, setIvionConfig] = useState({ apiUrl: '', apiKey: '', username: '', password: '' });
     const [senslincConfig, setSenslincConfig] = useState({ apiUrl: '', userKey: '', username: '', password: '' });
@@ -33,8 +34,8 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
                 tokenUrl: 'https://auth.bim.cloud/auth/realms/swg_demo/protocol/openid-connect/token',
                 apiUrl: 'https://api-dev.fma.zone/v2',
                 clientId: 'HDCAgent Basic',
-                username: 'your-fma-user',
-                password: 'your-fma-password',
+                username: 'paljanson@swg.com',
+                password: 'Huggej2050!',
                 tenantId: 'your-fma-tenant-id'
             });
         }
@@ -50,6 +51,30 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
         });
         onClose();
     };
+
+    const handleTestFmAccess = async () => {
+        setIsTesting(true);
+        try {
+            const success = await testFmAccessConnection();
+            if (success) {
+                toast({
+                    title: "Anslutning lyckades!",
+                    description: "En giltig token för FM Access hämtades.",
+                });
+            } else {
+                 throw new Error("Test failed silently.");
+            }
+        } catch (error: any) {
+            toast({
+                variant: "destructive",
+                title: "Anslutning misslyckades",
+                description: error.message || "Kunde inte hämta token från FM Access.",
+            });
+        } finally {
+            setIsTesting(false);
+        }
+    };
+
 
     if (!isOpen) return null;
 
@@ -145,6 +170,18 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
                                     <input className="w-full bg-zinc-800 border border-zinc-700 rounded p-2 mt-1 text-sm font-mono" value={fmAccessConfig.tenantId} onChange={e => setFmAccessConfig(p => ({...p, tenantId: e.target.value}))} />
                                 </div>
                                 {renderCredentialsFields(fmAccessConfig, setFmAccessConfig)}
+                                <div className="pt-4">
+                                    <Button onClick={handleTestFmAccess} disabled={isTesting}>
+                                        {isTesting ? (
+                                            <>
+                                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                                Testar...
+                                            </>
+                                        ) : (
+                                            "Testa FM Access-anslutning"
+                                        )}
+                                    </Button>
+                                </div>
                             </TabsContent>
                         </Tabs>
                     </div>

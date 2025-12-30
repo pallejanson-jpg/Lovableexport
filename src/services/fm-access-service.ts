@@ -1,15 +1,13 @@
 'use server';
 
-import { ASSET_PLUS_CONFIG } from '@/lib/asset-plus-config';
-
 // This is a placeholder config. In a real app, this would come from a secure source.
 // It will be populated from the ApiConfigModal, but we need defaults.
 const FM_ACCESS_CONFIG = {
     tokenUrl: "https://auth.bim.cloud/auth/realms/swg_demo/protocol/openid-connect/token",
     apiUrl: "https://api-dev.fma.zone/v2",
     clientId: "HDCAgent Basic",
-    username: ASSET_PLUS_CONFIG.username, // Using correct credentials
-    password: ASSET_PLUS_CONFIG.password, // Using correct credentials
+    username: "paljanson@swg.com",
+    password: "Huggej2050!",
     tenantId: "your-fma-tenant-id" // This might need to be configured
 };
 
@@ -110,37 +108,44 @@ export async function fetchFmAccessDocuments(fmGuid: string): Promise<any[]> {
         throw new Error("fmGuid is required to fetch documents from FM Access.");
     }
 
-    const token = await getAuthToken();
-    const versionId = await getVersionId(token);
+    try {
+        const token = await getAuthToken();
+        const versionId = await getVersionId(token);
 
-    //
-    // TODO: Replace with the actual endpoint for fetching documents by fmGuid.
-    // This is a plausible guess for the endpoint structure.
-    //
-    const documentEndpoint = `${FM_ACCESS_CONFIG.apiUrl}/documents?filter[fmGuid]=${fmGuid}`;
+        // --- SIMULATED RESPONSE ---
+        // This block now *only* returns mock data after successfully getting a token.
+        // If token fails, the error will be thrown and this part won't be reached.
+        console.log(`Successfully got token. Now returning SIMULATED document data for fmGuid: ${fmGuid}`);
+        
+        return [
+            { id: 'doc1', name: '(SIMULERAD DATA) Bygglovsritning A-01.pdf', category: 'Ritning', date: '2022-05-10', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
+            { id: 'doc2', name: 'OVK-protokoll 2023.pdf', category: 'Besiktning', date: '2023-11-20', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
+            { id: 'doc3', name: 'Energideklaration.pdf', category: 'Deklaration', date: '2021-08-01', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
+            { id: 'doc4', name: 'Relationshandlingar El.dwg', category: 'Ritning', date: '2022-06-15', url: '#' },
+        ];
+        // --- END SIMULATION ---
 
-    //
-    // --- SIMULATED RESPONSE ---
-    //
-    console.log(`Fetching documents from placeholder endpoint: ${documentEndpoint}`);
-    // In a real scenario, the fetch call would be:
-    // const response = await fetch(documentEndpoint, {
-    //     headers: {
-    //         'Authorization': `Bearer ${token}`,
-    //         'X-Hdc-Version-Id': versionId,
-    //         'X-Tenant-Id': FM_ACCESS_CONFIG.tenantId,
-    //         'Content-Type': 'application/json'
-    //     }
-    // });
-    // const result = await response.json();
-    // return result.data || [];
+    } catch (error) {
+        // Log the error and re-throw it to be caught by the calling component
+        console.error("Error in fetchFmAccessDocuments:", error);
+        throw error;
+    }
+}
 
-    // Returning mock data for demonstration purposes:
-    return [
-        { id: 'doc1', name: '(SIMULERAD DATA) Bygglovsritning A-01.pdf', category: 'Ritning', date: '2022-05-10', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
-        { id: 'doc2', name: 'OVK-protokoll 2023.pdf', category: 'Besiktning', date: '2023-11-20', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
-        { id: 'doc3', name: 'Energideklaration.pdf', category: 'Deklaration', date: '2021-08-01', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
-        { id: 'doc4', name: 'Relationshandlingar El.dwg', category: 'Ritning', date: '2022-06-15', url: '#' },
-    ];
-    // --- END SIMULATION ---
+
+/**
+ * Tests the connection to FM Access by trying to fetch a token.
+ * @returns {Promise<boolean>} True if successful, otherwise throws an error.
+ */
+export async function testFmAccessConnection(): Promise<boolean> {
+    // Invalidate cache to ensure a fresh login attempt
+    tokenCache = { accessToken: '', expiresAt: 0 };
+    
+    try {
+        const token = await getAuthToken();
+        return !!token;
+    } catch (error) {
+        // The error from getAuthToken is descriptive enough, just re-throw it.
+        throw error;
+    }
 }
