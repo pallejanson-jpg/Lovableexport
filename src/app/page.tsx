@@ -109,7 +109,11 @@ function AppContent() {
     const fetchPortfolioData = useCallback(async () => {
         setIsLoadingData(true);
         try {
-            const facilityObjects = await fetchAssetPlusData([["category", "=", "Building"]]);
+            // More targeted fetch to avoid 500 errors.
+            const facilityObjects = await fetchAssetPlusData([
+                ["category", "=", "Building"], "or", 
+                ["category", "=", "Building Storey"]
+            ]);
             
             if (!facilityObjects || facilityObjects.length === 0) {
                  toast({
@@ -122,8 +126,13 @@ function AppContent() {
                 setIsLoadingData(false);
                 return;
             }
+            
+            // This contains all foundational data (buildings, storeys) for Doris
+            setAllData(facilityObjects); 
+            
+            const buildings = facilityObjects.filter(item => item.category === 'Building');
 
-            const facilitiesWithImages = facilityObjects.map((f:any) => ({
+            const facilitiesWithImages = buildings.map((f:any) => ({
                 ...f,
                 name: f.commonName || f.buildingCommonName || f.name || 'Unnamed Building',
                 image: f.image || getRandomImage(f.fmGuid),
@@ -135,7 +144,6 @@ function AppContent() {
             
             facilitiesWithImages.sort((a,b) => (a.name || "").localeCompare(b.name || ""));
             setFacilities(facilitiesWithImages);
-            setAllData(facilitiesWithImages);
             
             const grouped = facilitiesWithImages.reduce((Acc: GroupedFacilities, facility) => {
                 const siteName = facility.complexCommonName || 'Uncategorized';
@@ -188,8 +196,13 @@ function AppContent() {
     }, []);
 
     const fetchNavigatorData = useCallback(async () => {
-        if (navigatorTreeData.length > 0) return;
-
+        // Reuse the data already fetched by fetchPortfolioData if available
+        if (allData.length > 0) {
+             const constructedTree = buildNavigatorTree(allData);
+             setNavigatorTreeData(constructedTree);
+             return;
+        }
+        
         setIsNavigatorLoading(true);
         try {
             const navigatorObjects = await fetchAssetPlusData([
@@ -207,7 +220,7 @@ function AppContent() {
         } finally {
             setIsNavigatorLoading(false);
         }
-    }, [toast, navigatorTreeData, buildNavigatorTree]);
+    }, [toast, allData, buildNavigatorTree]);
 
     useEffect(() => {
         if(user) {
