@@ -156,67 +156,43 @@ function AppContent() {
         }
     }, [toast]);
     
-    useEffect(() => {
-        if(user) {
-           fetchPortfolioData();
-        }
-    }, [fetchPortfolioData, user]);
-
-    const buildNavigatorTree = (items: any[]) => {
-        const itemMap = new Map();
-        const roots: any[] = [];
+    const buildNavigatorTree = useCallback((items: any[]) => {
+        const buildings = items.filter(item => item.category === 'Building');
+        const storeys = items.filter(item => item.category === 'Building Storey');
     
-        // First pass: create a map of all items and initialize children array
-        items.forEach(item => {
-            itemMap.set(item.fmGuid, { ...item, children: [] });
+        const buildingMap = new Map();
+        buildings.forEach(building => {
+            buildingMap.set(building.commonName || building.name, {
+                ...building,
+                children: []
+            });
         });
     
-        // Second pass: link children to their parents
-        items.forEach(item => {
-            const node = itemMap.get(item.fmGuid);
-            let parentNode;
-    
-            if (item.category === 'Building Storey' && item.buildingCommonName) {
-                // Find parent building by common name
-                const parentBuilding = items.find(b => (b.commonName || b.name) === item.buildingCommonName && b.category === 'Building');
-                if (parentBuilding) {
-                    parentNode = itemMap.get(parentBuilding.fmGuid);
-                }
-            } else if (item.category === 'Space' && item.levelFmGuid) {
-                // Find parent storey by levelFmGuid
-                parentNode = itemMap.get(item.levelFmGuid);
-            }
-    
-            if (parentNode) {
-                parentNode.children.push(node);
-            } else if (item.category === 'Building') {
-                // If it's a building, it's a root
-                roots.push(node);
+        storeys.forEach(storey => {
+            const parentBuilding = buildingMap.get(storey.buildingCommonName);
+            if (parentBuilding) {
+                parentBuilding.children.push(storey);
             }
         });
     
-        const sortChildren = (node: any) => {
-            if (node.children && node.children.length > 0) {
-                node.children.sort((a: any, b: any) => (a.commonName || a.name || '').localeCompare(b.commonName || b.name || '', undefined, { numeric: true }));
-                node.children.forEach(sortChildren);
-            }
-        };
-    
-        roots.forEach(sortChildren);
-        roots.sort((a,b) => (a.commonName || a.name || '').localeCompare(b.commonName || b.name || ''));
-    
-        return roots;
-    };
+        const sortedTree = Array.from(buildingMap.values());
+        sortedTree.forEach(building => {
+            building.children.sort((a: any, b: any) => 
+                (a.commonName || a.name || '').localeCompare(b.commonName || b.name || '', undefined, { numeric: true })
+            );
+        });
+        sortedTree.sort((a,b) => (a.commonName || a.name || '').localeCompare(b.commonName || b.name || ''));
+        return sortedTree;
+    }, []);
 
     const fetchNavigatorData = useCallback(async () => {
-        if (navigatorTreeData.length > 0) return; // Data already cached
+        if (navigatorTreeData.length > 0) return;
 
         setIsNavigatorLoading(true);
         try {
             const navigatorObjects = await fetchAssetPlusData([
                 ["category", "=", "Building"], "or",
-                ["category", "=", "Building Storey"], "or",
-                ["category", "=", "Space"]
+                ["category", "=", "Building Storey"]
             ]);
             const constructedTree = buildNavigatorTree(navigatorObjects);
             setNavigatorTreeData(constructedTree);
@@ -229,13 +205,14 @@ function AppContent() {
         } finally {
             setIsNavigatorLoading(false);
         }
-    }, [toast, navigatorTreeData]);
+    }, [toast, navigatorTreeData, buildNavigatorTree]);
 
     useEffect(() => {
-        if (activeApp === 'navigation') {
-            fetchNavigatorData();
+        if(user) {
+           fetchPortfolioData();
+           fetchNavigatorData();
         }
-    }, [activeApp, fetchNavigatorData]);
+    }, [fetchPortfolioData, fetchNavigatorData, user]);
 
 
     useEffect(() => {
@@ -713,7 +690,7 @@ function AppContent() {
                 <ApiConfigModal isOpen={isApiConfigOpen} onClose={() => setApiConfigOpen(false)} />
                 <MapConfigModal isOpen={isMapConfigOpen} onClose={() => setMapConfigOpen(false)} />
                 {editingObject && <ObjectEditModal isOpen={!!editingObject} onClose={() => setEditingObject(null)} object={editingObject} onSave={handleSaveObject} />}
-                <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} />
+                <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} initialAssistant={aiAssistantType} />
                 {modalFacility && <AssetListModal isOpen={isAssetListOpen} onClose={() => setIsAssetListOpen(false)} facility={modalFacility} allData={allData} />}
                 {modalFacility && <SpaceListModal isOpen={isRoomListOpen} onClose={() => setIsRoomListOpen(false)} facility={modalFacility} />}
                 {modalFacility && <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={modalFacility} onSave={handleCreateAsset} />}

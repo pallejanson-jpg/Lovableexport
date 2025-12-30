@@ -1,4 +1,3 @@
-
 'use client';
 import React, { useState, useRef, useEffect, useContext } from 'react';
 import { Sparkles, FileQuestion, Database, ArrowLeft, Send, X as XIcon, Loader2, Bot } from 'lucide-react';
@@ -7,7 +6,7 @@ import { askGunnar } from '@/ai/flows/data-assistant-flow';
 import type { AskGunnarInput } from '@/ai/schema/data-assistant-schema';
 
 const AiAssistantModal = ({ isOpen, onClose, initialAssistant }: {isOpen: boolean, onClose: ()=>void, initialAssistant: string | null}) => {
-    const [assistantType, setAssistantType] = useState<string | null>(initialAssistant);
+    const [assistantType, setAssistantType] = useState<string | null>(null);
     const [messages, setMessages] = useState<any[]>([]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -18,9 +17,11 @@ const AiAssistantModal = ({ isOpen, onClose, initialAssistant }: {isOpen: boolea
     };
 
     useEffect(() => {
-        if (isOpen && initialAssistant) {
+        if (isOpen) {
             setAssistantType(initialAssistant);
-             setMessages([{role: initialAssistant, content: `Hello! I am ${initialAssistant.charAt(0).toUpperCase() + initialAssistant.slice(1)}. How can I help you today?`}]);
+            if (initialAssistant) {
+                setMessages([{role: initialAssistant, content: `Hello! I am ${initialAssistant.charAt(0).toUpperCase() + initialAssistant.slice(1)}. How can I help you today?`}]);
+            }
         }
     }, [isOpen, initialAssistant]);
 

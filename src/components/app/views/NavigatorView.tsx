@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from '@/components/app/common/ScrollArea';
 import { Loader2, PanelTopClose, PanelBottomClose, Network } from 'lucide-react';
