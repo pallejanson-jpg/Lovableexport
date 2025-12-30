@@ -21,27 +21,29 @@ const NavigatorView = ({ onNodeClick, onShowMatrix }: NavigatorViewProps) => {
     const t = THEMES[theme];
 
     const buildTree = (items: any[]) => {
-        const itemMap = new Map();
-        const roots: any[] = [];
+        const buildings = items.filter(item => item.category === 'Building');
+        const storeys = items.filter(item => item.category === 'Building Storey');
 
-        // First pass: create a map of all items and initialize children array.
-        items.forEach(item => {
-            itemMap.set(item.fmGuid, { ...item, children: [] });
+        const buildingMap = new Map();
+
+        // Initialize map with buildings and empty children arrays
+        buildings.forEach(building => {
+            buildingMap.set(building.commonName || building.name, {
+                ...building,
+                children: [],
+            });
         });
 
-        // Second pass: link children to their parents.
-        itemMap.forEach(item => {
-            if (item.parentFmGuid && itemMap.has(item.parentFmGuid)) {
-                const parent = itemMap.get(item.parentFmGuid);
-                parent.children.push(item);
-            } else {
-                // If an item has no parent in the map, it's a root node.
-                roots.push(item);
+        // Add storeys to their parent building's children array
+        storeys.forEach(storey => {
+            if (storey.buildingCommonName && buildingMap.has(storey.buildingCommonName)) {
+                const parentBuilding = buildingMap.get(storey.buildingCommonName);
+                parentBuilding.children.push(storey);
             }
         });
-
+        
         // Sort children for each node
-        itemMap.forEach(item => {
+        buildingMap.forEach(item => {
             if (item.children.length > 0) {
                 item.children.sort((a: any, b: any) => {
                     const nameA = a.commonName || a.name || "";
@@ -51,6 +53,8 @@ const NavigatorView = ({ onNodeClick, onShowMatrix }: NavigatorViewProps) => {
             }
         });
 
+        const roots = Array.from(buildingMap.values());
+        
         // Sort root buildings alphabetically
         roots.sort((a, b) => {
             const nameA = a.commonName || a.name || "";
