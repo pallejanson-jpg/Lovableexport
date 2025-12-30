@@ -13,7 +13,14 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
     const [assetPlusConfig, setAssetPlusConfig] = useState(ASSET_PLUS_CONFIG);
     const [ivionConfig, setIvionConfig] = useState({ apiUrl: '', apiKey: '', username: '', password: '' });
     const [senslincConfig, setSenslincConfig] = useState({ apiUrl: '', userKey: '', username: '', password: '' });
-    const [fmAccessConfig, setFmAccessConfig] = useState({ apiUrl: '', tenantId: '', apiKey: '', username: '', password: '' });
+    const [fmAccessConfig, setFmAccessConfig] = useState({ 
+        tokenUrl: 'https://auth.bim.cloud/auth/realms/swg_demo/protocol/openid-connect/token',
+        apiUrl: 'https://api-dev.fma.zone/v2',
+        clientId: 'HDCAgent Basic', 
+        username: '', 
+        password: '',
+        tenantId: ''
+    });
 
     useEffect(() => {
         if (isOpen) {
@@ -21,12 +28,22 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
             // In a real app, you would fetch these configs securely
             setIvionConfig({ apiUrl: 'https://api.ivion.io/v1', apiKey: 'SECRET_IVION_KEY', username: 'ivion-user', password: 'ivion-password' });
             setSenslincConfig({ apiUrl: 'https://api.senslinc.com', userKey: 'SECRET_SENSLINC_KEY', username: 'senslinc-user', password: 'senslinc-password' });
-            setFmAccessConfig({ apiUrl: 'https://api.fmaccess.com/v2', tenantId: 'TENANT_ID', apiKey: 'SECRET_FM_ACCESS_KEY', username: 'fmaccess-user', password: 'fmaccess-password' });
+            // You would also fetch this from a secure location
+            setFmAccessConfig({
+                tokenUrl: 'https://auth.bim.cloud/auth/realms/swg_demo/protocol/openid-connect/token',
+                apiUrl: 'https://api-dev.fma.zone/v2',
+                clientId: 'HDCAgent Basic',
+                username: 'your-fma-user',
+                password: 'your-fma-password',
+                tenantId: 'your-fma-tenant-id'
+            });
         }
     }, [isOpen]);
 
     const handleSave = () => {
         console.log("Simulating save of API configs:", { assetPlusConfig, ivionConfig, senslincConfig, fmAccessConfig });
+        // In a real app, you would securely save these.
+        // For now, we can update a shared config object if needed, but we'll just log it.
         toast({
             title: "API-inställningar sparade",
             description: "Ändringarna har sparats (simulerat).",
@@ -112,16 +129,20 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
                             <TabsContent value="fm_access" className="mt-6 space-y-4">
                                 <h3 className="font-bold text-lg text-zinc-300">FM Access API</h3>
                                 <div>
+                                    <label className="text-xs text-zinc-500">Token URL</label>
+                                    <input className="w-full bg-zinc-800 border border-zinc-700 rounded p-2 mt-1 text-sm font-mono" value={fmAccessConfig.tokenUrl} onChange={e => setFmAccessConfig(p => ({...p, tokenUrl: e.target.value}))} />
+                                </div>
+                                <div>
                                     <label className="text-xs text-zinc-500">API URL</label>
                                     <input className="w-full bg-zinc-800 border border-zinc-700 rounded p-2 mt-1 text-sm font-mono" value={fmAccessConfig.apiUrl} onChange={e => setFmAccessConfig(p => ({...p, apiUrl: e.target.value}))} />
                                 </div>
                                 <div>
+                                    <label className="text-xs text-zinc-500">Client ID</label>
+                                    <input className="w-full bg-zinc-800 border border-zinc-700 rounded p-2 mt-1 text-sm font-mono" value={fmAccessConfig.clientId} onChange={e => setFmAccessConfig(p => ({...p, clientId: e.target.value}))} />
+                                </div>
+                                 <div>
                                     <label className="text-xs text-zinc-500">Tenant ID</label>
                                     <input className="w-full bg-zinc-800 border border-zinc-700 rounded p-2 mt-1 text-sm font-mono" value={fmAccessConfig.tenantId} onChange={e => setFmAccessConfig(p => ({...p, tenantId: e.target.value}))} />
-                                </div>
-                                <div>
-                                    <label className="text-xs text-zinc-500">API-nyckel</label>
-                                    <input className="w-full bg-zinc-800 border border-zinc-700 rounded p-2 mt-1 text-sm font-mono" type="password" value={fmAccessConfig.apiKey} onChange={e => setFmAccessConfig(p => ({...p, apiKey: e.target.value}))} />
                                 </div>
                                 {renderCredentialsFields(fmAccessConfig, setFmAccessConfig)}
                             </TabsContent>

@@ -30,6 +30,7 @@ import { Loader2 } from 'lucide-react';
 import AssetListModal from '@/components/app/modals/AssetListModal';
 import SpaceListModal from '@/components/app/modals/SpaceListModal';
 import CreateAssetModal from '@/components/app/modals/CreateAssetModal';
+import DocsPlusModal from '@/components/app/modals/DocsPlusModal';
 import ApiDocViewer from '@/components/app/views/ApiDocViewer';
 import NavigatorView from '@/components/app/views/NavigatorView';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -92,6 +93,7 @@ function AppContent() {
     const [groupedFacilities, setGroupedFacilities] = useState<GroupedFacilities>({});
     const [isAssetListOpen, setIsAssetListOpen] = useState(false);
     const [isRoomListOpen, setIsRoomListOpen] = useState(false);
+    const [isDocsPlusOpen, setIsDocsPlusOpen] = useState(false);
     const [isCreateAssetOpen, setIsCreateAssetOpen] = useState(false);
     const [modalFacility, setModalFacility] = useState<any>(null);
     const [hoveredBuilding, setHoveredBuilding] = useState<string | null>(null);
@@ -307,6 +309,7 @@ function AppContent() {
     const openAssetList = (facility: any) => { setModalFacility(facility); setIsAssetListOpen(true); }
     const openRoomList = (facility: any) => { setModalFacility(facility); setIsRoomListOpen(true); }
     const openCreateAsset = (facility: any) => { setModalFacility(facility); setIsCreateAssetOpen(true); }
+    const openDocsPlus = (facility: any) => { setModalFacility(facility); setIsDocsPlusOpen(true); }
 
      const handleLogin = () => {
         router.push('/login');
@@ -385,6 +388,7 @@ function AppContent() {
                     onShowAssets={openAssetList}
                     onShowRooms={openRoomList}
                     onCreateAsset={openCreateAsset}
+                    onShowDocs={openDocsPlus}
                 />
             );
         }
@@ -694,6 +698,7 @@ function AppContent() {
                 {modalFacility && <AssetListModal isOpen={isAssetListOpen} onClose={() => setIsAssetListOpen(false)} facility={modalFacility} allData={allData} />}
                 {modalFacility && <SpaceListModal isOpen={isRoomListOpen} onClose={() => setIsRoomListOpen(false)} facility={modalFacility} />}
                 {modalFacility && <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={modalFacility} onSave={handleCreateAsset} />}
+                {modalFacility && <DocsPlusModal isOpen={isDocsPlusOpen} onClose={() => setIsDocsPlusOpen(false)} facility={modalFacility} />}
             </div>
         </AppContext.Provider>
     );

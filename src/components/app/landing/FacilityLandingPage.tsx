@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useCallback, useContext } from 'react';
-import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers, Save } from 'lucide-react';
+import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers, Save, FileText } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { Button } from '@/components/ui/button';
@@ -25,7 +25,7 @@ const KpiCard = ({ title, value, icon: Icon }: {title:string, value: string | nu
     );
 };
 
-const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onShowRooms, onOpen360, onToggle3D }: {
+const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onShowRooms, onOpen360, onToggle3D, onShowDocs }: {
     facility:any, 
     onOpenMap:()=>void, 
     onOpenNavigator:(facility:any)=>void, 
@@ -33,6 +33,7 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
     onShowRooms:(facility:any)=>void,
     onOpen360:()=>void,
     onToggle3D: () => void;
+    onShowDocs: (facility: any) => void;
 }) => {
     const { theme } = React.useContext(AppContext);
     const t = THEMES[theme];
@@ -44,6 +45,7 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
                 <AppButton variant="ghost" onClick={() => onShowAssets(facility)} className="!justify-start sm:!justify-center gap-2"><Package size={14}/> Assets</AppButton>
                 <AppButton variant="ghost" onClick={() => onShowRooms(facility)} className="!justify-start sm:!justify-center gap-2"><DoorClosed size={14}/> Rum</AppButton>
                 <AppButton variant="ghost" onClick={onOpenMap} className="!justify-start sm:!justify-center gap-2"><Globe size={14}/> Karta</AppButton>
+                <AppButton variant="ghost" onClick={() => onShowDocs(facility)} className="!justify-start sm:!justify-center gap-2"><FileText size={14}/> Docs+</AppButton>
                 <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)} className="!justify-start sm:!justify-center gap-2"><Network size={14}/> Navigator</AppButton>
                 <AppButton variant="ghost" onClick={onToggle3D} className="!justify-start sm:!justify-center gap-2"><Cuboid size={14}/> 3D</AppButton>
                 <AppButton variant="ghost" onClick={onOpen360} className="!justify-start sm:!justify-center gap-2"><View size={14}/> 360+</AppButton>
@@ -52,7 +54,7 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
     )
 };
 
-const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen360, onShowAssets, onShowRooms, onCreateAsset }: {
+const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen360, onShowAssets, onShowRooms, onCreateAsset, onShowDocs }: {
     facility:any, 
     onClose:()=>void, 
     onEdit:(facility:any)=>void, 
@@ -61,7 +63,8 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     onOpen360:()=>void, 
     onShowAssets:(facility:any)=>void,
     onShowRooms:(facility:any)=>void,
-    onCreateAsset:(facility:any)=>void
+    onCreateAsset:(facility:any)=>void,
+    onShowDocs:(facility:any)=>void
 }) => {
     const { theme } = useContext(AppContext);
     const t = THEMES[theme];
@@ -187,6 +190,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                             onShowRooms={onShowRooms}
                             onOpen360={onOpen360}
                             onToggle3D={() => setShow3D(true)}
+                            onShowDocs={onShowDocs}
                         />
                     )}
                 </div>
