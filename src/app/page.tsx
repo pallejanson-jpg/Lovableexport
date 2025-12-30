@@ -73,6 +73,9 @@ function AppContent() {
     const [aiAssistantType, setAiAssistantType] = useState<string | null>(null);
     const [globalSearch, setGlobalSearch] = useState('');
     const [zoomTarget, setZoomTarget] = useState(null);
+
+    const [navigatorTreeData, setNavigatorTreeData] = useState<any[]>([]);
+    const [isNavigatorLoading, setIsNavigatorLoading] = useState(false);
     
     // Store only the serializable config values, not the components.
     const [appConfigs, setAppConfigs] = useState(() => {
@@ -158,6 +161,86 @@ function AppContent() {
            fetchPortfolioData();
         }
     }, [fetchPortfolioData, user]);
+
+    const buildNavigatorTree = (items: any[]) => {
+        const itemMap = new Map();
+        const roots: any[] = [];
+
+        // First pass: create a map of all items and initialize children array
+        items.forEach(item => {
+            itemMap.set(item.fmGuid, { ...item, children: [] });
+        });
+
+        // Second pass: link children to their parents
+        items.forEach(item => {
+            const node = itemMap.get(item.fmGuid);
+            if (item.category === 'Building Storey' && item.buildingCommonName) {
+                 const parentBuilding = items.find(b => (b.commonName || b.name) === item.buildingCommonName && b.category === 'Building');
+                 if (parentBuilding) {
+                     const parentNode = itemMap.get(parentBuilding.fmGuid);
+                     if (parentNode) {
+                         parentNode.children.push(node);
+                     } else {
+                         roots.push(node); // Should not happen if data is consistent
+                     }
+                 } else {
+                    roots.push(node); // Storey without a matching building becomes a root
+                 }
+            } else if (item.category === 'Space' && item.levelFmGuid) {
+                 const parentNode = itemMap.get(item.levelFmGuid);
+                 if (parentNode) {
+                    parentNode.children.push(node);
+                 } else {
+                    roots.push(node); // Space without a matching storey becomes a root
+                 }
+            } else if (item.category === 'Building') {
+                 roots.push(node);
+            }
+        });
+
+        const sortChildren = (node: any) => {
+            if (node.children && node.children.length > 0) {
+                node.children.sort((a: any, b: any) => (a.commonName || a.name || '').localeCompare(b.commonName || b.name || '', undefined, { numeric: true }));
+                node.children.forEach(sortChildren);
+            }
+        };
+
+        roots.forEach(sortChildren);
+        roots.sort((a,b) => (a.commonName || a.name || '').localeCompare(b.commonName || b.name || ''));
+
+        // Filter out any non-root nodes that may have ended up in the roots list
+        return roots.filter(node => items.find(item => item.fmGuid === node.fmGuid && item.category === 'Building'));
+    };
+
+    const fetchNavigatorData = useCallback(async () => {
+        if (navigatorTreeData.length > 0) return; // Data already cached
+
+        setIsNavigatorLoading(true);
+        try {
+            const navigatorObjects = await fetchAssetPlusData([
+                ["category", "=", "Building"], "or",
+                ["category", "=", "Building Storey"], "or",
+                ["category", "=", "Space"]
+            ]);
+            const constructedTree = buildNavigatorTree(navigatorObjects);
+            setNavigatorTreeData(constructedTree);
+        } catch (e: any) {
+            toast({
+                variant: "destructive",
+                title: "Navigator could not be loaded",
+                description: e.message || 'Unknown error fetching navigator data',
+            });
+        } finally {
+            setIsNavigatorLoading(false);
+        }
+    }, [toast, navigatorTreeData]);
+
+    useEffect(() => {
+        if (activeApp === 'navigation') {
+            fetchNavigatorData();
+        }
+    }, [activeApp, fetchNavigatorData]);
+
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -395,6 +478,8 @@ function AppContent() {
         if (activeApp === 'navigation') {
             return (
                 <NavigatorView
+                    treeData={navigatorTreeData}
+                    isLoading={isNavigatorLoading}
                     onNodeClick={handleNavigatorNodeClick}
                     onShowMatrix={(node) => setEditingObject(node)}
                 />

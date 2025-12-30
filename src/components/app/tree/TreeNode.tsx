@@ -16,7 +16,7 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: {
     onActionClick: (action: string, node: any) => void,
     forceOpen: boolean | null 
 }) => {
-    const [isOpen, setIsOpen] = useState(level < 1);
+    const [isOpen, setIsOpen] = useState(level === 0 ? false : level < 1);
     const { theme } = useContext(AppContext);
     const t = THEMES[theme];
 
