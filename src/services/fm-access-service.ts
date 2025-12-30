@@ -137,9 +137,9 @@ export async function fetchFmAccessDocuments(fmGuid: string): Promise<any[]> {
 
     // Returning mock data for demonstration purposes:
     return [
-        { id: 'doc1', name: 'Bygglovsritning A-01.pdf', category: 'Ritning', date: '2022-05-10', url: '#' },
-        { id: 'doc2', name: 'OVK-protokoll 2023.pdf', category: 'Besiktning', date: '2023-11-20', url: '#' },
-        { id: 'doc3', name: 'Energideklaration.pdf', category: 'Deklaration', date: '2021-08-01', url: '#' },
+        { id: 'doc1', name: '(SIMULERAD DATA) Bygglovsritning A-01.pdf', category: 'Ritning', date: '2022-05-10', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
+        { id: 'doc2', name: 'OVK-protokoll 2023.pdf', category: 'Besiktning', date: '2023-11-20', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
+        { id: 'doc3', name: 'Energideklaration.pdf', category: 'Deklaration', date: '2021-08-01', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
         { id: 'doc4', name: 'Relationshandlingar El.dwg', category: 'Ritning', date: '2022-06-15', url: '#' },
     ];
     // --- END SIMULATION ---
