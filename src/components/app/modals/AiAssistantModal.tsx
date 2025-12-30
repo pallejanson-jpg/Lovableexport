@@ -6,7 +6,7 @@ import { AppButton as Button } from '../common/AppButton';
 import { askGunnar } from '@/ai/flows/data-assistant-flow';
 import type { AskGunnarInput } from '@/ai/schema/data-assistant-schema';
 
-const AiAssistantModal = ({ isOpen, onClose, facilities, initialAssistant }: {isOpen: boolean, onClose: ()=>void, facilities: any[], initialAssistant: string | null}) => {
+const AiAssistantModal = ({ isOpen, onClose, initialAssistant }: {isOpen: boolean, onClose: ()=>void, initialAssistant: string | null}) => {
     const [assistantType, setAssistantType] = useState<string | null>(initialAssistant);
     const [messages, setMessages] = useState<any[]>([]);
     const [input, setInput] = useState('');

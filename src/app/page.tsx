@@ -165,51 +165,47 @@ function AppContent() {
     const buildNavigatorTree = (items: any[]) => {
         const itemMap = new Map();
         const roots: any[] = [];
-
+    
         // First pass: create a map of all items and initialize children array
         items.forEach(item => {
             itemMap.set(item.fmGuid, { ...item, children: [] });
         });
-
+    
         // Second pass: link children to their parents
         items.forEach(item => {
             const node = itemMap.get(item.fmGuid);
+            let parentNode;
+    
             if (item.category === 'Building Storey' && item.buildingCommonName) {
-                 const parentBuilding = items.find(b => (b.commonName || b.name) === item.buildingCommonName && b.category === 'Building');
-                 if (parentBuilding) {
-                     const parentNode = itemMap.get(parentBuilding.fmGuid);
-                     if (parentNode) {
-                         parentNode.children.push(node);
-                     } else {
-                         roots.push(node); // Should not happen if data is consistent
-                     }
-                 } else {
-                    roots.push(node); // Storey without a matching building becomes a root
-                 }
+                // Find parent building by common name
+                const parentBuilding = items.find(b => (b.commonName || b.name) === item.buildingCommonName && b.category === 'Building');
+                if (parentBuilding) {
+                    parentNode = itemMap.get(parentBuilding.fmGuid);
+                }
             } else if (item.category === 'Space' && item.levelFmGuid) {
-                 const parentNode = itemMap.get(item.levelFmGuid);
-                 if (parentNode) {
-                    parentNode.children.push(node);
-                 } else {
-                    roots.push(node); // Space without a matching storey becomes a root
-                 }
+                // Find parent storey by levelFmGuid
+                parentNode = itemMap.get(item.levelFmGuid);
+            }
+    
+            if (parentNode) {
+                parentNode.children.push(node);
             } else if (item.category === 'Building') {
-                 roots.push(node);
+                // If it's a building, it's a root
+                roots.push(node);
             }
         });
-
+    
         const sortChildren = (node: any) => {
             if (node.children && node.children.length > 0) {
                 node.children.sort((a: any, b: any) => (a.commonName || a.name || '').localeCompare(b.commonName || b.name || '', undefined, { numeric: true }));
                 node.children.forEach(sortChildren);
             }
         };
-
+    
         roots.forEach(sortChildren);
         roots.sort((a,b) => (a.commonName || a.name || '').localeCompare(b.commonName || b.name || ''));
-
-        // Filter out any non-root nodes that may have ended up in the roots list
-        return roots.filter(node => items.find(item => item.fmGuid === node.fmGuid && item.category === 'Building'));
+    
+        return roots;
     };
 
     const fetchNavigatorData = useCallback(async () => {
@@ -302,7 +298,7 @@ function AppContent() {
     };
 
     const handleNavigatorNodeClick = (node: any) => {
-        if (node.category === 'Building') {
+        if (node.category === 'Building' || node.category === 'Building Storey') {
             setSelectedFacility(node);
         } else {
             setEditingObject(node);
@@ -717,7 +713,7 @@ function AppContent() {
                 <ApiConfigModal isOpen={isApiConfigOpen} onClose={() => setApiConfigOpen(false)} />
                 <MapConfigModal isOpen={isMapConfigOpen} onClose={() => setMapConfigOpen(false)} />
                 {editingObject && <ObjectEditModal isOpen={!!editingObject} onClose={() => setEditingObject(null)} object={editingObject} onSave={handleSaveObject} />}
-                <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} facilities={facilities} initialAssistant={aiAssistantType} />
+                <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} />
                 {modalFacility && <AssetListModal isOpen={isAssetListOpen} onClose={() => setIsAssetListOpen(false)} facility={modalFacility} allData={allData} />}
                 {modalFacility && <SpaceListModal isOpen={isRoomListOpen} onClose={() => setIsRoomListOpen(false)} facility={modalFacility} />}
                 {modalFacility && <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={modalFacility} onSave={handleCreateAsset} />}

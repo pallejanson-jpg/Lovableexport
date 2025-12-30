@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback, useMemo, useContext } from 're
 import { Package, X as XIcon, Loader2, Save, Pencil, Lock, Search, ArrowDown, ArrowUp } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
-import { updateAssetPlus } from '@/services/asset-plus-service';
+import { updateAssetPlus, fetchAssetPlusData } from '@/services/asset-plus-service';
 import { useToast } from '@/hooks/use-toast';
 import { AppContext } from '@/app/page';
 
@@ -16,13 +16,29 @@ const AssetListModal = ({ isOpen, onClose, facility, allData }: {isOpen:boolean,
     const { toast } = useToast();
 
     useEffect(() => {
-        if (isOpen && facility && allData) {
-            setLoading(true);
-            const facilityAssets = allData.filter(item => item.buildingFmGuid === facility.fmGuid && item.objectType === 4);
-            setAssets(facilityAssets);
-            setLoading(false);
+        const fetchAssets = async () => {
+            if (isOpen && facility) {
+                setLoading(true);
+                try {
+                    const excludedCategories = ["Site", "Building", "Building Storey", "Space"];
+                    const facilityAssets = allData
+                        .filter(item => 
+                            (item.buildingFmGuid === facility.fmGuid || item.levelFmGuid === facility.fmGuid || item.fmGuid === facility.fmGuid) && 
+                            !excludedCategories.includes(item.category)
+                        );
+                    setAssets(facilityAssets);
+                } catch (e) {
+                     toast({ variant: "destructive", title: "Could not load assets", description: "An error occurred while filtering assets." });
+                } finally {
+                    setLoading(false);
+                }
+            }
+        };
+
+        if (allData?.length > 0) {
+            fetchAssets();
         }
-    }, [isOpen, facility, allData]);
+    }, [isOpen, facility, allData, toast]);
 
     const handleSaveAsset = async (updatedAsset: any) => {
         const assetToSave: any = {
@@ -38,7 +54,6 @@ const AssetListModal = ({ isOpen, onClose, facility, allData }: {isOpen:boolean,
         try {
             await updateAssetPlus(assetToSave);
             toast({ title: "Asset Saved", description: `${assetToSave.commonName || 'Asset'} has been updated.` });
-            // Re-filter data after save if needed, for now we assume local update is fine until full refresh
             const updatedAssets = assets.map(a => a.fmGuid === updatedAsset.fmGuid ? updatedAsset : a);
             setAssets(updatedAssets);
         } catch(e:any) {
@@ -67,7 +82,8 @@ const AssetListModal = ({ isOpen, onClose, facility, allData }: {isOpen:boolean,
                 const lowerFilter = filter.toLowerCase();
                 const commonName = String(getPropertyValue(asset, 'commonName')).toLowerCase();
                 const designation = String(getPropertyValue(asset, 'designation')).toLowerCase();
-                return commonName.includes(lowerFilter) || designation.includes(lowerFilter);
+                const category = String(getPropertyValue(asset, 'categoryName')).toLowerCase();
+                return commonName.includes(lowerFilter) || designation.includes(lowerFilter) || category.includes(lowerFilter);
             })
             .sort((a, b) => {
                 const valA = getPropertyValue(a, sort.key) || '';

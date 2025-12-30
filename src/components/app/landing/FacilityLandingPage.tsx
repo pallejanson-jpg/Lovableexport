@@ -68,10 +68,12 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     const [editableFacility, setEditableFacility] = useState(facility);
     const [show3D, setShow3D] = useState(false);
 
+    const isBuilding = facility.category === 'Building';
 
     const kpis = {
-        floors: facility.numberOfLevels || 'N/A',
-        rooms: facility.numberOfSpaces || 0,
+        floors: facility.numberOfLevels || facility.children?.length || 'N/A',
+        rooms: facility.numberOfSpaces || (isBuilding ? 'N/A' : facility.children?.length || 0),
+        area: facility.NTA || facility.area || 'N/A'
     };
 
     const handleSave = () => {
@@ -92,19 +94,23 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
         return <div className="absolute inset-0 z-50"><AssetPlusViewer facility={facility} onClose={() => setShow3D(false)} /></div>;
     }
 
+    const title = facility.name || facility.commonName || 'Unnamed Object';
+    const subTitle = facility.category === 'Building' ? (facility.address || 'No Address') : (facility.category || 'No Category');
+    const heroImage = facility.image || (facility.category === 'Building Storey' ? 'https://images.unsplash.com/photo-1588496695222-d8227b6b7994?q=80&w=1600' : 'https://images.unsplash.com/photo-1515263487990-61b07816b324?q=80&w=1600');
+
 
     return (
          <div className={`absolute inset-0 z-40 ${t.bg} flex flex-col animate-in fade-in duration-300`}>
             <header className="relative w-full shrink-0 p-4 sm:p-6 md:p-8 flex justify-between items-start">
                 <div>
-                    <h1 className={`text-2xl md:text-4xl font-bold ${t.text}`}>{facility.name}</h1>
+                    <h1 className={`text-2xl md:text-4xl font-bold ${t.text}`}>{title}</h1>
                     <div className={`flex items-center gap-2 text-sm ${t.textSec} mt-1`}>
                         <MapPin size={14} className="text-blue-400"/> 
-                        <span>{facility.address || 'No Address'}</span>
+                        <span>{subTitle}</span>
                     </div>
                 </div>
                  <div className="relative h-32 w-1/3 max-w-md hidden md:block rounded-lg overflow-hidden border-2 border-zinc-700/50 shadow-lg">
-                    <img src={facility.image} className="w-full h-full object-cover" alt="Building hero" />
+                    <img src={heroImage} className="w-full h-full object-cover" alt="Object hero" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                 </div>
                 <AppButton onClick={onClose} variant="ghost" className={`absolute top-4 right-4 h-10 w-10 p-0 z-50 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full text-white`}><XIcon size={20} /></AppButton>
@@ -124,13 +130,13 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                                         <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Namn</label>
                                         {isEditing ? (
                                             <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.name} onChange={e => handlePropertyChange('name', e.target.value)} />
-                                        ) : <p className={`font-medium ${t.text} truncate`}>{facility.name}</p>}
+                                        ) : <p className={`font-medium ${t.text} truncate`}>{title}</p>}
                                     </div>
                                     <div>
-                                        <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Adress</label>
+                                        <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>{isBuilding ? 'Adress' : 'Beteckning'}</label>
                                          {isEditing ? (
                                             <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.address} onChange={e => handlePropertyChange('address', e.target.value)} />
-                                        ) : <p className={`font-medium ${t.text} truncate`}>{facility.address || '-'}</p>}
+                                        ) : <p className={`font-medium ${t.text} truncate`}>{isBuilding ? facility.address : facility.designation || '-'}</p>}
                                     </div>
                                      <div>
                                         <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Kategori</label>
@@ -145,12 +151,12 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                                 )}
                             </div>
                         </div>
-                         {(!isEditing && kpis.floors && kpis.rooms) && (
+                         {(!isEditing) && (
                              <div className={`${t.card} lg:max-w-xs w-full border ${t.border} rounded-xl p-4 sm:p-6`}>
                                 <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}><BarChart size={16} className="text-green-500"/> Nyckeltal</h3>
                                  <div className="grid grid-cols-2 gap-4">
-                                     <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />
-                                     <KpiCard title="Utrymmen" value={kpis.rooms} icon={DoorClosed} />
+                                     <KpiCard title={isBuilding ? "Våningar" : "Rum"} value={isBuilding ? kpis.floors : kpis.rooms} icon={isBuilding ? Layers : DoorClosed} />
+                                     <KpiCard title="Area (NTA)" value={`${kpis.area} m²`} icon={LayoutGrid} />
                                 </div>
                             </div>
                          )}
