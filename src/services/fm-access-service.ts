@@ -83,7 +83,7 @@ const getVersionId = async (token: string): Promise<string> => {
     }
 
     const data = await response.json();
-    const versionId = data?.id; // Assuming the ID is in the 'id' property
+    const versionId = data?.id;
     
     if (!versionId) {
         throw new Error("Could not extract a valid system version ID from the API response.");
@@ -113,7 +113,7 @@ export async function fetchFmAccessDocuments(fmGuid: string): Promise<any[]> {
         const versionId = await getVersionId(token);
 
         const documentsEndpoint = `${FM_ACCESS_CONFIG.apiUrl}/documents?fmGuid=${fmGuid}`;
-        console.log(`Fetching documents from: ${documentsEndpoint}`);
+        console.log(`Fetching documents from: ${documentsEndpoint} with versionId: ${versionId}`);
 
         const response = await fetch(documentsEndpoint, {
             headers: {
@@ -124,17 +124,34 @@ export async function fetchFmAccessDocuments(fmGuid: string): Promise<any[]> {
             cache: 'no-store'
         });
 
+        const responseText = await response.text();
+        console.log('FM Access Raw Response:', responseText);
+
         if (!response.ok) {
-             const errorBody = await response.text();
-            throw new Error(`Failed to fetch documents: ${response.status} - ${errorBody}`);
+            throw new Error(`Failed to fetch documents: ${response.status} - ${responseText}`);
         }
         
-        const documents = await response.json();
+        if (!responseText) {
+            console.log('FM Access API returned an empty response.');
+            return [];
+        }
+
+        let documents;
+        try {
+            documents = JSON.parse(responseText);
+        } catch (jsonError) {
+             console.error("Failed to parse JSON from FM Access:", jsonError);
+             throw new Error(`API returned invalid data that could not be parsed. Response body: ${responseText}`);
+        }
+
+        if (!Array.isArray(documents)) {
+             console.error("Parsed data from FM Access is not an array:", documents);
+             throw new Error('API did not return a valid list of documents.');
+        }
         
-        // Assuming the API returns an array of documents. Adapt if the structure is different.
         return documents.map((doc: any) => ({
              id: doc.id,
-             name: doc.fileName,
+             name: doc.fileName || 'Unnamed Document',
              category: doc.documentType?.name || 'Okategoriserad',
              date: doc.createdDate ? new Date(doc.createdDate).toLocaleDateString() : 'Okänt datum',
              url: doc.url,
