@@ -21,47 +21,48 @@ const NavigatorView = ({ onNodeClick, onShowMatrix }: NavigatorViewProps) => {
     const t = THEMES[theme];
 
     const buildTree = (items: any[]) => {
-        if (!items || items.length === 0) return [];
-    
         const itemMap = new Map();
         const roots: any[] = [];
     
-        // First pass: create a map of all items, initializing children arrays.
+        // Initialize map with all items and an empty children array
         items.forEach(item => {
             itemMap.set(item.fmGuid, { ...item, children: [] });
         });
     
-        // Second pass: link children to their parents.
-        itemMap.forEach(item => {
+        // Link children to their parents
+        items.forEach(item => {
             const parentGuid = item.parentFmGuid;
             if (parentGuid && itemMap.has(parentGuid)) {
-                const parent = itemMap.get(parentGuid);
-                parent.children.push(item);
+                const parentNode = itemMap.get(parentGuid);
+                const childNode = itemMap.get(item.fmGuid);
+                if (parentNode && childNode) {
+                    parentNode.children.push(childNode);
+                }
             } else if (item.category === 'Building') {
-                // If it's a building and has no parent in the map, it's a root.
-                roots.push(item);
+                 // If an item is a Building and has no mapped parent, it's a root
+                 const rootNode = itemMap.get(item.fmGuid);
+                 if (rootNode) roots.push(rootNode);
             }
         });
-    
+        
         // Sort children for each node
         itemMap.forEach(item => {
             if (item.children.length > 0) {
                 item.children.sort((a: any, b: any) => {
                     const nameA = a.commonName || a.name || "";
                     const nameB = b.commonName || b.name || "";
-                    // Use localeCompare with numeric option for natural sorting of level names like "Plan 1", "Plan 10"
                     return nameA.localeCompare(nameB, undefined, { numeric: true, sensitivity: 'base' });
                 });
             }
         });
-    
-        // Sort root buildings alphabetically by name
+
+        // Sort root buildings alphabetically
         roots.sort((a, b) => {
             const nameA = a.commonName || a.name || "";
             const nameB = b.commonName || b.name || "";
             return nameA.localeCompare(nameB);
         });
-        
+    
         return roots;
     };
     
