@@ -23,28 +23,23 @@ const NavigatorView = ({ onNodeClick, onShowMatrix }: NavigatorViewProps) => {
     const buildTree = (items: any[]) => {
         const itemMap = new Map();
         const roots: any[] = [];
-    
-        // Initialize map with all items and an empty children array
+
+        // First pass: create a map of all items and initialize children array.
         items.forEach(item => {
             itemMap.set(item.fmGuid, { ...item, children: [] });
         });
-    
-        // Link children to their parents
-        items.forEach(item => {
-            const parentGuid = item.parentFmGuid;
-            if (parentGuid && itemMap.has(parentGuid)) {
-                const parentNode = itemMap.get(parentGuid);
-                const childNode = itemMap.get(item.fmGuid);
-                if (parentNode && childNode) {
-                    parentNode.children.push(childNode);
-                }
-            } else if (item.category === 'Building') {
-                 // If an item is a Building and has no mapped parent, it's a root
-                 const rootNode = itemMap.get(item.fmGuid);
-                 if (rootNode) roots.push(rootNode);
+
+        // Second pass: link children to their parents.
+        itemMap.forEach(item => {
+            if (item.parentFmGuid && itemMap.has(item.parentFmGuid)) {
+                const parent = itemMap.get(item.parentFmGuid);
+                parent.children.push(item);
+            } else {
+                // If an item has no parent in the map, it's a root node.
+                roots.push(item);
             }
         });
-        
+
         // Sort children for each node
         itemMap.forEach(item => {
             if (item.children.length > 0) {
@@ -62,7 +57,7 @@ const NavigatorView = ({ onNodeClick, onShowMatrix }: NavigatorViewProps) => {
             const nameB = b.commonName || b.name || "";
             return nameA.localeCompare(nameB);
         });
-    
+
         return roots;
     };
     
