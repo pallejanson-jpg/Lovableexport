@@ -67,7 +67,8 @@ const getVersionId = async (token: string): Promise<string> => {
         return versionCache.versionId;
     }
 
-    // Correctly construct the URL for the version endpoint
+    // Correctly construct the URL for the version endpoint.
+    // The version endpoint is likely at the root of the API domain, not under /v2.
     const baseUrl = new URL(FM_ACCESS_CONFIG.apiUrl);
     const versionEndpoint = `${baseUrl.origin}/system/versions/latest`;
     
@@ -75,7 +76,8 @@ const getVersionId = async (token: string): Promise<string> => {
     
     const response = await fetch(versionEndpoint, { 
         headers: { 
-            'Authorization': `Bearer ${token}` 
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
         },
         cache: 'no-store'
     });
