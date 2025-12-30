@@ -189,5 +189,3 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 };
 
 export default FacilityLandingPage;
-
-    
