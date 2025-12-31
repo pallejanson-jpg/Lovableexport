@@ -20,25 +20,27 @@ const AssetListModal = ({ isOpen, onClose, facility, allData }: {isOpen:boolean,
             if (isOpen && facility) {
                 setLoading(true);
                 try {
+                    // Fetch all objects for the facility since allData might only contain buildings/storeys
+                    const facilityAssets = await fetchAssetPlusData([
+                        ["buildingFmGuid", "=", facility.fmGuid], "or", 
+                        ["levelFmGuid", "=", facility.fmGuid]
+                    ]);
+                    
                     const excludedCategories = ["Site", "Building", "Building Storey", "Space"];
-                    const facilityAssets = allData
-                        .filter(item => 
-                            (item.buildingFmGuid === facility.fmGuid || item.levelFmGuid === facility.fmGuid || item.fmGuid === facility.fmGuid) && 
-                            !excludedCategories.includes(item.category)
-                        );
-                    setAssets(facilityAssets);
+                    const filteredAssets = facilityAssets
+                        .filter(item => !excludedCategories.includes(item.category));
+                        
+                    setAssets(filteredAssets);
                 } catch (e) {
-                     toast({ variant: "destructive", title: "Could not load assets", description: "An error occurred while filtering assets." });
+                     toast({ variant: "destructive", title: "Could not load assets", description: "An error occurred while fetching assets." });
                 } finally {
                     setLoading(false);
                 }
             }
         };
 
-        if (allData?.length > 0) {
-            fetchAssets();
-        }
-    }, [isOpen, facility, allData, toast]);
+        fetchAssets();
+    }, [isOpen, facility, toast]);
 
     const handleSaveAsset = async (updatedAsset: any) => {
         const assetToSave: any = {
@@ -184,7 +186,7 @@ const AssetListModal = ({ isOpen, onClose, facility, allData }: {isOpen:boolean,
                         </ScrollArea>
                         <div className="p-4 border-t border-zinc-800 flex justify-end gap-3 shrink-0">
                             <AppButton onClick={() => setEditingAsset(null)} variant="ghost">Avbryt</AppButton>
-                            <AppButton onClick={() => handleSaveAsset(editingAsset)} variant="primary" className="gap-2"><Save size={16}/>Spara Asset</AppButton>
+                            <AppButton onClick={() => handleSaveAsset(editingAsset)} variant="primary" className="gap-2"><Save size={16}/> Spara Asset</AppButton>
                         </div>
                     </div>
                 </div>
@@ -194,3 +196,4 @@ const AssetListModal = ({ isOpen, onClose, facility, allData }: {isOpen:boolean,
 };
 
 export default AssetListModal;
+
