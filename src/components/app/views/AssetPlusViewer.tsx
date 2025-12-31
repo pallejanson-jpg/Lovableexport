@@ -1,6 +1,6 @@
 'use client';
-import React, { useEffect, useRef, useState } from 'react';
-import { X as XIcon, Loader2, AlertTriangle } from 'lucide-react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { X as XIcon, Loader2, AlertTriangle, Info } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ASSET_PLUS_CONFIG } from '@/lib/asset-plus-config';
 import { getAssetPlusToken } from '@/services/asset-plus-service';
@@ -15,7 +15,7 @@ type Status = {
     loading: boolean;
     message: string;
     isError: boolean;
-    details?: string;
+    details: string[];
 };
 
 const loadScript = (src: string) => {
@@ -36,9 +36,14 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
     const viewerRef = useRef<any>(null);
     const [status, setStatus] = useState<Status>({ 
         loading: true, 
-        message: 'Startar 3D-visare...', 
-        isError: false 
+        message: 'Startar...', 
+        isError: false,
+        details: [] 
     });
+    
+    const addStatusDetail = useCallback((detail: string) => {
+        setStatus(prev => ({ ...prev, details: [...prev.details, detail] }));
+    }, []);
 
     useEffect(() => {
         let isMounted = true;
@@ -46,52 +51,54 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
 
         const initViewer = async () => {
             if (!isMounted || !facility) return;
+            
+            addStatusDetail(`Startar 3D-visare för: ${facility.name} (FMGUID: ${facility.fmGuid})`);
 
             try {
-                setStatus({ loading: true, message: 'Försöker ladda 3D-visningsbiblioteket...', isError: false, details: 'Laddar assetplusviewer.umd.min.js...' });
+                addStatusDetail("Försöker ladda 3D-visningsbiblioteket 'assetplusviewer.umd.min.js'...");
                 await loadScript('/vendor/assetplusviewer.umd.min.js');
-
+                
                 if (!isMounted) return;
 
                 if (typeof window.assetplusviewer !== 'function') {
                     throw new Error("window.assetplusviewer function not found after script load.");
                 }
-
-                setStatus(prev => ({ ...prev, message: "Bibliotek laddat. Startar visaren...", isError: false, details: '' }));
-
+                
+                addStatusDetail("Bibliotek laddat. Startar visaren...");
+                
                 const getAccessToken = async (): Promise<string> => {
                     if (!isMounted) throw new Error("Viewer unmounted during token fetch");
-                    setStatus(prev => ({ ...prev, message: "Hämtar säkerhetstoken...", details:'' }));
+                    addStatusDetail("Hämtar säkerhetstoken från Asset+...");
                     const token = await getAssetPlusToken();
                     if (!isMounted) throw new Error("Viewer unmounted after token fetch");
-                     setStatus(prev => ({ ...prev, message: "Token mottagen. Söker efter modeller...", details: `Använder FMGUID: ${facility.fmGuid}` }));
+                     addStatusDetail("Token mottagen.");
                     return token;
                 };
 
                 let modelsLoaded = false;
                 const loadTimeout = setTimeout(() => {
                     if (isMounted && !modelsLoaded) {
-                        setStatus({ 
+                         setStatus({ 
                             loading: false, 
                             message: `Timeout: Kunde inte ladda modeller för FMGUID.`, 
                             isError: true, 
-                            details: `Kontrollera nätverksanslutningen och att FMGUID: ${facility.fmGuid} har 3D-modeller i Asset+.` 
+                            details: [...status.details, `Kontrollera nätverksanslutningen och att FMGUID: ${facility.fmGuid} har 3D-modeller i Asset+.`] 
                         });
                     }
-                }, 30000); // 30 second timeout
+                }, 30000);
 
                 viewerInstance = await window.assetplusviewer(
                     ASSET_PLUS_CONFIG.apiUrl,
                     ASSET_PLUS_CONFIG.subscriptionKey,
                     getAccessToken,
-                    (items: any[], added: any[], removed: any[]) => console.log('Selection changed:', { items, added, removed }),
-                    (fmGuids: string[], added: string[], removed: any[]) => console.log('FMGUIDs changed:', { fmGuids, added, removed }),
+                    (items: any[], added: any[], removed: any[]) => {},
+                    (fmGuids: string[], added: any[], removed: any[]) => {},
                     (models: any[]) => {
                         modelsLoaded = true;
                         clearTimeout(loadTimeout);
                         if (isMounted) {
                             const modelNames = models.map(m => m.name).join(', ') || 'Inga';
-                            setStatus({ loading: false, message: `Modeller färdigladdade: ${modelNames}`, isError: false, details: `Visar modeller för ${facility.name}` });
+                            setStatus({ loading: false, message: `Modeller färdigladdade!`, isError: false, details: [...status.details, `Visar modeller: ${modelNames}`] });
                         }
                     },
                     async (itemId: string) => true,
@@ -101,12 +108,7 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                 if (!isMounted) return;
                 viewerRef.current = viewerInstance;
 
-                 setStatus({ 
-                    loading: true, 
-                    message: `Söker efter modeller...`,
-                    details: `Använder FMGUID: ${facility.fmGuid}`,
-                    isError: false 
-                });
+                addStatusDetail(`Anropar 'setAvailableModelsByFmGuid' med FMGUID: ${facility.fmGuid}`);
                 await viewerInstance.setAvailableModelsByFmGuid(facility.fmGuid);
 
             } catch (error) {
@@ -116,7 +118,7 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                         loading: false, 
                         message: "Ett fel inträffade vid initiering av 3D-visaren.",
                         isError: true, 
-                        details: error instanceof Error ? error.message : String(error)
+                        details: [...status.details, error instanceof Error ? error.message : String(error)]
                     });
                 }
             }
@@ -136,7 +138,7 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
             viewerRef.current = null;
         };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [facility?.fmGuid, facility?.name]);
+    }, [facility?.fmGuid, facility?.name, addStatusDetail]);
 
 
     return (
@@ -149,13 +151,18 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
             </header>
             
             {(status.loading || status.isError) && (
-                 <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/80 text-white gap-3 p-4 text-center">
+                 <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-zinc-900/95 text-white gap-4 p-4 text-center">
                     {status.loading && <Loader2 className="animate-spin text-blue-400" size={32}/>}
                     {status.isError && <AlertTriangle size={40} className="text-red-500" />}
-                    <p className={`font-bold text-lg ${status.isError ? 'text-red-400' : 'text-white'}`}>
+                    <p className={`font-bold text-xl ${status.isError ? 'text-red-400' : 'text-white'}`}>
                         {status.message}
                     </p>
-                    {status.details && <p className="text-sm max-w-md text-zinc-400 font-mono bg-zinc-900/50 p-2 rounded-md">{status.details}</p>}
+                    <div className="bg-black/30 rounded-lg p-4 max-w-lg w-full text-left text-xs font-mono space-y-2 max-h-60 overflow-y-auto scrollbar-thin">
+                        <p className="text-zinc-400 border-b border-zinc-700 pb-1 mb-2 font-sans font-bold flex items-center gap-2"><Info size={14}/>Laddningslogg:</p>
+                        {status.details.map((detail, index) => (
+                            <p key={index} className="text-zinc-300 leading-relaxed whitespace-pre-wrap">{`> ${detail}`}</p>
+                        ))}
+                    </div>
                  </div>
             )}
 

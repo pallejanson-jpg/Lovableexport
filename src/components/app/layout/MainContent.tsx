@@ -11,6 +11,7 @@ import InsightsDashboard from '../views/InsightsDashboard';
 import NavigatorView from '../views/NavigatorView';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
 import { AppContext } from '@/app/page';
+import AssetPlusViewer from '../views/AssetPlusViewer';
 
 type GroupedFacilities = {
     [key: string]: any[];
@@ -124,6 +125,13 @@ const MainContent: React.FC<MainContentProps> = ({
     }
 
     if (activeApp === 'insights') return <InsightsDashboard />;
+    if (activeApp === 'assetplus_3d') {
+        const hardcodedFacility = {
+            name: "Hardcoded Building",
+            fmGuid: "a8fe5835-e293-4ba3-92c6-c7e36f675f23"
+        };
+        return <AssetPlusViewer facility={hardcodedFacility} onClose={() => setActiveApp('home')} />;
+    }
     
     if (selectedFacility) {
         return (

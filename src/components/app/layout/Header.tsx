@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect, useContext } from 'react';
 import { 
     Search, Home, LayoutGrid, Globe, Network, User as UserIcon, 
-    Settings, KeyRound, Map as MapIcon, UserCog, Sun, Moon, LogOut, LogIn, Menu as MenuIcon 
+    Settings, KeyRound, Map as MapIcon, UserCog, Sun, Moon, LogOut, LogIn, Menu as MenuIcon, Cuboid
 } from 'lucide-react';
 import { AppButton } from '@/components/app/common/AppButton';
 import { useUser } from '@/firebase';
@@ -122,6 +122,7 @@ const Header: React.FC<HeaderProps> = ({
                     <AppButton title="Portfolio" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={(activeApp === 'portfolio' && viewMode === 'grid') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><LayoutGrid size={16}/></AppButton>
                     <AppButton title="Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={(activeApp === 'portfolio' && viewMode === 'map') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Globe size={16}/></AppButton>
                     <AppButton title="Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Network size={16}/></AppButton>
+                    <AppButton title="3D Viewer" onClick={() => setActiveApp('assetplus_3d')} variant={activeApp === 'assetplus_3d' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Cuboid size={16}/></AppButton>
                 </div>
             </div>
 
