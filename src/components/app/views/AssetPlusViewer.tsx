@@ -43,13 +43,6 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
     useEffect(() => {
         let isMounted = true;
 
-        // Add body classes required by the viewer
-        const body = document.body;
-        const classesToAdd = ["dx-device-desktop", "dx-device-generic", "dx-theme-material", "dx-theme-material-typography"];
-        body.classList.add(...classesToAdd);
-        body.style.height = "100%";
-        body.style.margin = "0px";
-
         const initViewer = async () => {
             if (!isMounted) return;
 
@@ -112,10 +105,6 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
         return () => {
             isMounted = false;
             clearTimeout(timerId);
-            // Cleanup: remove body classes and destroy viewer instance
-            body.classList.remove(...classesToAdd);
-            body.style.height = "";
-            body.style.margin = "";
             if (viewerRef.current?.clearData) {
                 try {
                     viewerRef.current.clearData();

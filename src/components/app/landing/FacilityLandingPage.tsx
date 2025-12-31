@@ -95,7 +95,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     }, []);
     
     if (show3D) {
-        return <div className="absolute inset-0 z-50"><AssetPlusViewer facility={facility} onClose={() => setShow3D(false)} /></div>;
+        return <AssetPlusViewer facility={facility} onClose={() => setShow3D(false)} />;
     }
 
     const title = facility.name || facility.commonName || 'Unnamed Object';
