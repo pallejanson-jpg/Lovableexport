@@ -44,8 +44,6 @@ export default function RootLayout({
           {children}
         </FirebaseClientProvider>
         <Toaster />
-        <script src="https://unpkg.com/devextreme@23.2.3/dist/js/dx.all.js"></script>
-        <script src="/vendor/assetplusviewer.umd.min.js"></script>
       </body>
     </html>
   );

@@ -1,5 +1,6 @@
 'use client';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import Script from 'next/script';
 import { 
     MessageSquare, Search, Sparkles, LayoutDashboard, Box, Settings, 
     Bell, Database, FileQuestion, CheckCircle2, 
@@ -40,6 +41,13 @@ import MapConfigModal from '@/components/app/modals/MapConfigModal';
 import PdfViewerModal from '@/components/app/modals/PdfViewerModal';
 
 
+declare global {
+    interface Window {
+        assetPlusViewerLoaded?: boolean;
+    }
+}
+
+
 export const AppContext = React.createContext<{ theme: string; allData?: any[]; appConfigs: Record<string, any>; setActiveApp: (app: string) => void; setViewMode: (mode: string) => void; }>({ 
     theme: 'dark', 
     allData: [],
@@ -77,7 +85,6 @@ function AppContent() {
 
     const [navigatorTreeData, setNavigatorTreeData] = useState<any[]>([]);
     
-    // Store only the serializable config values, not the components.
     const [appConfigs, setAppConfigs] = useState(() => {
         const initialConfigs: Record<string, any> = {};
         for (const key in DEFAULT_APP_CONFIGS) {
@@ -238,6 +245,18 @@ function AppContent() {
 
     return (
         <AppContext.Provider value={contextValue}>
+            <Script src="https://unpkg.com/devextreme@23.2.3/dist/js/dx.all.js" strategy="lazyOnload" />
+            <Script 
+                src="/vendor/assetplusviewer.umd.min.js" 
+                strategy="lazyOnload"
+                onLoad={() => {
+                    console.log('AssetPlusViewer script loaded.');
+                    window.assetPlusViewerLoaded = true;
+                }}
+                onError={(e) => {
+                    console.error('Error loading AssetPlusViewer script:', e);
+                }}
+            />
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
                 <LeftSidebar 
                     isSidebarExpanded={isSidebarExpanded}
@@ -285,7 +304,7 @@ function AppContent() {
                             isLoadingData={isLoadingData}
                             zoomTarget={zoomTarget}
                             navigatorTreeData={navigatorTreeData}
-                            isNavigatorLoading={isLoadingData} // Use same loading state
+                            isNavigatorLoading={isLoadingData}
                             setDrawingViewerUrl={setDrawingViewerUrl}
                             appConfigs={appConfigs}
                         />

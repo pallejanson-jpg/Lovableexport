@@ -24,7 +24,7 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
         loading: true,
         message: 'Förbereder 3D-visare...',
         isError: false,
-        details: [`Väntar på att 3D-biblioteket ska laddas...`]
+        details: []
     });
 
     const addStatusDetail = useCallback((detail: string, isError: boolean = false) => {
@@ -38,33 +38,64 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
     useEffect(() => {
         let isMounted = true;
         let viewerInstance: any = null;
+        let checkInterval: NodeJS.Timeout;
 
         const initViewer = async () => {
             if (!isMounted || !facility) return;
-
+            
             addStatusDetail(`Startar för byggnad: ${facility.name} (FMGUID: ${facility.fmGuid})`);
 
             try {
-                const getAccessToken = async (): Promise<string> => {
-                    if (!isMounted) throw new Error("Komponenten avmonterades under token-hämtning");
-                    addStatusDetail("Hämtar säkerhetstoken från Asset+...");
-                    const token = await getAssetPlusToken();
-                    if (!token) {
-                        throw new Error("Mottog en tom token från Asset+.");
-                    }
-                    if (!isMounted) throw new Error("Komponenten avmonterades efter token-hämtning");
-                    addStatusDetail("Säkerhetstoken mottagen.");
-                    return token;
-                };
+                if (typeof window.assetplusviewer !== 'function') {
+                    addStatusDetail("Väntar på att 3D-biblioteket ska laddas...", true);
+                    let attempts = 0;
+                    const maxAttempts = 40; // 10 seconds
 
-                let modelsLoaded = false;
-                const loadTimeout = setTimeout(() => {
-                    if (isMounted && !modelsLoaded) {
-                        addStatusDetail(`Timeout: Kunde inte ladda 3D-modeller inom 30 sekunder.`, true);
-                        addStatusDetail(`Kontrollera nätverksanslutningen och att FMGUID: ${facility.fmGuid} har 3D-modeller i Asset+.`, true);
-                    }
-                }, 30000);
+                    checkInterval = setInterval(async () => {
+                        attempts++;
+                        if (typeof window.assetplusviewer === 'function') {
+                            clearInterval(checkInterval);
+                            addStatusDetail("Biblioteket laddat. Fortsätter initiering.");
+                            await startViewer();
+                        } else if (attempts >= maxAttempts) {
+                            clearInterval(checkInterval);
+                            throw new Error("window.assetplusviewer function not found after script load.");
+                        }
+                    }, 250);
+                } else {
+                   await startViewer();
+                }
 
+            } catch (error) {
+                console.error("Failed to initialize Asset+ Viewer:", error);
+                if (isMounted) {
+                    addStatusDetail(error instanceof Error ? error.message : String(error), true);
+                }
+            }
+        };
+
+        const startViewer = async () => {
+             const getAccessToken = async (): Promise<string> => {
+                if (!isMounted) throw new Error("Komponenten avmonterades under token-hämtning");
+                addStatusDetail("Hämtar säkerhetstoken från Asset+...");
+                const token = await getAssetPlusToken();
+                if (!token) {
+                    throw new Error("Mottog en tom token från Asset+.");
+                }
+                if (!isMounted) throw new Error("Komponenten avmonterades efter token-hämtning");
+                addStatusDetail("Säkerhetstoken mottagen.");
+                return token;
+            };
+
+            let modelsLoaded = false;
+            const loadTimeout = setTimeout(() => {
+                if (isMounted && !modelsLoaded) {
+                    addStatusDetail(`Timeout: Kunde inte ladda 3D-modeller inom 30 sekunder.`, true);
+                    addStatusDetail(`Kontrollera nätverksanslutningen och att FMGUID: ${facility.fmGuid} har 3D-modeller i Asset+.`, true);
+                }
+            }, 30000);
+            
+            try {
                 addStatusDetail("Anropar 'assetplusviewer' för att skapa instans...");
                 viewerInstance = await window.assetplusviewer(
                     ASSET_PLUS_CONFIG.apiUrl,
@@ -84,41 +115,26 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                     async (itemId: string) => true,
                     async (fmGuid: string) => true
                 );
-
+    
                 if (!isMounted || !viewerInstance) {
-                    addStatusDetail('Kunde inte skapa en instans av 3D-visaren.', true);
-                    return;
+                    throw new Error('Kunde inte skapa en instans av 3D-visaren.');
                 };
+    
                 viewerRef.current = viewerInstance;
                 addStatusDetail(`Visar-instans skapad. Anropar 'setAvailableModelsByFmGuid' med FMGUID: ${facility.fmGuid}`);
                 await viewerInstance.setAvailableModelsByFmGuid(facility.fmGuid);
-
-            } catch (error) {
-                console.error("Failed to initialize Asset+ Viewer:", error);
-                if (isMounted) {
-                    addStatusDetail(error instanceof Error ? error.message : String(error), true);
+            } catch(e) {
+                 if (isMounted) {
+                    addStatusDetail(e instanceof Error ? e.message : String(e), true);
                 }
             }
-        };
+        }
 
-        const waitForLibrary = (attempts = 0) => {
-            if (window.assetplusviewer) {
-                addStatusDetail('3D-biblioteket hittades. Startar initiering.');
-                initViewer();
-            } else if (attempts < 40) { // Try for 10 seconds (40 * 250ms)
-                setTimeout(() => waitForLibrary(attempts + 1), 250);
-            } else {
-                if (isMounted) {
-                    console.error("window.assetplusviewer function not found after multiple attempts.");
-                    addStatusDetail('window.assetplusviewer function not found after script load.', true);
-                }
-            }
-        };
-
-        waitForLibrary();
+        initViewer();
 
         return () => {
             isMounted = false;
+            if(checkInterval) clearInterval(checkInterval);
             if (viewerRef.current?.clearData) {
                 try {
                     viewerRef.current.clearData();
