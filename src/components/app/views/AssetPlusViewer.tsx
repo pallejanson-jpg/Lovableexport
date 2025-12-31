@@ -37,7 +37,7 @@ type Status = {
 
 const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => void }) => {
     const viewerRef = useRef<any>(null);
-    const [status, setStatus] = useState<Status>({ loading: true, message: 'Startar visaren...', isError: false });
+    const [status, setStatus] = useState<Status>({ loading: true, message: `Startar visaren för ${facility?.name}...`, isError: false });
 
     useEffect(() => {
         let isMounted = true;
@@ -110,7 +110,7 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
             }
             viewerRef.current = null;
         };
-    }, [facility.fmGuid]);
+    }, [facility.fmGuid, facility.name]);
 
     return (
         <div className="w-full h-full bg-black relative flex flex-col">
@@ -150,3 +150,5 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
 };
 
 export default AssetPlusViewer;
+
+    
