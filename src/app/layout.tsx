@@ -39,7 +39,7 @@ export default function RootLayout({
           }
         `}</style>
       </head>
-      <body>
+      <body className="dx-viewport dx-device-desktop dx-device-generic dx-theme-material dx-theme-material-typography">
         <FirebaseClientProvider>
           {children}
         </FirebaseClientProvider>

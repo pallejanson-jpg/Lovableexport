@@ -3,8 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X as XIcon, Loader2, AlertTriangle } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
-import { useAuth } from '@/firebase';
 import { ASSET_PLUS_CONFIG } from '@/lib/asset-plus-config';
+import { getAssetPlusToken } from '@/services/asset-plus-service';
 
 declare global {
     interface Window {
@@ -36,12 +36,12 @@ type Status = {
 };
 
 const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => void }) => {
-    const auth = useAuth();
     const viewerRef = useRef<any>(null);
     const [status, setStatus] = useState<Status>({ loading: true, message: 'Startar visaren...', isError: false });
 
     useEffect(() => {
         let isMounted = true;
+        let viewerInstance: any = null;
 
         const initViewer = async () => {
             if (!isMounted) return;
@@ -54,12 +54,9 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                 setStatus({ loading: true, message: 'Initierar visaren...', isError: false });
 
                 const getAccessToken = async (): Promise<string> => {
-                    if (!auth.currentUser) {
-                        setStatus(prev => ({ ...prev, isError: true, message: "Fel: Användaren är inte inloggad.", details: "Kan inte hämta åtkomsttoken." }));
-                        throw new Error("Användaren är inte inloggad.");
-                    }
+                    if (!isMounted) throw new Error("Viewer unmounted");
                     setStatus(prev => ({ ...prev, message: "Hämtar säkerhetstoken..." }));
-                    return auth.currentUser.getIdToken();
+                    return getAssetPlusToken();
                 };
 
                 let modelsLoaded = false;
@@ -69,7 +66,7 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                     }
                 }, 30000);
 
-                const viewerInstance = await window.assetplusviewer(
+                viewerInstance = await window.assetplusviewer(
                     ASSET_PLUS_CONFIG.apiUrl,
                     ASSET_PLUS_CONFIG.subscriptionKey,
                     getAccessToken,
@@ -99,22 +96,21 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
             }
         };
 
-        // Use setTimeout to defer execution until after the current render cycle, giving scripts time to load.
         const timerId = setTimeout(initViewer, 0);
 
         return () => {
             isMounted = false;
             clearTimeout(timerId);
-            if (viewerRef.current?.clearData) {
+            if (viewerInstance?.clearData) {
                 try {
-                    viewerRef.current.clearData();
+                    viewerInstance.clearData();
                 } catch (e) {
                     console.error("Fel vid nedmontering av visare:", e);
                 }
             }
             viewerRef.current = null;
         };
-    }, [facility.fmGuid, auth]);
+    }, [facility.fmGuid]);
 
     return (
         <div className="w-full h-full bg-black relative flex flex-col">

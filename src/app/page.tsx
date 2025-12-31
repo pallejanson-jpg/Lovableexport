@@ -36,9 +36,9 @@ import NavigatorView from '@/components/app/views/NavigatorView';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
-import { useUser, useAuth } from '@/firebase';
+import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { signOut } from 'firebase/auth';
+import { signOut, getAuth } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import ApiConfigModal from '@/components/app/modals/ApiConfigModal';
 import MapConfigModal from '@/components/app/modals/MapConfigModal';
@@ -55,7 +55,6 @@ type GroupedFacilities = {
 function AppContent() {
     const { toast } = useToast();
     const { user, isUserLoading } = useUser();
-    const auth = useAuth();
     const router = useRouter();
 
     const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
@@ -333,7 +332,7 @@ function AppContent() {
 
     const handleLogout = async () => {
         try {
-            await signOut(auth);
+            await signOut(getAuth());
             setUserMenuOpen(false);
             router.push('/login');
         } catch (error) {
