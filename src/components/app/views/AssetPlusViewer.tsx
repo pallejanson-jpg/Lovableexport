@@ -150,5 +150,3 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
 };
 
 export default AssetPlusViewer;
-
-    
