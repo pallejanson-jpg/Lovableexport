@@ -13,7 +13,7 @@ declare global {
             apiKey: string,
             getAccessTokenCallback: () => Promise<string>,
             selectionChangedCallback: (items: any[], added: any[], removed: any[]) => void,
-            selectedFmGuidsChangedCallback: (fmGuids: string[], added: string[], removed: string[]) => void,
+            selectedFmGuidsChangedCallback: (fmGuids: string[], added: string[], removed: any[]) => void,
             allModelsLoadedCallback: (models: any[]) => void,
             isItemIdEditableCallback: (itemId: string) => Promise<boolean>,
             isFmGuidEditableCallback: (fmGuid: string) => Promise<boolean>,
@@ -44,14 +44,16 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
         let viewerInstance: any = null;
 
         const initViewer = async () => {
-            if (!isMounted) return;
+            if (!isMounted || !facility) return;
+             if (!window.assetplusviewer) {
+                console.error("assetplusviewer function not found. Make sure the script is loaded.");
+                setStatus({ loading: false, message: 'Visningsbiblioteket kunde inte laddas.', isError: true, details: "Kontrollera att 'assetplusviewer.umd.min.js' finns i /public/vendor och laddas i layout.tsx." });
+                return;
+            }
 
             try {
-                if (typeof window.assetplusviewer !== 'function') {
-                    throw new Error('Visningsfunktionen är inte tillgänglig. Kontrollera att skripten laddats korrekt.');
-                }
                 
-                setStatus({ loading: true, message: 'Initierar visaren...', isError: false });
+                setStatus({ loading: true, message: `Startar 3D visare för: ${facility.name}`, isError: false });
 
                 const getAccessToken = async (): Promise<string> => {
                     if (!isMounted) throw new Error("Viewer unmounted");
@@ -64,7 +66,7 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                     if (isMounted && !modelsLoaded) {
                         setStatus({ loading: false, message: `Timeout: Kunde inte ladda modeller för FMGUID: ${facility.fmGuid}.`, isError: true, details: "Kontrollera nätverksanslutningen och om det finns modeller kopplade till fastigheten i Asset+." });
                     }
-                }, 30000);
+                }, 30000); // 30 second timeout
 
                 viewerInstance = await window.assetplusviewer(
                     ASSET_PLUS_CONFIG.apiUrl,
@@ -77,7 +79,7 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                         clearTimeout(loadTimeout);
                         if (isMounted) {
                             const modelNames = models.map(m => m.name).join(', ') || 'Inga';
-                             setStatus({ loading: false, message: `Modeller färdigladdade: ${modelNames}`, isError: false });
+                            setStatus({ loading: false, message: `Modeller färdigladdade: ${modelNames}`, isError: false });
                         }
                     },
                     async (itemId) => true, // isItemIdEditableCallback

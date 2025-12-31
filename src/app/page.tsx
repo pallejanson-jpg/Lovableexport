@@ -76,7 +76,6 @@ function AppContent() {
     const [drawingViewerUrl, setDrawingViewerUrl] = useState<string | null>(null);
 
     const [navigatorTreeData, setNavigatorTreeData] = useState<any[]>([]);
-    const [isNavigatorLoading, setIsNavigatorLoading] = useState(false);
     
     // Store only the serializable config values, not the components.
     const [appConfigs, setAppConfigs] = useState(() => {
@@ -129,15 +128,15 @@ function AppContent() {
         return sortedTree;
     }, []);
 
-    const fetchPortfolioData = useCallback(async () => {
+    const fetchInitialData = useCallback(async () => {
         setIsLoadingData(true);
         try {
-            const facilityObjects = await fetchAssetPlusData([
+            const initialObjects = await fetchAssetPlusData([
                 ["category", "=", "Building"], "or", 
                 ["category", "=", "Building Storey"]
             ]);
             
-            if (!facilityObjects || facilityObjects.length === 0) {
+            if (!initialObjects || initialObjects.length === 0) {
                  toast({
                     variant: "default",
                     title: "Inga byggnader hittades",
@@ -145,13 +144,14 @@ function AppContent() {
                 });
                 setFacilities([]);
                 setGroupedFacilities({});
+                setNavigatorTreeData([]);
                 setIsLoadingData(false);
                 return;
             }
             
-            setAllData(facilityObjects); 
+            setAllData(initialObjects); 
             
-            const buildings = facilityObjects.filter(item => item.category === 'Building');
+            const buildings = initialObjects.filter(item => item.category === 'Building');
 
             const facilitiesWithImages = buildings.map((f:any) => ({
                 ...f,
@@ -176,6 +176,9 @@ function AppContent() {
             }, {});
             setGroupedFacilities(grouped);
 
+            const constructedTree = buildNavigatorTree(initialObjects);
+            setNavigatorTreeData(constructedTree);
+
         } catch (e: any) {
              toast({
                 variant: "destructive",
@@ -185,40 +188,13 @@ function AppContent() {
         } finally {
             setIsLoadingData(false);
         }
-    }, [toast]);
-    
-    const fetchNavigatorData = useCallback(async () => {
-        if (allData.length > 0) {
-             const constructedTree = buildNavigatorTree(allData);
-             setNavigatorTreeData(constructedTree);
-             return;
-        }
-        
-        setIsNavigatorLoading(true);
-        try {
-            const navigatorObjects = await fetchAssetPlusData([
-                ["category", "=", "Building"], "or",
-                ["category", "=", "Building Storey"]
-            ]);
-            const constructedTree = buildNavigatorTree(navigatorObjects);
-            setNavigatorTreeData(constructedTree);
-        } catch (e: any) {
-            toast({
-                variant: "destructive",
-                title: "Navigator could not be loaded",
-                description: e.message || 'Unknown error fetching navigator data',
-            });
-        } finally {
-            setIsNavigatorLoading(false);
-        }
-    }, [toast, allData, buildNavigatorTree]);
+    }, [toast, buildNavigatorTree]);
 
     useEffect(() => {
         if(user) {
-           fetchPortfolioData();
-           fetchNavigatorData();
+           fetchInitialData();
         }
-    }, [fetchPortfolioData, fetchNavigatorData, user]);
+    }, [fetchInitialData, user]);
 
 
     const handleSaveObject = async (updatedData: any) => {
@@ -226,7 +202,7 @@ function AppContent() {
             await (await import('@/services/asset-plus-service')).updateAssetPlus(updatedData);
             toast({ title: "Saved!", description: `${updatedData.name || 'Object'} has been updated.` });
             setEditingObject(null);
-            await fetchPortfolioData();
+            await fetchInitialData();
         } catch (e: any) {
             toast({ variant: "destructive", title: "Save failed", description: e.message });
         }
@@ -309,7 +285,7 @@ function AppContent() {
                             isLoadingData={isLoadingData}
                             zoomTarget={zoomTarget}
                             navigatorTreeData={navigatorTreeData}
-                            isNavigatorLoading={isNavigatorLoading}
+                            isNavigatorLoading={isLoadingData} // Use same loading state
                             setDrawingViewerUrl={setDrawingViewerUrl}
                             appConfigs={appConfigs}
                         />
