@@ -22,9 +22,9 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
     const viewerRef = useRef<any>(null);
     const [status, setStatus] = useState<Status>({ 
         loading: true, 
-        message: 'Startar...', 
+        message: 'Startar 3D-visare...', 
         isError: false,
-        details: [] 
+        details: [`Försöker ladda 3D-visningsbiblioteket...`] 
     });
     
     const addStatusDetail = useCallback((detail: string) => {
@@ -34,19 +34,31 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
     useEffect(() => {
         let isMounted = true;
         let viewerInstance: any = null;
+        let attempts = 0;
 
         const initViewer = async () => {
             if (!isMounted || !facility) return;
-            
-            addStatusDetail(`Startar 3D-visare för: ${facility.name}`);
 
-            try {
-                if (!window.assetplusviewer) {
-                    throw new Error("window.assetplusviewer function not found. Make sure the script is loaded in layout.tsx.");
+            if (!window.assetplusviewer) {
+                attempts++;
+                if (attempts > 20) { // Wait up to 5 seconds
+                    console.error("assetplusviewer function not found after script load.");
+                    setStatus({ 
+                        loading: false, 
+                        message: "Ett fel inträffade vid initiering av 3D-visaren.", 
+                        isError: true, 
+                        details: ["window.assetplusviewer function not found after script load."] 
+                    });
+                    return;
                 }
-                
-                addStatusDetail("Visningsbibliotek hittat. Startar visaren...");
-                
+                setTimeout(initViewer, 250); // Retry after 250ms
+                return;
+            }
+
+            addStatusDetail(`Biblioteket laddat. Startar visaren för: ${facility.name}`);
+            addStatusDetail(`Använder FMGUID: ${facility.fmGuid}`);
+            
+            try {
                 const getAccessToken = async (): Promise<string> => {
                     if (!isMounted) throw new Error("Viewer unmounted during token fetch");
                     addStatusDetail("Hämtar säkerhetstoken från Asset+...");
@@ -59,14 +71,14 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                 let modelsLoaded = false;
                 const loadTimeout = setTimeout(() => {
                     if (isMounted && !modelsLoaded) {
-                         setStatus({ 
+                         setStatus(prev => ({ 
                             loading: false, 
                             message: `Timeout: Kunde inte ladda modeller.`, 
                             isError: true, 
-                            details: [...status.details, `Kontrollera nätverksanslutningen och att FMGUID: ${facility.fmGuid} har 3D-modeller i Asset+.`] 
-                        });
+                            details: [...prev.details, `Kontrollera nätverksanslutningen och att FMGUID: ${facility.fmGuid} har 3D-modeller i Asset+.`] 
+                        }));
                     }
-                }, 30000);
+                }, 30000); // 30 second timeout
 
                 viewerInstance = await window.assetplusviewer(
                     ASSET_PLUS_CONFIG.apiUrl,
