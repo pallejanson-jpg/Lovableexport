@@ -1,6 +1,4 @@
-
 'use client';
-
 import React, { useEffect, useRef, useState } from 'react';
 import { X as XIcon, Loader2, AlertTriangle } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
@@ -9,23 +7,7 @@ import { getAssetPlusToken } from '@/services/asset-plus-service';
 
 declare global {
     interface Window {
-        assetplusviewer: (
-            baseUrl: string,
-            apiKey: string,
-            getAccessTokenCallback: () => Promise<string>,
-            selectionChangedCallback: (items: any[], added: any[], removed: any[]) => void,
-            selectedFmGuidsChangedCallback: (fmGuids: string[], added: string[], removed: any[]) => void,
-            allModelsLoadedCallback: (models: any[]) => void,
-            isItemIdEditableCallback: (itemId: string) => Promise<boolean>,
-            isFmGuidEditableCallback: (fmGuid: string) => Promise<boolean>,
-            additionalDefaultPredicate?: (model: any) => boolean,
-            externalCustomObjectContextMenuItems?: any[],
-            horizontalAngle?: number,
-            verticalAngle?: number,
-            annotationTopOffset?: number,
-            annotationLeftOffset?: number
-        ) => Promise<any>;
-        dx: any;
+        assetplusviewer: any;
     }
 }
 
@@ -36,11 +18,25 @@ type Status = {
     details?: string;
 };
 
+const loadScript = (src: string) => {
+    return new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) {
+            return resolve(true);
+        }
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = () => resolve(true);
+        script.onerror = () => reject(new Error(`Failed to load script: ${src}`));
+        document.body.appendChild(script);
+    });
+};
+
+
 const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => void }) => {
     const viewerRef = useRef<any>(null);
     const [status, setStatus] = useState<Status>({ 
         loading: true, 
-        message: `Förbereder 3D-visning för ${facility?.name}...`, 
+        message: 'Startar 3D-visare...', 
         isError: false 
     });
 
@@ -48,41 +44,27 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
         let isMounted = true;
         let viewerInstance: any = null;
 
-        const loadScript = (src: string): Promise<void> => {
-            return new Promise((resolve, reject) => {
-                if (document.querySelector(`script[src="${src}"]`)) {
-                    resolve();
-                    return;
-                }
-                const script = document.createElement('script');
-                script.src = src;
-                script.onload = () => resolve();
-                script.onerror = () => reject(new Error(`Script load error for ${src}`));
-                document.head.appendChild(script);
-            });
-        };
-
         const initViewer = async () => {
             if (!isMounted || !facility) return;
 
             try {
-                setStatus(prev => ({ ...prev, message: "Laddar 3D-visningsbibliotek...", details: "assetplusviewer.umd.min.js" }));
-                await loadScript('/vendor/assetplusviewer/assetplusviewer.umd.min.js');
-                
+                setStatus({ loading: true, message: 'Försöker ladda 3D-visningsbiblioteket...', isError: false, details: 'Laddar assetplusviewer.umd.min.js...' });
+                await loadScript('/vendor/assetplusviewer.umd.min.js');
+
                 if (!isMounted) return;
-                
-                if (!window.assetplusviewer) {
+
+                if (typeof window.assetplusviewer !== 'function') {
                     throw new Error("window.assetplusviewer function not found after script load.");
                 }
 
-                setStatus(prev => ({ ...prev, message: "Bibliotek laddat. Startar visaren...", isError: false }));
+                setStatus(prev => ({ ...prev, message: "Bibliotek laddat. Startar visaren...", isError: false, details: '' }));
 
                 const getAccessToken = async (): Promise<string> => {
                     if (!isMounted) throw new Error("Viewer unmounted during token fetch");
-                    setStatus(prev => ({ ...prev, message: "Hämtar säkerhetstoken..." }));
+                    setStatus(prev => ({ ...prev, message: "Hämtar säkerhetstoken...", details:'' }));
                     const token = await getAssetPlusToken();
                     if (!isMounted) throw new Error("Viewer unmounted after token fetch");
-                    setStatus(prev => ({ ...prev, message: "Token mottagen." }));
+                     setStatus(prev => ({ ...prev, message: "Token mottagen. Söker efter modeller...", details: `Använder FMGUID: ${facility.fmGuid}` }));
                     return token;
                 };
 
@@ -93,7 +75,7 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                             loading: false, 
                             message: `Timeout: Kunde inte ladda modeller för FMGUID.`, 
                             isError: true, 
-                            details: `Kontrollera nätverksanslutningen och att FMGUID: ${facility.fmGuid} har modeller i Asset+.` 
+                            details: `Kontrollera nätverksanslutningen och att FMGUID: ${facility.fmGuid} har 3D-modeller i Asset+.` 
                         });
                     }
                 }, 30000); // 30 second timeout
@@ -102,24 +84,24 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
                     ASSET_PLUS_CONFIG.apiUrl,
                     ASSET_PLUS_CONFIG.subscriptionKey,
                     getAccessToken,
-                    (items, added, removed) => console.log('Selection changed:', { items, added, removed }),
-                    (fmGuids, added, removed) => console.log('FMGUIDs changed:', { fmGuids, added, removed }),
-                    (models) => {
+                    (items: any[], added: any[], removed: any[]) => console.log('Selection changed:', { items, added, removed }),
+                    (fmGuids: string[], added: string[], removed: any[]) => console.log('FMGUIDs changed:', { fmGuids, added, removed }),
+                    (models: any[]) => {
                         modelsLoaded = true;
                         clearTimeout(loadTimeout);
                         if (isMounted) {
                             const modelNames = models.map(m => m.name).join(', ') || 'Inga';
-                            setStatus({ loading: false, message: `Modeller färdigladdade: ${modelNames}`, isError: false });
+                            setStatus({ loading: false, message: `Modeller färdigladdade: ${modelNames}`, isError: false, details: `Visar modeller för ${facility.name}` });
                         }
                     },
-                    async (itemId) => true, // isItemIdEditableCallback
-                    async (fmGuid) => true  // isFmGuidEditableCallback
+                    async (itemId: string) => true,
+                    async (fmGuid: string) => true
                 );
 
                 if (!isMounted) return;
                 viewerRef.current = viewerInstance;
 
-                setStatus({ 
+                 setStatus({ 
                     loading: true, 
                     message: `Söker efter modeller...`,
                     details: `Använder FMGUID: ${facility.fmGuid}`,
@@ -140,11 +122,10 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
             }
         };
 
-        const timerId = setTimeout(initViewer, 100);
+        initViewer();
 
         return () => {
             isMounted = false;
-            clearTimeout(timerId);
             if (viewerRef.current?.clearData) {
                 try {
                     viewerRef.current.clearData();
@@ -196,5 +177,3 @@ const AssetPlusViewer = ({ facility, onClose }: { facility: any, onClose: () => 
 };
 
 export default AssetPlusViewer;
-
-    
