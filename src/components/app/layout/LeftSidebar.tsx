@@ -1,0 +1,54 @@
+'use client';
+
+import React from 'react';
+import { Box, Menu as MenuIcon, Home, ExternalLink } from 'lucide-react';
+import { AppButton } from '../common/AppButton';
+import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
+import { AppContext } from '@/app/page';
+
+interface LeftSidebarProps {
+    isSidebarExpanded: boolean;
+    setIsSidebarExpanded: (expanded: boolean) => void;
+    activeApp: string;
+    appConfigs: Record<string, any>;
+    setActiveApp: (app: string) => void;
+    setSelectedFacility: (facility: any) => void;
+}
+
+const LeftSidebar: React.FC<LeftSidebarProps> = ({
+    isSidebarExpanded,
+    setIsSidebarExpanded,
+    activeApp,
+    appConfigs,
+    setActiveApp,
+    setSelectedFacility
+}) => {
+    const { theme } = React.useContext(AppContext);
+    const t = THEMES[theme];
+
+    return (
+        <aside className={`fixed md:static inset-y-0 left-0 z-40 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-48' : '-translate-x-full md:translate-x-0 md:w-16'} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
+            <div className={`p-2 flex h-16 border-b ${t.border} items-center justify-center`}>
+                <AppButton onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} variant="ghost" className="h-10 w-10"> <MenuIcon size={20} /> </AppButton>
+            </div>
+            <div className={`transition-opacity duration-200 ${isSidebarExpanded ? 'opacity-100' : 'opacity-0 md:opacity-100'}`}>
+                <nav className="flex-1 p-2 space-y-1">
+                    <AppButton onClick={() => { setActiveApp('home'); setSelectedFacility(null); }} variant={activeApp === 'home' ? 'default' : 'ghost'} className={`w-full !justify-start gap-3`} title={isSidebarExpanded ? "" : "Home"}><Home size={18} /><span className={`${!isSidebarExpanded && 'hidden'}`}>Home</span></AppButton>
+                    <div className={`h-px ${t.border} my-2 mx-1`} />
+                    {Object.entries(DEFAULT_APP_CONFIGS).map(([key, cfg]: [string, any]) => {
+                        const IconComp = cfg.icon || Box;
+                        const currentAppConfig = appConfigs[key] || {};
+                        return (
+                            <AppButton key={key} onClick={() => { if (cfg.openMode === 'external' && currentAppConfig.url) { window.open(currentAppConfig.url, '_blank'); } else { setActiveApp(key); } }} variant={activeApp === key ? 'default' : 'ghost'} className="w-full !justify-start gap-3" title={isSidebarExpanded ? "" : String(cfg.label)} >
+                                <IconComp size={18} /> <span className={`${!isSidebarExpanded && 'hidden'}`}>{String(cfg.label)}</span>
+                                {cfg.openMode === 'external' && <ExternalLink size={12} className={`ml-auto ${!isSidebarExpanded && 'hidden'}`} />}
+                            </AppButton>
+                        );
+                    })}
+                </nav>
+            </div>
+        </aside>
+    );
+};
+
+export default LeftSidebar;
