@@ -159,16 +159,21 @@ function AppContent() {
             setAllData(initialObjects); 
             
             const buildings = initialObjects.filter(item => item.category === 'Building');
+            const storeys = initialObjects.filter(item => item.category === 'Building Storey');
 
-            const facilitiesWithImages = buildings.map((f:any) => ({
-                ...f,
-                name: f.commonName || f.buildingCommonName || f.name || 'Unnamed Building',
-                image: f.image || getRandomImage(f.fmGuid),
-                coordinates: f.coordinates?.lat ? f.coordinates : getRandomizedCoordinates(),
-                area: f.area || 'N/A',
-                numberOfLevels: 'N/A',
-                numberOfSpaces: 0 
-            }));
+            const facilitiesWithImages = buildings.map((f:any) => {
+                const buildingStoreys = storeys.filter(s => s.buildingFmGuid === f.fmGuid);
+                return {
+                    ...f,
+                    name: f.commonName || f.buildingCommonName || f.name || 'Unnamed Building',
+                    image: f.image || getRandomImage(f.fmGuid),
+                    coordinates: f.coordinates?.lat ? f.coordinates : getRandomizedCoordinates(),
+                    area: f.area || 'N/A',
+                    numberOfLevels: buildingStoreys.length || 'N/A',
+                    numberOfSpaces: 0,
+                    children: buildingStoreys, // Make sure children are attached
+                }
+            });
             
             facilitiesWithImages.sort((a,b) => (a.name || "").localeCompare(b.name || ""));
             setFacilities(facilitiesWithImages);
@@ -328,7 +333,7 @@ function AppContent() {
                 <MapConfigModal isOpen={isMapConfigOpen} onClose={() => setMapConfigOpen(false)} />
                 {editingObject && <ObjectEditModal isOpen={!!editingObject} onClose={() => setEditingObject(null)} object={editingObject} onSave={handleSaveObject} />}
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} initialAssistant={aiAssistantType} allData={allData} />
-                {modalFacility && <AssetListModal isOpen={isAssetListOpen} onClose={() => setIsAssetListOpen(false)} facility={modalFacility} allData={allData} />}
+                {modalFacility && <AssetListModal isOpen={isAssetListOpen} onClose={() => setIsAssetListOpen(false)} facility={modalFacility} />}
                 {modalFacility && <SpaceListModal isOpen={isRoomListOpen} onClose={() => setIsRoomListOpen(false)} facility={modalFacility} />}
                 {modalFacility && <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={modalFacility} onSave={handleCreateAsset} />}
                 {modalFacility && <DocsPlusModal isOpen={isDocsPlusOpen} onClose={() => setIsDocsPlusOpen(false)} facility={modalFacility} />}
