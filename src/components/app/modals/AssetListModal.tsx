@@ -7,7 +7,7 @@ import { updateAssetPlus, fetchAssetPlusData } from '@/services/asset-plus-servi
 import { useToast } from '@/hooks/use-toast';
 import { AppContext } from '@/app/page';
 
-const AssetListModal = ({ isOpen, onClose, facility, allData }: {isOpen:boolean, onClose:()=>void, facility:any, allData: any[]}) => {
+const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:()=>void, facility:any}) => {
     const [assets, setAssets] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [editingAsset, setEditingAsset] = useState<any>(null);
@@ -31,8 +31,8 @@ const AssetListModal = ({ isOpen, onClose, facility, allData }: {isOpen:boolean,
                         .filter(item => !excludedCategories.includes(item.category));
                         
                     setAssets(filteredAssets);
-                } catch (e) {
-                     toast({ variant: "destructive", title: "Could not load assets", description: "An error occurred while fetching assets." });
+                } catch (e: any) {
+                     toast({ variant: "destructive", title: "Could not load assets", description: e.message || "An error occurred while fetching assets." });
                 } finally {
                     setLoading(false);
                 }
@@ -196,4 +196,5 @@ const AssetListModal = ({ isOpen, onClose, facility, allData }: {isOpen:boolean,
 };
 
 export default AssetListModal;
+
 
