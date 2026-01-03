@@ -170,8 +170,7 @@ function AppContent() {
                     coordinates: f.coordinates?.lat ? f.coordinates : getRandomizedCoordinates(),
                     area: f.area || 'N/A',
                     numberOfLevels: buildingStoreys.length || 'N/A',
-                    numberOfSpaces: 0,
-                    children: buildingStoreys, // Make sure children are attached
+                    numberOfSpaces: 0
                 }
             });
             
