@@ -1,5 +1,7 @@
 
+
 'use client';
+import { AppContext } from '@/context/AppContext';
 import React from 'react';
 
 export const ScrollArea = ({ children, className = '', scrollClassName = '' }: {children: React.ReactNode, className?: string, scrollClassName?: string}) => (

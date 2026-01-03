@@ -5,7 +5,7 @@ import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { updateAssetPlus, fetchAssetPlusData } from '@/services/asset-plus-service';
 import { useToast } from '@/hooks/use-toast';
-import { AppContext } from '@/app/page';
+import { AppContext } from '@/context/AppContext';
 
 const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:()=>void, facility:any}) => {
     const [assets, setAssets] = useState<any[]>([]);
@@ -196,5 +196,6 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
 };
 
 export default AssetListModal;
+
 
 

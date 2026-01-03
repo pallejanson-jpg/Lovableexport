@@ -4,7 +4,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from '@/components/app/common/ScrollArea';
 import { Loader2, PanelTopClose, PanelBottomClose, Network } from 'lucide-react';
 import TreeNode from '@/components/app/tree/TreeNode';
-import { AppContext } from '@/app/page';
+import { AppContext } from '@/context/AppContext';
 import { THEMES } from '@/lib/constants';
 import { AppButton } from '../common/AppButton';
 import AssetPlusViewer from './AssetPlusViewer';

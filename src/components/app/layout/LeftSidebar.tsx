@@ -4,7 +4,7 @@ import React from 'react';
 import { Box, Menu as MenuIcon, Home, ExternalLink } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
-import { AppContext } from '@/app/page';
+import { AppContext } from '@/context/AppContext';
 
 interface LeftSidebarProps {
     isSidebarExpanded: boolean;

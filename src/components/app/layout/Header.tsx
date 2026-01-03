@@ -12,7 +12,7 @@ import { signOut, getAuth } from 'firebase/auth';
 import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { THEMES } from '@/lib/constants';
-import { AppContext } from '@/app/page';
+import { AppContext } from '@/context/AppContext';
 
 interface HeaderProps {
     activeApp: string;

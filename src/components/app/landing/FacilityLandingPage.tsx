@@ -5,7 +5,7 @@ import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { Button } from '@/components/ui/button';
 import { THEMES } from '@/lib/constants';
-import { AppContext } from '@/app/page';
+import { AppContext } from '@/context/AppContext';
 import ObjectPropertyEditor from './ObjectPropertyEditor';
 import AssetPlusViewer from '../views/AssetPlusViewer';
 

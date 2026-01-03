@@ -3,7 +3,7 @@ import React, { useState, useMemo, useContext } from 'react';
 import { ScrollArea } from '../common/ScrollArea';
 import { Search, Code, ChevronRight } from 'lucide-react';
 import openApiSpec from '@/lib/openapi.json';
-import { AppContext } from '@/app/page';
+import { AppContext } from '@/context/AppContext';
 import { THEMES } from '@/lib/constants';
 
 const ApiDocViewer = () => {

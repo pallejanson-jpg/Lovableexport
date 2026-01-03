@@ -4,7 +4,7 @@ import { Box, Menu as MenuIcon, MoreVertical as MoreVerticalIcon, X as XIcon } f
 import { AppButton } from '../common/AppButton';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { AppContext } from '@/app/page';
+import { AppContext } from '@/context/AppContext';
 
 interface MobileNavProps {
     isMobileMenuOpen: boolean;

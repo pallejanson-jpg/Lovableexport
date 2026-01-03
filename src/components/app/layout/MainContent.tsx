@@ -10,12 +10,9 @@ import FacilityLandingPage from '../landing/FacilityLandingPage';
 import InsightsDashboard from '../views/InsightsDashboard';
 import NavigatorView from '../views/NavigatorView';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
-import { AppContext } from '@/app/page';
+import { AppContext } from '@/context/AppContext';
 import AssetPlusViewer from '../views/AssetPlusViewer';
-
-type GroupedFacilities = {
-    [key: string]: any[];
-};
+import type { GroupedFacilities } from '@/lib/types';
 
 interface MainContentProps {
     activeApp: string;

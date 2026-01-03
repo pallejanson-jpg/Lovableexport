@@ -5,7 +5,7 @@ import { AppButton as Button } from '../common/AppButton';
 import { Activity, TrendingUp, TrendingDown, Zap, Users, Maximize2 as Maximize2Icon, BarChart2, PieChart, Table as TableIcon, Loader2 } from 'lucide-react';
 import { fetchAssetPlusData } from '@/services/asset-plus-service';
 import { useToast } from '@/hooks/use-toast';
-import { AppContext } from '@/app/page';
+import { AppContext } from '@/context/AppContext';
 import { THEMES } from '@/lib/constants';
 
 type TimePeriod = 'month' | 'quarter' | 'year';

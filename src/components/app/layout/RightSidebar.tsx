@@ -4,7 +4,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { LifeBuoy, BookOpen, MessageSquare } from 'lucide-react';
 import ApiDocViewer from '../views/ApiDocViewer';
 import { THEMES } from '@/lib/constants';
-import { AppContext } from '@/app/page';
+import { AppContext } from '@/context/AppContext';
 
 interface RightSidebarProps {
     isRightSidebarExpanded: boolean;

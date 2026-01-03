@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { AppContext } from '@/app/page';
+import { AppContext } from '@/context/AppContext';
 import { THEMES } from '@/lib/constants';
 
 const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: { 
