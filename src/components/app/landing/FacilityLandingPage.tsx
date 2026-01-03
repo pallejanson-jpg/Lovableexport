@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { THEMES } from '@/lib/constants';
 import { AppContext } from '@/context/AppContext';
 import ObjectPropertyEditor from './ObjectPropertyEditor';
-import AssetPlusViewer from '../views/AssetPlusViewer';
+import XeokitViewer from '../views/XeokitViewer';
 
 const KpiCard = ({ title, value, icon: Icon }: {title:string, value: string | number, icon: React.ElementType}) => {
     const { theme } = React.useContext(AppContext);
@@ -95,7 +95,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     }, []);
     
     if (show3D) {
-        return <AssetPlusViewer facility={facility} onClose={() => setShow3D(false)} />;
+        return <XeokitViewer facility={facility} onClose={() => setShow3D(false)} />;
     }
 
     const title = facility.name || facility.commonName || 'Unnamed Object';

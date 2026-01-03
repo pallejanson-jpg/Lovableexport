@@ -7,7 +7,7 @@ import TreeNode from '@/components/app/tree/TreeNode';
 import { AppContext } from '@/context/AppContext';
 import { THEMES } from '@/lib/constants';
 import { AppButton } from '../common/AppButton';
-import AssetPlusViewer from './AssetPlusViewer';
+import XeokitViewer from './XeokitViewer';
 import { fetchFmAccessDocuments } from '@/services/fm-access-service';
 
 interface NavigatorViewProps {
@@ -72,7 +72,7 @@ const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix, onShowD
     };
 
     if (viewing3D) {
-        return <AssetPlusViewer facility={viewing3D} onClose={() => setViewing3D(null)} />;
+        return <XeokitViewer facility={viewing3D} onClose={() => setViewing3D(null)} />;
     }
 
     return (

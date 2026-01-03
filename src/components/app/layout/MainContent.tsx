@@ -11,7 +11,7 @@ import InsightsDashboard from '../views/InsightsDashboard';
 import NavigatorView from '../views/NavigatorView';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
 import { AppContext } from '@/context/AppContext';
-import AssetPlusViewer from '../views/AssetPlusViewer';
+import XeokitViewer from '../views/XeokitViewer';
 import type { GroupedFacilities } from '@/lib/types';
 
 interface MainContentProps {
@@ -127,7 +127,7 @@ const MainContent: React.FC<MainContentProps> = ({
             name: "Hardcoded Building",
             fmGuid: "a8fe5835-e293-4ba3-92c6-c7e36f675f23"
         };
-        return <AssetPlusViewer facility={hardcodedFacility} onClose={() => setActiveApp('home')} />;
+        return <XeokitViewer facility={hardcodedFacility} onClose={() => setActiveApp('home')} />;
     }
     
     if (selectedFacility) {
