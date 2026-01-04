@@ -1,18 +1,18 @@
 'use client';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { X as XIcon, Loader2, AlertTriangle, Info, CheckCircle } from 'lucide-react';
+import { X as XIcon, Loader2, AlertTriangle, Info } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { fetchAssetPlusData } from '@/services/asset-plus-service';
+import { useScript } from '@/hooks/use-script';
 
 type Status = {
     loading: boolean;
     message: string;
     isError: boolean;
     details: string[];
-    isSuccess: boolean;
 };
 
-const XeokitViewer = ({ facility, onClose }: { facility: any, onClose: () => void }) => {
+const XEokitViewer = ({ facility, onClose }: { facility: any, onClose: () => void }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const viewerRef = useRef<any>(null);
     const [status, setStatus] = useState<Status>({
@@ -20,15 +20,15 @@ const XeokitViewer = ({ facility, onClose }: { facility: any, onClose: () => voi
         message: 'Förbereder 3D-visare...',
         isError: false,
         details: [],
-        isSuccess: false,
     });
 
-    const addStatusDetail = useCallback((detail: string, type: 'info' | 'error' | 'success' = 'info') => {
+    const scriptStatus = useScript("https://cdn.jsdelivr.net/npm/@xeokit/xeokit-sdk/dist/xeokit-sdk.es.min.js");
+
+    const addStatusDetail = useCallback((detail: string, isError: boolean = false) => {
         setStatus(prev => ({
             ...prev,
             details: [...prev.details, detail],
-            ...(type === 'error' && { isError: true, loading: false, message: 'Ett fel inträffade.' }),
-            ...(type === 'success' && { isSuccess: true }),
+            ...(isError && { isError: true, loading: false, message: 'Ett fel inträffade.' }),
         }));
     }, []);
 
@@ -38,64 +38,77 @@ const XeokitViewer = ({ facility, onClose }: { facility: any, onClose: () => voi
 
         const initViewer = async () => {
             if (!isMounted || !facility || !canvasRef.current) return;
-            
-            addStatusDetail(`Startar för byggnad: ${facility.name} (FMGUID: ${facility.fmGuid})`);
 
-            try {
-                addStatusDetail('Importerar Xeokit-bibliotek från CDN...');
-                const { Viewer, XKTLoaderPlugin } = await import("https://cdn.jsdelivr.net/npm/@xeokit/xeokit-sdk/dist/xeokit-sdk.es.min.js");
-                addStatusDetail('Xeokit-bibliotek laddat!', 'success');
+            if (scriptStatus === 'loading') {
+                setStatus(prev => ({ ...prev, message: 'Laddar 3D-bibliotek från CDN...' }));
+                return;
+            }
 
-                addStatusDetail('Skapar en ny Viewer-instans...');
-                viewer = new Viewer({
-                    canvasId: "xeokit-canvas",
-                    transparent: true,
-                });
-                viewerRef.current = viewer;
+            if (scriptStatus === 'error') {
+                addStatusDetail("Kunde inte ladda Xeokit-biblioteket från CDN.", true);
+                return;
+            }
 
-                viewer.camera.eye = [-3.933, 2.855, 27.018];
-                viewer.camera.look = [4.400, 3.724, 8.899];
-                viewer.camera.up = [-0.018, 0.999, 0.039];
-                addStatusDetail('Viewer-instans skapad och kamera positionerad.', 'success');
-
-                addStatusDetail('Hämtar 3D-modeller från Asset+...');
-                const models = await fetchAssetPlusData([
-                    ["buildingFmGuid", "=", facility.fmGuid], 
-                    "and", 
-                    ["category", "=", "BIM Model"]
-                ]);
-
-                if (!models || models.length === 0) {
-                    throw new Error(`Inga BIM-modeller (Category='BIM Model') hittades för FMGUID: ${facility.fmGuid}`);
-                }
-
-                addStatusDetail(`${models.length} modell(er) hittades i Asset+.`, 'success');
-
-                const xktLoader = new XKTLoaderPlugin(viewer);
-
-                for (const model of models) {
-                    if (!model.xktFile) {
-                        addStatusDetail(`Modell '${model.commonName}' saknar XKT-fil URL. Hoppar över.`, 'info');
-                        continue;
-                    }
-                    addStatusDetail(`Laddar modell: ${model.commonName} från ${model.xktFile}`);
-                    xktLoader.load({
-                        id: model.fmGuid,
-                        src: model.xktFile,
-                        edges: true,
-                    });
-                }
+            if (scriptStatus === 'ready') {
+                addStatusDetail('Xeokit-bibliotek laddat!', false);
                 
-                setStatus(prev => ({ ...prev, loading: false, message: 'Modeller laddade!' }));
+                // Now that the script is ready, Viewer should be on the window object
+                const Viewer = (window as any).xeokit.Viewer;
+                const XKTLoaderPlugin = (window as any).xeokit.XKTLoaderPlugin;
 
-            } catch (error: any) {
-                console.error("Failed to initialize Xeokit Viewer:", error);
-                if (isMounted) {
-                    addStatusDetail(error.message || String(error), 'error');
+                if (!Viewer) {
+                    addStatusDetail("`Viewer`-klassen hittades inte på window-objektet efter laddning.", true);
+                    return;
+                }
+
+                try {
+                    addStatusDetail('Skapar en ny Viewer-instans...');
+                    viewer = new Viewer({
+                        canvasId: "xeokit-canvas",
+                        transparent: true,
+                    });
+                    viewerRef.current = viewer;
+                    addStatusDetail('Viewer-instans skapad.', false);
+
+                    viewer.camera.eye = [-3.933, 2.855, 27.018];
+                    viewer.camera.look = [4.400, 3.724, 8.899];
+                    viewer.camera.up = [-0.018, 0.999, 0.039];
+
+                    addStatusDetail('Hämtar 3D-modeller från Asset+...');
+                    const models = await fetchAssetPlusData([
+                        ["buildingFmGuid", "=", facility.fmGuid], 
+                        "and", 
+                        ["category", "=", "BIM Model"]
+                    ]);
+
+                    if (!models || models.length === 0) {
+                        throw new Error(`Inga BIM-modeller (Category='BIM Model') hittades för FMGUID: ${facility.fmGuid}`);
+                    }
+
+                    addStatusDetail(`${models.length} modell(er) hittades.`, false);
+                    const xktLoader = new XKTLoaderPlugin(viewer);
+
+                    for (const model of models) {
+                        if (!model.xktFile) {
+                            addStatusDetail(`Modell '${model.commonName}' saknar XKT-fil URL. Hoppar över.`, false);
+                            continue;
+                        }
+                        addStatusDetail(`Laddar modell: ${model.commonName}...`);
+                        xktLoader.load({ id: model.fmGuid, src: model.xktFile, edges: true });
+                    }
+                    
+                    setStatus(prev => ({ ...prev, loading: false, message: 'Modeller laddade!' }));
+
+                } catch (error: any) {
+                    console.error("Failed to initialize Xeokit Viewer:", error);
+                    if (isMounted) {
+                        addStatusDetail(error.message || String(error), true);
+                    }
                 }
             }
         };
-
+        
+        addStatusDetail(`Startar för byggnad: ${facility.name} (FMGUID: ${facility.fmGuid})`);
         initViewer();
 
         return () => {
@@ -106,7 +119,7 @@ const XeokitViewer = ({ facility, onClose }: { facility: any, onClose: () => voi
             }
         };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [facility?.fmGuid, facility?.name]);
+    }, [facility?.fmGuid, scriptStatus]);
 
 
     return (
@@ -146,4 +159,4 @@ const XeokitViewer = ({ facility, onClose }: { facility: any, onClose: () => voi
     );
 };
 
-export default XeokitViewer;
+export default XEokitViewer;
