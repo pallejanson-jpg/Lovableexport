@@ -166,12 +166,12 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                         <div className="flex items-center justify-center h-full text-red-500">{error}</div>
                     ) : (
                         <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm table-auto min-w-[600px]">
+                            <table className="w-full text-left text-sm table-auto">
                                 <thead className="sticky top-0 bg-zinc-900/80 backdrop-blur-sm z-10">
                                     <tr className="border-b border-zinc-800">
-                                        <SortableHeader tKey="designation" label="Designation"/>
-                                        <SortableHeader tKey="commonName" label="Common Name"/>
-                                        <th className="p-3 w-[100px] text-right">Åtgärd</th>
+                                        <SortableHeader tKey="designation" label="Designation" className="w-1/3"/>
+                                        <SortableHeader tKey="commonName" label="Common Name" className="w-2/3"/>
+                                        <th className="p-3 w-20 text-right">Åtgärd</th>
                                     </tr>
                                 </thead>
                                 <tbody>
