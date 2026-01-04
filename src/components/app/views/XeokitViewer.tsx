@@ -3,12 +3,6 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { X as XIcon, Loader2, AlertTriangle, Info } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 
-declare global {
-    interface Window {
-        xeokit: any;
-    }
-}
-
 type StatusType = 'loading' | 'ready' | 'error';
 
 const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
@@ -29,38 +23,51 @@ const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
 
     useEffect(() => {
         addLog('Startar Xeokit-visaren...');
-        
-        const checkInterval = setInterval(() => {
-            if (window.xeokit?.Viewer) {
-                clearInterval(checkInterval);
-                addLog('Xeokit-bibliotek hittat på window-objektet.');
-                setStatusMessage('Initierar 3D-miljö...');
-                try {
-                    const viewer = new window.xeokit.Viewer({
-                        canvasId: "xeokit-canvas",
-                        transparent: true,
-                    });
-                    viewerRef.current = viewer;
+        let viewer: any;
 
-                    viewer.camera.eye = [-3.933, 2.855, 27.018];
-                    viewer.camera.look = [4.400, 3.724, 8.899];
-                    viewer.camera.up = [-0.018, 0.999, 0.039];
-                    
-                    addLog('Viewer-instans skapad och kamera positionerad.');
-                    setStatus('ready');
-                    setStatusMessage('Visaren är redo. Ingen modell är laddad.');
-                    addLog('Datainhämtning från Asset+ är avsiktligt pausad.');
-
-                } catch (error: any) {
-                    addLog(`Fel vid initiering av Viewer: ${error.message}`, true);
-                }
-            } else {
-                 addLog('Väntar på att Xeokit-biblioteket ska laddas...');
+        const initViewer = async () => {
+            if (viewerRef.current || !canvasRef.current) {
+                addLog('Fel: Viewer-instans finns redan eller canvas saknas.', true);
+                return;
             }
-        }, 100); // Check every 100ms
+
+            try {
+                addLog('Importerar Xeokit-bibliotek från CDN som en modul...');
+                const { Viewer, XKTLoaderPlugin } = await import("https://cdn.jsdelivr.net/npm/@xeokit/xeokit-sdk/dist/xeokit-sdk.es.min.js");
+                addLog('Xeokit-bibliotek importerat framgångsrikt.');
+
+                setStatusMessage('Initierar 3D-miljö...');
+                viewer = new Viewer({
+                    canvasId: "xeokit-canvas",
+                    transparent: true,
+                });
+                viewerRef.current = viewer;
+
+                viewer.camera.eye = [-3.933, 2.855, 27.018];
+                viewer.camera.look = [4.400, 3.724, 8.899];
+                viewer.camera.up = [-0.018, 0.999, 0.039];
+
+                addLog('Viewer-instans skapad och kamera positionerad.');
+                
+                setStatus('ready');
+                setStatusMessage('Visaren är redo. Ingen modell är laddad.');
+                addLog('Datainhämtning från Asset+ är avsiktligt pausad.');
+
+            } catch (error: any) {
+                let errorMessage = error.message;
+                if (error instanceof TypeError && error.message.includes('fetch')) {
+                    errorMessage = `Nätverksfel vid hämtning av Xeokit-biblioteket. Kontrollera din internetanslutning och att CDN-länken är korrekt. Detaljer: ${error.message}`;
+                }
+                if (error.message.includes('__turbopack_context__')) {
+                    errorMessage = `Turbopack-konflikt upptäckt. Next.js paketeringsverktyg stör den externa modulen. Detaljer: ${error.message}`;
+                }
+                addLog(`Fel: ${errorMessage}`, true);
+            }
+        };
+
+        initViewer();
 
         return () => {
-            clearInterval(checkInterval);
             if (viewerRef.current) {
                 addLog('Förstör Viewer-instans.');
                 viewerRef.current.destroy();
