@@ -78,33 +78,45 @@ const MainContent: React.FC<MainContentProps> = ({
     };
     
     const renderHomePage = () => (
-        <ScrollArea className="h-full relative">
-            <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)', filter: 'brightness(0.3)' }} />
-            <div className="relative h-full flex flex-col items-center justify-start text-center p-4 sm:p-8 pt-[15vh] space-y-6">
-                <h1 className="text-3xl md:text-4xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to<br />My SWG</h1>
-                <p className="max-w-xl text-zinc-300 text-lg md:text-xl opacity-90">Your digital backbone for digital twins and property data</p>
+        <div className="h-full relative overflow-hidden">
+             <video 
+                autoPlay 
+                loop 
+                muted 
+                playsInline 
+                className="absolute z-0 w-full h-full object-cover"
+                poster="https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600"
+            >
+                <source src="https://videos.pexels.com/video-files/3209828/3209828-hd_1920_1080_25fps.mp4" type="video/mp4" />
+            </video>
+            <div className="absolute inset-0 bg-black/50" />
+            <ScrollArea className="h-full">
+                <div className="relative h-full flex flex-col items-center justify-center text-center p-4 sm:p-8 space-y-6">
+                    <h1 className="text-3xl md:text-4xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to<br />My SWG</h1>
+                    <p className="max-w-xl text-zinc-300 text-lg md:text-xl opacity-90">Your digital backbone for digital twins and property data</p>
 
-                <div className="pt-8 sm:pt-12 w-full max-w-2xl mx-auto">
-                    <div className="bg-black/20 backdrop-blur-md border border-white/10 rounded-2xl p-4 sm:p-6">
-                        <h3 className="text-lg font-bold text-white mb-4 flex items-center justify-center gap-2"><Sparkles className="text-purple-400"/> AI Assistants</h3>
-                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                            <button onClick={() => openAssistant('gunnar')} className="bg-zinc-800/50 hover:bg-zinc-700/70 p-4 rounded-xl flex items-center gap-4 transition-all group border border-white/10">
-                                <div className="w-10 h-10 bg-green-500/20 rounded-full flex items-center justify-center text-green-400 group-hover:bg-green-500 group-hover:text-white"><Database size={20} /></div>
-                                <div className="text-left"><div className="font-bold text-white">Gunnar</div><div className="text-xs text-zinc-400">Data Assistant</div></div>
-                            </button>
-                            <button onClick={() => openAssistant('ilean')} className="bg-zinc-800/50 hover:bg-zinc-700/70 p-4 rounded-xl flex items-center gap-4 transition-all group border border-white/10">
-                                <div className="w-10 h-10 bg-blue-500/20 rounded-full flex items-center justify-center text-blue-400 group-hover:bg-blue-500 group-hover:text-white"><FileQuestion size={20} /></div>
-                                <div className="text-left"><div className="font-bold text-white">Ilean</div><div className="text-xs text-zinc-400">Document Assistant</div></div>
-                            </button>
-                            <button onClick={() => openAssistant('doris')} className="bg-zinc-800/50 hover:bg-zinc-700/70 p-4 rounded-xl flex items-center gap-4 transition-all group border border-white/10 sm:col-span-2 lg:col-span-1">
-                                <div className="w-10 h-10 bg-amber-500/20 rounded-full flex items-center justify-center text-amber-400 group-hover:bg-amber-500 group-hover:text-white"><Server size={20} /></div>
-                                <div className="text-left"><div className="font-bold text-white">Doris</div><div className="text-xs text-zinc-400">FM Access Assistant</div></div>
-                            </button>
+                    <div className="pt-8 sm:pt-12 w-full max-w-2xl mx-auto">
+                        <div className="bg-black/20 backdrop-blur-md border border-white/10 rounded-2xl p-4 sm:p-6">
+                            <h3 className="text-lg font-bold text-white mb-4 flex items-center justify-center gap-2"><Sparkles className="text-purple-400"/> AI Assistants</h3>
+                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                <button onClick={() => openAssistant('gunnar')} className="bg-zinc-800/50 hover:bg-zinc-700/70 p-4 rounded-xl flex items-center gap-4 transition-all group border border-white/10">
+                                    <div className="w-10 h-10 bg-green-500/20 rounded-full flex items-center justify-center text-green-400 group-hover:bg-green-500 group-hover:text-white"><Database size={20} /></div>
+                                    <div className="text-left"><div className="font-bold text-white">Gunnar</div><div className="text-xs text-zinc-400">Data Assistant</div></div>
+                                </button>
+                                <button onClick={() => openAssistant('ilean')} className="bg-zinc-800/50 hover:bg-zinc-700/70 p-4 rounded-xl flex items-center gap-4 transition-all group border border-white/10">
+                                    <div className="w-10 h-10 bg-blue-500/20 rounded-full flex items-center justify-center text-blue-400 group-hover:bg-blue-500 group-hover:text-white"><FileQuestion size={20} /></div>
+                                    <div className="text-left"><div className="font-bold text-white">Ilean</div><div className="text-xs text-zinc-400">Document Assistant</div></div>
+                                </button>
+                                <button onClick={() => openAssistant('doris')} className="bg-zinc-800/50 hover:bg-zinc-700/70 p-4 rounded-xl flex items-center gap-4 transition-all group border border-white/10 sm:col-span-2 lg:col-span-1">
+                                    <div className="w-10 h-10 bg-amber-500/20 rounded-full flex items-center justify-center text-amber-400 group-hover:bg-amber-500 group-hover:text-white"><Server size={20} /></div>
+                                    <div className="text-left"><div className="font-bold text-white">Doris</div><div className="text-xs text-zinc-400">FM Access Assistant</div></div>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        </ScrollArea>
+            </ScrollArea>
+        </div>
     );
 
     if (isUserLoading) {
