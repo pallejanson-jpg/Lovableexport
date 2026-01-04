@@ -10,7 +10,7 @@ const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
     const viewerRef = useRef<any>(null);
     const [log, setLog] = useState<string[]>([]);
     const [status, setStatus] = useState<StatusType>('loading');
-    const [statusMessage, setStatusMessage] = useState('Förbereder 3D-visare...');
+    const [statusMessage, setStatusMessage] = useState('Laddar 3D-motor...');
 
     const addLog = useCallback((message: string, isError = false) => {
         console.log(message);
@@ -23,7 +23,16 @@ const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
 
     useEffect(() => {
         addLog('Startar Xeokit-visaren...');
-        let viewer: any;
+        
+        const checkLibrary = setInterval(() => {
+            if ((window as any).assetPlusViewerLoaded && (window as any).xeokit) {
+                clearInterval(checkLibrary);
+                addLog('Xeokit-bibliotek hittat på window-objektet.');
+                initViewer();
+            } else {
+                addLog('Väntar på att Xeokit-biblioteket ska laddas...');
+            }
+        }, 200);
 
         const initViewer = async () => {
             if (viewerRef.current || !canvasRef.current) {
@@ -32,12 +41,10 @@ const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
             }
 
             try {
-                addLog('Importerar Xeokit-bibliotek från CDN som en modul...');
-                const { Viewer, XKTLoaderPlugin } = await import("https://cdn.jsdelivr.net/npm/@xeokit/xeokit-sdk/dist/xeokit-sdk.es.min.js");
-                addLog('Xeokit-bibliotek importerat framgångsrikt.');
+                const { Viewer, XKTLoaderPlugin } = (window as any).xeokit;
 
                 setStatusMessage('Initierar 3D-miljö...');
-                viewer = new Viewer({
+                const viewer = new Viewer({
                     canvasId: "xeokit-canvas",
                     transparent: true,
                 });
@@ -54,20 +61,12 @@ const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
                 addLog('Datainhämtning från Asset+ är avsiktligt pausad.');
 
             } catch (error: any) {
-                let errorMessage = error.message;
-                if (error instanceof TypeError && error.message.includes('fetch')) {
-                    errorMessage = `Nätverksfel vid hämtning av Xeokit-biblioteket. Kontrollera din internetanslutning och att CDN-länken är korrekt. Detaljer: ${error.message}`;
-                }
-                if (error.message.includes('__turbopack_context__')) {
-                    errorMessage = `Turbopack-konflikt upptäckt. Next.js paketeringsverktyg stör den externa modulen. Detaljer: ${error.message}`;
-                }
-                addLog(`Fel: ${errorMessage}`, true);
+                addLog(`Fel vid initiering av viewer: ${error.message}`, true);
             }
         };
 
-        initViewer();
-
         return () => {
+            clearInterval(checkLibrary);
             if (viewerRef.current) {
                 addLog('Förstör Viewer-instans.');
                 viewerRef.current.destroy();
@@ -78,8 +77,8 @@ const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
 
     const getLogColor = (logMessage: string) => {
         if (logMessage.toLowerCase().startsWith('fel:')) return 'text-red-400';
-        if (logMessage.toLowerCase().includes('framgångsrikt') || logMessage.toLowerCase().includes('skapad') || logMessage.toLowerCase().includes('redo') || logMessage.toLowerCase().includes('hittat')) return 'text-green-400';
-        return 'text-zinc-300';
+        if (logMessage.toLowerCase().includes('hittat') || logMessage.toLowerCase().includes('skapad') || logMessage.toLowerCase().includes('redo')) return 'text-green-400';
+        return 'text-zinc-400';
     };
     
     return (

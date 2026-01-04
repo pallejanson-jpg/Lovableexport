@@ -41,6 +41,7 @@ export default function RootLayout({
           {children}
         </FirebaseClientProvider>
         <Toaster />
+        <script src="https://cdn.jsdelivr.net/npm/@xeokit/xeokit-sdk/dist/xeokit-sdk.es.min.js" type="module" onLoad={() => { (window as any).assetPlusViewerLoaded = true; }}></script>
       </body>
     </html>
   );
