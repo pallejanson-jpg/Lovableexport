@@ -171,8 +171,6 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                                     <tr className="border-b border-zinc-800">
                                         <SortableHeader tKey="designation" label="Designation"/>
                                         <SortableHeader tKey="commonName" label="Common Name"/>
-                                        <SortableHeader tKey="levelDesignation" label="Våning"/>
-                                        <SortableHeader tKey="NTA" label="Area (NTA)"/>
                                         <th className="p-3 w-[100px] text-right">Åtgärd</th>
                                     </tr>
                                 </thead>
@@ -181,8 +179,6 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                                         <tr key={room.fmGuid} className="hover:bg-zinc-800/50">
                                             <td className="p-3 font-mono text-xs text-zinc-400 truncate">{getPropertyValue(room, 'designation')}</td>
                                             <td className="p-3 font-medium text-white truncate">{getPropertyValue(room, 'commonName')}</td>
-                                            <td className="p-3 text-zinc-500 truncate">{getPropertyValue(room, 'levelDesignation')}</td>
-                                            <td className="p-3 font-mono text-xs truncate">{getPropertyValue(room, 'NTA')} m²</td>
                                             <td className="p-3 text-right">
                                                 <Button variant="ghost" className="h-7 w-7 p-0" onClick={() => openViewer(room)}><View size={16}/></Button>
                                             </td>
