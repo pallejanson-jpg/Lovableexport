@@ -128,11 +128,7 @@ const MainContent: React.FC<MainContentProps> = ({
 
     if (activeApp === 'insights') return <InsightsDashboard />;
     if (activeApp === 'assetplus_3d') {
-        const hardcodedFacility = {
-            name: "Hardcoded Building",
-            fmGuid: "a8fe5835-e293-4ba3-92c6-c7e36f675f23"
-        };
-        return <XeokitViewer facility={hardcodedFacility} onClose={() => setActiveApp('home')} />;
+        return <XeokitViewer onClose={() => setActiveApp('home')} />;
     }
     
     if (selectedFacility) {

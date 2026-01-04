@@ -20,7 +20,7 @@ interface NavigatorViewProps {
 
 const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix, onShowDrawing }: NavigatorViewProps) => {
     const [forceOpen, setForceOpen] = useState<boolean | null>(null);
-    const [viewing3D, setViewing3D] = useState<any>(null);
+    const [viewing3D, setViewing3D] = useState<boolean>(false);
     const { toast } = useToast();
     const { theme } = useContext(AppContext);
     const t = THEMES[theme];
@@ -55,7 +55,7 @@ const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix, onShowD
                 break;
             case '3d':
                 if (node.category === 'Building') {
-                   setViewing3D(node);
+                   setViewing3D(true);
                 } else {
                      toast({ variant: 'destructive', title: "3D View Unavailable", description: "3D views are only available for buildings." });
                 }
@@ -72,7 +72,7 @@ const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix, onShowD
     };
 
     if (viewing3D) {
-        return <XeokitViewer facility={viewing3D} onClose={() => setViewing3D(null)} />;
+        return <XeokitViewer onClose={() => setViewing3D(false)} />;
     }
 
     return (

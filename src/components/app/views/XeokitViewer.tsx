@@ -2,7 +2,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { X as XIcon, Loader2, AlertTriangle, Info } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
-import { fetchAssetPlusData } from '@/services/asset-plus-service';
 
 declare global {
     interface Window {
@@ -12,7 +11,7 @@ declare global {
 
 type StatusType = 'loading' | 'ready' | 'error';
 
-const XeokitViewer = ({ facility, onClose }: { facility: any; onClose: () => void }) => {
+const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const viewerRef = useRef<any>(null);
     const [log, setLog] = useState<string[]>([]);
@@ -32,9 +31,9 @@ const XeokitViewer = ({ facility, onClose }: { facility: any; onClose: () => voi
         let isMounted = true;
 
         const initViewer = async () => {
-            if (!isMounted || !facility || !canvasRef.current) return;
-
-            addLog(`Startar för byggnad: ${facility.name} (FMGUID: ${facility.fmGuid})`);
+            if (!isMounted || !canvasRef.current) return;
+            
+            addLog(`Startar Xeokit-visaren...`);
 
             if (!window.xeokit || !window.xeokit.Viewer) {
                 addLog('Fel: Xeokit-biblioteket kunde inte hittas på window-objektet.', true);
@@ -43,7 +42,7 @@ const XeokitViewer = ({ facility, onClose }: { facility: any; onClose: () => voi
              addLog('Xeokit-bibliotek hittat!');
 
             try {
-                const { Viewer, XKTLoaderPlugin } = window.xeokit;
+                const { Viewer } = window.xeokit;
 
                 addLog('Skapar en ny Viewer-instans...');
                 setStatusMessage('Initierar 3D-miljö...');
@@ -60,9 +59,8 @@ const XeokitViewer = ({ facility, onClose }: { facility: any; onClose: () => voi
                 addLog('Kamera positionerad.');
                 
                 setStatus('ready');
-                setStatusMessage('Visaren är redo. Datainhämtning är pausad i detta steg.');
+                setStatusMessage('Visaren är redo. Ingen modell är laddad.');
                 addLog('Visaren är redo. Datainhämtning från Asset+ är avsiktligt pausad.');
-
 
             } catch (error: any) {
                 console.error("Failed to initialize Xeokit Viewer:", error);
@@ -78,22 +76,23 @@ const XeokitViewer = ({ facility, onClose }: { facility: any; onClose: () => voi
         return () => {
             isMounted = false;
             if (viewerRef.current) {
+                addLog('Förstör Viewer-instans.');
                 viewerRef.current.destroy();
                 viewerRef.current = null;
             }
         };
-    }, [facility, addLog]);
+    }, [addLog]);
 
     const getLogColor = (logMessage: string) => {
         if (logMessage.toLowerCase().startsWith('fel:')) return 'text-red-400';
-        if (logMessage.toLowerCase().includes('laddat') || logMessage.toLowerCase().includes('hittades')) return 'text-green-400';
+        if (logMessage.toLowerCase().includes('hittat') || logMessage.toLowerCase().includes('skapad') || logMessage.toLowerCase().includes('redo')) return 'text-green-400';
         return 'text-zinc-300';
     };
 
     return (
         <div className="w-full h-full bg-black relative flex flex-col">
             <header className="absolute top-0 left-0 right-0 p-4 flex justify-between items-center z-20 bg-gradient-to-b from-black/70 to-transparent">
-                <h3 className="text-white font-bold text-lg">3D Viewer: {facility.name}</h3>
+                <h3 className="text-white font-bold text-lg">3D Viewer</h3>
                 <AppButton onClick={onClose} variant="ghost" className="h-10 w-10 p-0 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full text-white">
                     <XIcon size={20} />
                 </AppButton>

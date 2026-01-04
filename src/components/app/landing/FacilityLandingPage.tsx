@@ -95,7 +95,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     }, []);
     
     if (show3D) {
-        return <XeokitViewer facility={facility} onClose={() => setShow3D(false)} />;
+        return <XeokitViewer onClose={() => setShow3D(false)} />;
     }
 
     const title = facility.name || facility.commonName || 'Unnamed Object';
