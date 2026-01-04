@@ -111,7 +111,7 @@ const MainContent: React.FC<MainContentProps> = ({
         return <div className={`h-full w-full flex items-center justify-center ${t.bg} gap-3 ${t.text}`}><Loader2 className="animate-spin text-blue-500"/> Loading session...</div>;
     }
     if (!user) {
-         return <div className="h-full flex items-center justify-center flex-col gap-4 text-center p-8">
+         return <div className="h-full w-full flex items-center justify-center flex-col gap-4 text-center p-8">
             <UserX size={48} className="text-red-500" />
             <h2 className="text-2xl font-bold">You are not logged in</h2>
             <p className={t.textSec}>Please log in to access the application.</p>
