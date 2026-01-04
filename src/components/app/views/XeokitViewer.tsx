@@ -29,9 +29,8 @@ const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
 
         const initViewer = async () => {
             if (!isMounted || viewerRef.current || !canvasRef.current) return;
-
+            
             try {
-                // The global window.xeokit object is attached by the script loaded in layout.tsx
                 const { Viewer, XKTLoaderPlugin } = (window as any).xeokit;
 
                 addLog('Xeokit-bibliotek hittat på window-objektet.');
@@ -58,17 +57,16 @@ const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
             }
         };
 
-        // Poll to see if the script has loaded
+        // Poll to see if the script has loaded by checking for the xeokit object
         checkInterval = setInterval(() => {
-            if ((window as any).assetPlusViewerLoaded) {
+            if ((window as any).xeokit) {
                 clearInterval(checkInterval);
                 initViewer();
             } else {
-                addLog('Väntar på att Xeokit-skriptet ska signalera "onLoad"...');
+                addLog('Väntar på att Xeokit-objektet ska bli tillgängligt...');
             }
-        }, 250); // Check every 250ms
+        }, 250);
 
-        // Timeout for loading
         const timeout = setTimeout(() => {
             if (!viewerRef.current) {
                 clearInterval(checkInterval);

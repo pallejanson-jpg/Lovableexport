@@ -1,6 +1,5 @@
 'use client';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import Script from 'next/script';
 import { 
     MessageSquare, Search, Sparkles, LayoutDashboard, Box, Settings, 
     Bell, Database, FileQuestion, CheckCircle2, 
@@ -41,12 +40,6 @@ import ApiConfigModal from '@/components/app/modals/ApiConfigModal';
 import MapConfigModal from '@/components/app/modals/MapConfigModal';
 import PdfViewerModal from '@/components/app/modals/PdfViewerModal';
 
-
-declare global {
-    interface Window {
-        assetPlusViewerLoaded?: boolean;
-    }
-}
 
 export default function AppContent() {
     const { toast } = useToast();
@@ -236,7 +229,6 @@ export default function AppContent() {
 
     return (
         <AppContext.Provider value={contextValue}>
-            <Script src="https://unpkg.com/devextreme@23.2.3/dist/js/dx.all.js" strategy="lazyOnload" />
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
                 <LeftSidebar 
                     isSidebarExpanded={isSidebarExpanded}
