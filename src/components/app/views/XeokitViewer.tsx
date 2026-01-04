@@ -22,28 +22,21 @@ const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
     }, []);
 
     useEffect(() => {
+        let isMounted = true;
+        let checkInterval: NodeJS.Timeout;
+
         addLog('Startar Xeokit-visaren...');
-        
-        const checkLibrary = setInterval(() => {
-            if ((window as any).assetPlusViewerLoaded && (window as any).xeokit) {
-                clearInterval(checkLibrary);
-                addLog('Xeokit-bibliotek hittat på window-objektet.');
-                initViewer();
-            } else {
-                addLog('Väntar på att Xeokit-biblioteket ska laddas...');
-            }
-        }, 200);
 
         const initViewer = async () => {
-            if (viewerRef.current || !canvasRef.current) {
-                addLog('Fel: Viewer-instans finns redan eller canvas saknas.', true);
-                return;
-            }
+            if (!isMounted || viewerRef.current || !canvasRef.current) return;
 
             try {
+                // The global window.xeokit object is attached by the script loaded in layout.tsx
                 const { Viewer, XKTLoaderPlugin } = (window as any).xeokit;
 
+                addLog('Xeokit-bibliotek hittat på window-objektet.');
                 setStatusMessage('Initierar 3D-miljö...');
+
                 const viewer = new Viewer({
                     canvasId: "xeokit-canvas",
                     transparent: true,
@@ -65,8 +58,30 @@ const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
             }
         };
 
+        // Poll to see if the script has loaded
+        checkInterval = setInterval(() => {
+            if ((window as any).assetPlusViewerLoaded) {
+                clearInterval(checkInterval);
+                initViewer();
+            } else {
+                addLog('Väntar på att Xeokit-skriptet ska signalera "onLoad"...');
+            }
+        }, 250); // Check every 250ms
+
+        // Timeout for loading
+        const timeout = setTimeout(() => {
+            if (!viewerRef.current) {
+                clearInterval(checkInterval);
+                if(isMounted) {
+                    addLog('Fel: Timeout vid väntan på att Xeokit skulle laddas.', true);
+                }
+            }
+        }, 10000); // 10 second timeout
+
         return () => {
-            clearInterval(checkLibrary);
+            isMounted = false;
+            clearInterval(checkInterval);
+            clearTimeout(timeout);
             if (viewerRef.current) {
                 addLog('Förstör Viewer-instans.');
                 viewerRef.current.destroy();
