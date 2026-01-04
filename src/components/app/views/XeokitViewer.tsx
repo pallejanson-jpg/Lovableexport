@@ -1,3 +1,4 @@
+
 'use client';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { X as XIcon, Loader2, AlertTriangle, Info } from 'lucide-react';
@@ -12,7 +13,7 @@ type Status = {
     details: string[];
 };
 
-const XEokitViewer = ({ facility, onClose }: { facility: any, onClose: () => void }) => {
+const XeokitViewer = ({ facility, onClose }: { facility: any, onClose: () => void }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const viewerRef = useRef<any>(null);
     const [status, setStatus] = useState<Status>({
@@ -22,7 +23,7 @@ const XEokitViewer = ({ facility, onClose }: { facility: any, onClose: () => voi
         details: [],
     });
 
-    const scriptStatus = useScript("https://cdn.jsdelivr.net/npm/@xeokit/xeokit-sdk/dist/xeokit-sdk.es.min.js");
+    const scriptStatus = useScript("https://cdn.jsdelivr.net/npm/@xeokit/xeokit-sdk/dist/xeokit-sdk.es.min.js", true);
 
     const addStatusDetail = useCallback((detail: string, isError: boolean = false) => {
         setStatus(prev => ({
@@ -37,73 +38,67 @@ const XEokitViewer = ({ facility, onClose }: { facility: any, onClose: () => voi
         let isMounted = true;
 
         const initViewer = async () => {
-            if (!isMounted || !facility || !canvasRef.current) return;
-
-            if (scriptStatus === 'loading') {
-                setStatus(prev => ({ ...prev, message: 'Laddar 3D-bibliotek från CDN...' }));
+            if (!isMounted || !facility || !canvasRef.current || scriptStatus !== 'ready') {
+                if (scriptStatus === 'error') {
+                    addStatusDetail("Kritiskt fel: Kunde inte ladda Xeokit-biblioteket från CDN.", true);
+                } else if (scriptStatus === 'loading') {
+                    addStatusDetail('Laddar 3D-bibliotek från CDN...');
+                }
                 return;
             }
 
-            if (scriptStatus === 'error') {
-                addStatusDetail("Kunde inte ladda Xeokit-biblioteket från CDN.", true);
+            addStatusDetail('Xeokit-bibliotek laddat!', false);
+            
+            // Because it's a module loaded by the browser, it attaches to the window object.
+            const { Viewer, XKTLoaderPlugin } = (window as any).xeokit;
+
+            if (!Viewer) {
+                addStatusDetail("`Viewer`-klassen hittades inte på window-objektet efter laddning.", true);
                 return;
             }
 
-            if (scriptStatus === 'ready') {
-                addStatusDetail('Xeokit-bibliotek laddat!', false);
-                
-                // Now that the script is ready, Viewer should be on the window object
-                const Viewer = (window as any).xeokit.Viewer;
-                const XKTLoaderPlugin = (window as any).xeokit.XKTLoaderPlugin;
+            try {
+                addStatusDetail('Skapar en ny Viewer-instans...');
+                viewer = new Viewer({
+                    canvasId: "xeokit-canvas",
+                    transparent: true,
+                });
+                viewerRef.current = viewer;
+                addStatusDetail('Viewer-instans skapad.', false);
 
-                if (!Viewer) {
-                    addStatusDetail("`Viewer`-klassen hittades inte på window-objektet efter laddning.", true);
-                    return;
+                viewer.camera.eye = [-3.933, 2.855, 27.018];
+                viewer.camera.look = [4.400, 3.724, 8.899];
+                viewer.camera.up = [-0.018, 0.999, 0.039];
+
+                addStatusDetail('Hämtar 3D-modeller från Asset+...');
+                const models = await fetchAssetPlusData([
+                    ["buildingFmGuid", "=", facility.fmGuid], 
+                    "and", 
+                    ["category", "=", "BIM Model"]
+                ]);
+
+                if (!models || models.length === 0) {
+                    throw new Error(`Inga BIM-modeller (Category='BIM Model') hittades för FMGUID: ${facility.fmGuid}`);
                 }
 
-                try {
-                    addStatusDetail('Skapar en ny Viewer-instans...');
-                    viewer = new Viewer({
-                        canvasId: "xeokit-canvas",
-                        transparent: true,
-                    });
-                    viewerRef.current = viewer;
-                    addStatusDetail('Viewer-instans skapad.', false);
+                addStatusDetail(`${models.length} modell(er) hittades.`, false);
+                const xktLoader = new XKTLoaderPlugin(viewer);
 
-                    viewer.camera.eye = [-3.933, 2.855, 27.018];
-                    viewer.camera.look = [4.400, 3.724, 8.899];
-                    viewer.camera.up = [-0.018, 0.999, 0.039];
-
-                    addStatusDetail('Hämtar 3D-modeller från Asset+...');
-                    const models = await fetchAssetPlusData([
-                        ["buildingFmGuid", "=", facility.fmGuid], 
-                        "and", 
-                        ["category", "=", "BIM Model"]
-                    ]);
-
-                    if (!models || models.length === 0) {
-                        throw new Error(`Inga BIM-modeller (Category='BIM Model') hittades för FMGUID: ${facility.fmGuid}`);
+                for (const model of models) {
+                    if (!model.xktFile) {
+                        addStatusDetail(`Modell '${model.commonName}' saknar XKT-fil URL. Hoppar över.`, false);
+                        continue;
                     }
+                    addStatusDetail(`Laddar modell: ${model.commonName}...`);
+                    xktLoader.load({ id: model.fmGuid, src: model.xktFile, edges: true });
+                }
+                
+                setStatus(prev => ({ ...prev, loading: false, message: 'Modeller laddade!' }));
 
-                    addStatusDetail(`${models.length} modell(er) hittades.`, false);
-                    const xktLoader = new XKTLoaderPlugin(viewer);
-
-                    for (const model of models) {
-                        if (!model.xktFile) {
-                            addStatusDetail(`Modell '${model.commonName}' saknar XKT-fil URL. Hoppar över.`, false);
-                            continue;
-                        }
-                        addStatusDetail(`Laddar modell: ${model.commonName}...`);
-                        xktLoader.load({ id: model.fmGuid, src: model.xktFile, edges: true });
-                    }
-                    
-                    setStatus(prev => ({ ...prev, loading: false, message: 'Modeller laddade!' }));
-
-                } catch (error: any) {
-                    console.error("Failed to initialize Xeokit Viewer:", error);
-                    if (isMounted) {
-                        addStatusDetail(error.message || String(error), true);
-                    }
+            } catch (error: any) {
+                console.error("Failed to initialize Xeokit Viewer:", error);
+                if (isMounted) {
+                    addStatusDetail(error.message || String(error), true);
                 }
             }
         };
@@ -159,4 +154,4 @@ const XEokitViewer = ({ facility, onClose }: { facility: any, onClose: () => voi
     );
 };
 
-export default XEokitViewer;
+export default XeokitViewer;
