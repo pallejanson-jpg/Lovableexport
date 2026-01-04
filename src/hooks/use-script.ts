@@ -1,66 +1,67 @@
 
+'use client';
 import { useState, useEffect } from 'react';
 
 type ScriptStatus = 'idle' | 'loading' | 'ready' | 'error';
 type ScriptType = 'text/javascript' | 'module';
 
-// Keep track of scripts that are already added to the DOM
-const loadedScripts: Record<string, ScriptStatus> = {};
+// Use a simple object to cache script status
+const scriptCache: { [src: string]: ScriptStatus } = {};
 
 export function useScript(src: string, type: ScriptType = 'text/javascript'): ScriptStatus {
   const [status, setStatus] = useState<ScriptStatus>(() => {
-    // Check initial status from our cache
-    return loadedScripts[src] || 'idle';
+    // Return cached status if it exists, otherwise idle
+    return scriptCache[src] || 'idle';
   });
 
   useEffect(() => {
-    // Only run if the script is idle
+    // If the script is already ready, error, or loading, don't do anything
     if (status !== 'idle') {
       return;
     }
 
-    // Find the script tag if it already exists
-    let script = document.querySelector(`script[src="${src}"]`) as HTMLScriptElement;
+    // Set status to loading
+    setStatus('loading');
+    scriptCache[src] = 'loading';
 
-    if (script) {
-      // If script exists, update our cache and local state based on its readyState or our cache
-      const currentStatus = loadedScripts[src] || 'loading'; // Assume loading if not fully ready
-      setStatus(currentStatus);
-      if (currentStatus === 'ready') {
-        return; // Already loaded
-      }
-    } else {
-      // Create and append the script tag
-      script = document.createElement('script');
-      script.src = src;
-      script.async = true;
-      script.type = type;
-      document.body.appendChild(script);
-
-      // Mark as loading in our cache
-      loadedScripts[src] = 'loading';
-      setStatus('loading');
-    }
+    // Find script element if it already exists
+    let scriptEl = document.querySelector(`script[src="${src}"]`) as HTMLScriptElement;
 
     const handleLoad = () => {
-      loadedScripts[src] = 'ready';
+      scriptCache[src] = 'ready';
       setStatus('ready');
     };
 
     const handleError = () => {
-      delete loadedScripts[src]; // Allow retries
+      // If error, remove from cache to allow retries
+      delete scriptCache[src];
       setStatus('error');
     };
 
-    script.addEventListener('load', handleLoad);
-    script.addEventListener('error', handleError);
+    if (!scriptEl) {
+      // If script doesn't exist, create and append it
+      scriptEl = document.createElement('script');
+      scriptEl.src = src;
+      scriptEl.async = true;
+      scriptEl.type = type;
+      scriptEl.addEventListener('load', handleLoad);
+      scriptEl.addEventListener('error', handleError);
+      document.body.appendChild(scriptEl);
+    } else {
+       // If script exists, it might be in a loading state from another component
+       // Re-attach listeners to be notified when it's done
+       scriptEl.addEventListener('load', handleLoad);
+       scriptEl.addEventListener('error', handleError);
+    }
 
-    // Cleanup function
+    // Cleanup function to remove event listeners
     return () => {
-      script.removeEventListener('load', handleLoad);
-      script.removeEventListener('error', handleError);
+      if (scriptEl) {
+        scriptEl.removeEventListener('load', handleLoad);
+        scriptEl.removeEventListener('error', handleError);
+      }
     };
-  }, [src, type, status]); // Rerun effect if src, type, or status changes from idle
+  }, [src, type, status]); // Depend on status to re-evaluate only when it's 'idle'
 
   return status;
 }
