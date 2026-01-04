@@ -82,7 +82,7 @@ const MainContent: React.FC<MainContentProps> = ({
             <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)', filter: 'brightness(0.3)' }} />
             <div className="relative h-full flex flex-col items-center justify-start text-center p-4 sm:p-8 pt-[15vh] space-y-6">
                 <h1 className="text-3xl md:text-4xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to<br />My SWG</h1>
-                <p className="max-w-xl text-zinc-300 text-lg md:text-xl opacity-90">Your digital backbone for digital twin and property data</p>
+                <p className="max-w-xl text-zinc-300 text-lg md:text-xl opacity-90">Your digital backbone for digital twins and property data</p>
 
                 <div className="pt-8 sm:pt-12 w-full max-w-2xl mx-auto">
                     <div className="bg-black/20 backdrop-blur-md border border-white/10 rounded-2xl p-4 sm:p-6">
@@ -111,7 +111,7 @@ const MainContent: React.FC<MainContentProps> = ({
         return <div className={`h-full w-full flex items-center justify-center ${t.bg} gap-3 ${t.text}`}><Loader2 className="animate-spin text-blue-500"/> Loading session...</div>;
     }
     if (!user) {
-         return <div className="h-full w-full flex items-center justify-center flex-col gap-4 text-center p-8">
+         return <div className="w-full h-full flex items-center justify-center flex-col gap-4 text-center p-8">
             <UserX size={48} className="text-red-500" />
             <h2 className="text-2xl font-bold">You are not logged in</h2>
             <p className={t.textSec}>Please log in to access the application.</p>
