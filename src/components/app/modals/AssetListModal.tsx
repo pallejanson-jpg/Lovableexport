@@ -26,9 +26,8 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                         ["levelFmGuid", "=", facility.fmGuid]
                     ]);
                     
-                    const excludedCategories = ["Site", "Building", "Building Storey", "Space"];
                     const filteredAssets = facilityAssets
-                        .filter(item => !excludedCategories.includes(item.category));
+                        .filter(item => item.category === "Door");
                         
                     setAssets(filteredAssets);
                 } catch (e: any) {
@@ -196,6 +195,7 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
 };
 
 export default AssetListModal;
+
 
 
 
