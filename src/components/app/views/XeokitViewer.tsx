@@ -3,12 +3,6 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { X as XIcon, Loader2, AlertTriangle, Info } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 
-declare global {
-    interface Window {
-        xeokit: any;
-    }
-}
-
 type StatusType = 'loading' | 'ready' | 'error';
 
 const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
@@ -19,6 +13,7 @@ const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
     const [statusMessage, setStatusMessage] = useState('Förbereder 3D-visare...');
 
     const addLog = useCallback((message: string, isError = false) => {
+        console.log(message);
         setLog(prev => [...prev, message]);
         if (isError) {
             setStatus('error');
@@ -33,16 +28,20 @@ const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
         const initViewer = async () => {
             if (!isMounted || !canvasRef.current) return;
             
-            addLog(`Startar Xeokit-visaren...`);
-
-            if (!window.xeokit || !window.xeokit.Viewer) {
-                addLog('Fel: Xeokit-biblioteket kunde inte hittas på window-objektet.', true);
-                return;
-            }
-             addLog('Xeokit-bibliotek hittat!');
+            addLog('Startar Xeokit-visaren...');
 
             try {
-                const { Viewer } = window.xeokit;
+                addLog('Importerar Xeokit-bibliotek från CDN som en modul...');
+                setStatusMessage('Laddar 3D-motor...');
+                
+                // Dynamically import the ES module from the CDN
+                const xeokit = await import("https://cdn.jsdelivr.net/npm/@xeokit/xeokit-sdk/dist/xeokit-sdk.es.min.js");
+                const { Viewer, XKTLoaderPlugin } = xeokit;
+
+                if (!Viewer) {
+                    throw new Error("Viewer-klassen kunde inte hittas i den importerade modulen.");
+                }
+                addLog('Xeokit-bibliotek importerat framgångsrikt!');
 
                 addLog('Skapar en ny Viewer-instans...');
                 setStatusMessage('Initierar 3D-miljö...');
@@ -70,8 +69,7 @@ const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
             }
         };
 
-        // Delay initialization slightly to ensure the script has executed
-        setTimeout(initViewer, 100);
+        initViewer();
 
         return () => {
             isMounted = false;
@@ -85,7 +83,7 @@ const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
 
     const getLogColor = (logMessage: string) => {
         if (logMessage.toLowerCase().startsWith('fel:')) return 'text-red-400';
-        if (logMessage.toLowerCase().includes('hittat') || logMessage.toLowerCase().includes('skapad') || logMessage.toLowerCase().includes('redo')) return 'text-green-400';
+        if (logMessage.toLowerCase().includes('framgångsrikt') || logMessage.toLowerCase().includes('skapad') || logMessage.toLowerCase().includes('redo')) return 'text-green-400';
         return 'text-zinc-300';
     };
 
@@ -98,7 +96,7 @@ const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
                 </AppButton>
             </header>
 
-            {status !== 'ready' && (
+            {(status === 'loading' || status === 'error') && (
                 <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-zinc-900/95 text-white gap-4 p-4 text-center">
                     {status === 'loading' && <Loader2 className="animate-spin text-blue-400" size={32} />}
                     {status === 'error' && <AlertTriangle size={40} className="text-red-500" />}
