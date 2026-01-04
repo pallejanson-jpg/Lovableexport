@@ -19,45 +19,30 @@ const XeokitViewer = ({ facility, onClose }: { facility: any; onClose: () => voi
     const [status, setStatus] = useState<StatusType>('loading');
     const [statusMessage, setStatusMessage] = useState('Förbereder 3D-visare...');
 
-    const addLog = useCallback((message: string) => {
+    const addLog = useCallback((message: string, isError = false) => {
         setLog(prev => [...prev, message]);
+        if (isError) {
+            setStatus('error');
+            setStatusMessage('Ett fel inträffade vid laddning.');
+        }
     }, []);
 
     useEffect(() => {
         let viewer: any;
         let isMounted = true;
-        const checkInterval = 100; // ms
-        let checkTimer: NodeJS.Timeout;
 
         const initViewer = async () => {
             if (!isMounted || !facility || !canvasRef.current) return;
 
             addLog(`Startar för byggnad: ${facility.name} (FMGUID: ${facility.fmGuid})`);
 
-            // Poll until window.xeokit is available
-            const waitForLibrary = new Promise<void>((resolve, reject) => {
-                let elapsedTime = 0;
-                const timeout = 15000; // 15 seconds
-
-                addLog('Väntar på att Xeokit-biblioteket ska laddas...');
-                setStatusMessage('Laddar 3D-bibliotek...');
-
-                checkTimer = setInterval(() => {
-                    elapsedTime += checkInterval;
-                    if (window.xeokit && window.xeokit.Viewer) {
-                        clearInterval(checkTimer);
-                        addLog('Xeokit-bibliotek laddat!');
-                        resolve();
-                    } else if (elapsedTime >= timeout) {
-                        clearInterval(checkTimer);
-                        reject(new Error('Timeout: Xeokit library did not load in time.'));
-                    }
-                }, checkInterval);
-            });
+            if (!window.xeokit || !window.xeokit.Viewer) {
+                addLog('Fel: Xeokit-biblioteket kunde inte hittas på window-objektet.', true);
+                return;
+            }
+             addLog('Xeokit-bibliotek hittat!');
 
             try {
-                await waitForLibrary;
-
                 const { Viewer, XKTLoaderPlugin } = window.xeokit;
 
                 addLog('Skapar en ny Viewer-instans...');
@@ -82,18 +67,16 @@ const XeokitViewer = ({ facility, onClose }: { facility: any; onClose: () => voi
             } catch (error: any) {
                 console.error("Failed to initialize Xeokit Viewer:", error);
                 if (isMounted) {
-                    addLog(`Fel: ${error.message || String(error)}`);
-                    setStatus('error');
-                    setStatusMessage('Ett fel inträffade vid laddning.');
+                    addLog(`Fel: ${error.message || String(error)}`, true);
                 }
             }
         };
 
-        initViewer();
+        // Delay initialization slightly to ensure the script has executed
+        setTimeout(initViewer, 100);
 
         return () => {
             isMounted = false;
-            clearInterval(checkTimer);
             if (viewerRef.current) {
                 viewerRef.current.destroy();
                 viewerRef.current = null;
@@ -120,7 +103,7 @@ const XeokitViewer = ({ facility, onClose }: { facility: any; onClose: () => voi
                 <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-zinc-900/95 text-white gap-4 p-4 text-center">
                     {status === 'loading' && <Loader2 className="animate-spin text-blue-400" size={32} />}
                     {status === 'error' && <AlertTriangle size={40} className="text-red-500" />}
-                    <p className={`font-bold text-xl ${status.isError ? 'text-red-400' : 'text-white'}`}>
+                    <p className={`font-bold text-xl ${status === 'error' ? 'text-red-400' : 'text-white'}`}>
                         {statusMessage}
                     </p>
                     <div className="bg-black/30 rounded-lg p-4 max-w-lg w-full text-left text-xs font-mono space-y-2 max-h-60 overflow-y-auto scrollbar-thin">
