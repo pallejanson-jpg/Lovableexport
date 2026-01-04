@@ -20,7 +20,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet" />
         <link rel="stylesheet" href="https://unpkg.com/devextreme@23.2.3/dist/css/dx.light.css" />
-        <link rel="stylesheet" href="/vendor/assetplusviewer.css" />
+        <script async src="https://cdn.jsdelivr.net/npm/@xeokit/xeokit-sdk/dist/xeokit-sdk.es.min.js"></script>
         <style>{`
           .scrollbar-thin {
             scrollbar-width: thin;
