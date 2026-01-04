@@ -237,17 +237,6 @@ export default function AppContent() {
     return (
         <AppContext.Provider value={contextValue}>
             <Script src="https://unpkg.com/devextreme@23.2.3/dist/js/dx.all.js" strategy="lazyOnload" />
-            <Script 
-                src="/vendor/assetplusviewer.umd.min.js" 
-                strategy="lazyOnload"
-                onLoad={() => {
-                    console.log('AssetPlusViewer script loaded.');
-                    window.assetPlusViewerLoaded = true;
-                }}
-                onError={(e) => {
-                    console.error('Error loading AssetPlusViewer script:', e);
-                }}
-            />
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
                 <LeftSidebar 
                     isSidebarExpanded={isSidebarExpanded}

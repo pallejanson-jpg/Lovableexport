@@ -1,15 +1,23 @@
 'use client';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { X as XIcon, Loader2, AlertTriangle, Info, CheckCircle } from 'lucide-react';
+import { X as XIcon, Loader2, AlertTriangle, Info } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { fetchAssetPlusData } from '@/services/asset-plus-service';
+import useScript from '@/hooks/use-script';
+
+declare global {
+    // Extend the Window interface
+    interface Window {
+        Viewer: any;
+        XKTLoaderPlugin: any;
+    }
+}
 
 type Status = {
     loading: boolean;
     message: string;
     isError: boolean;
     details: string[];
-    isSuccess: boolean;
 };
 
 const XeokitViewer = ({ facility, onClose }: { facility: any, onClose: () => void }) => {
@@ -20,15 +28,15 @@ const XeokitViewer = ({ facility, onClose }: { facility: any, onClose: () => voi
         message: 'Förbereder 3D-visare...',
         isError: false,
         details: [],
-        isSuccess: false,
     });
+
+    const scriptStatus = useScript("https://cdn.jsdelivr.net/npm/@xeokit/xeokit-sdk/dist/xeokit-sdk.es.min.js");
 
     const addStatusDetail = useCallback((detail: string, type: 'info' | 'error' | 'success' = 'info') => {
         setStatus(prev => ({
             ...prev,
             details: [...prev.details, detail],
             ...(type === 'error' && { isError: true, loading: false, message: 'Ett fel inträffade.' }),
-            ...(type === 'success' && { isSuccess: true }),
         }));
     }, []);
 
@@ -37,16 +45,19 @@ const XeokitViewer = ({ facility, onClose }: { facility: any, onClose: () => voi
         let isMounted = true;
 
         const initViewer = async () => {
-            if (!isMounted || !facility || !canvasRef.current) return;
+            if (scriptStatus !== 'ready' || !isMounted || !facility || !canvasRef.current) {
+                return;
+            }
             
+            setStatus({ loading: true, message: 'Initierar 3D-miljö...', isError: false, details: [] });
             addStatusDetail(`Startar för byggnad: ${facility.name} (FMGUID: ${facility.fmGuid})`);
 
             try {
-                addStatusDetail('Importerar Xeokit-bibliotek från CDN...');
-                const { Viewer, XKTLoaderPlugin } = await import("https://cdn.jsdelivr.net/npm/@xeokit/xeokit-sdk/dist/xeokit-sdk.es.min.js");
                 addStatusDetail('Xeokit-bibliotek laddat!', 'success');
 
                 addStatusDetail('Skapar en ny Viewer-instans...');
+                const { Viewer, XKTLoaderPlugin } = window;
+
                 viewer = new Viewer({
                     canvasId: "xeokit-canvas",
                     transparent: true,
@@ -95,8 +106,15 @@ const XeokitViewer = ({ facility, onClose }: { facility: any, onClose: () => voi
                 }
             }
         };
+        
+        if (scriptStatus === 'ready') {
+            initViewer();
+        } else if (scriptStatus === 'loading') {
+            setStatus({ loading: true, message: 'Laddar 3D-bibliotek...', isError: false, details: [] });
+        } else if (scriptStatus === 'error') {
+            setStatus({ loading: false, message: 'Fel vid laddning av 3D-bibliotek', isError: true, details: ['Kunde inte ladda skriptet från CDN.'] });
+        }
 
-        initViewer();
 
         return () => {
             isMounted = false;
@@ -106,7 +124,7 @@ const XeokitViewer = ({ facility, onClose }: { facility: any, onClose: () => voi
             }
         };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [facility?.fmGuid, facility?.name]);
+    }, [scriptStatus, facility?.fmGuid, facility?.name]);
 
 
     return (
