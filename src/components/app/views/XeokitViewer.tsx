@@ -30,9 +30,9 @@ const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
     useEffect(() => {
         addLog('Startar Xeokit-visaren...');
         
-        // Give the browser a moment to process the script tag from layout.tsx
-        const timeoutId = setTimeout(() => {
+        const checkInterval = setInterval(() => {
             if (window.xeokit?.Viewer) {
+                clearInterval(checkInterval);
                 addLog('Xeokit-bibliotek hittat på window-objektet.');
                 setStatusMessage('Initierar 3D-miljö...');
                 try {
@@ -55,12 +55,12 @@ const XeokitViewer = ({ onClose }: { onClose: () => void }) => {
                     addLog(`Fel vid initiering av Viewer: ${error.message}`, true);
                 }
             } else {
-                addLog('Fel: Xeokit-biblioteket kunde inte hittas på window-objektet.', true);
+                 addLog('Väntar på att Xeokit-biblioteket ska laddas...');
             }
-        }, 500); // 500ms delay to be safe
+        }, 100); // Check every 100ms
 
         return () => {
-            clearTimeout(timeoutId);
+            clearInterval(checkInterval);
             if (viewerRef.current) {
                 addLog('Förstör Viewer-instans.');
                 viewerRef.current.destroy();

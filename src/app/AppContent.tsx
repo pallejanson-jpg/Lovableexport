@@ -237,6 +237,7 @@ export default function AppContent() {
     return (
         <AppContext.Provider value={contextValue}>
             <Script src="https://unpkg.com/devextreme@23.2.3/dist/js/dx.all.js" strategy="lazyOnload" />
+            <Script src="https://cdn.jsdelivr.net/npm/@xeokit/xeokit-sdk/dist/xeokit-sdk.es.min.js" type="module" strategy="lazyOnload" />
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
                 <LeftSidebar 
                     isSidebarExpanded={isSidebarExpanded}
