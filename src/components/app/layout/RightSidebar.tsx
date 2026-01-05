@@ -15,7 +15,7 @@ const RightSidebar: React.FC<RightSidebarProps> = ({ isRightSidebarExpanded }) =
     const t = THEMES[theme];
 
     return (
-        <aside className={`transition-all duration-300 ${isRightSidebarExpanded ? 'w-80' : 'w-0'} border-l ${t.border} ${t.bgSec} flex flex-col overflow-hidden`}>
+        <aside className={`absolute top-16 bottom-0 right-0 z-20 transition-all duration-300 ${isRightSidebarExpanded ? 'translate-x-0 w-80' : 'translate-x-full w-80'} border-l ${t.border} ${t.bgSec} flex flex-col overflow-hidden`}>
             <Accordion type="single" collapsible className="w-full" defaultValue="">
                 <AccordionItem value="item-1">
                     <AccordionTrigger className={`p-4 ${t.bg} font-bold text-sm`}><div className="flex items-center gap-3"><LifeBuoy className="text-blue-500" size={18}/> Support</div></AccordionTrigger>

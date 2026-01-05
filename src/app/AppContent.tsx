@@ -256,30 +256,32 @@ export default function AppContent() {
                         setEditingObject={setEditingObject}
                         setIsRightSidebarExpanded={setIsRightSidebarExpanded}
                     />
-                    <main className={`flex-1 relative overflow-auto ${isLight ? 'bg-zinc-100' : 'bg-[#050505]'} flex flex-row`}>
-                        <MainContent
-                            activeApp={activeApp}
-                            viewMode={viewMode}
-                            isUserLoading={isUserLoading}
-                            user={user}
-                            openAssistant={openAssistant}
-                            selectedFacility={selectedFacility}
-                            setSelectedFacility={setSelectedFacility}
-                            setEditingObject={setEditingObject}
-                            setZoomTarget={setZoomTarget}
-                            openAssetList={openAssetList}
-                            openRoomList={openRoomList}
-                            openCreateAsset={openCreateAsset}
-                            openDocsPlus={openDocsPlus}
-                            facilities={facilities}
-                            groupedFacilities={groupedFacilities}
-                            isLoadingData={isLoadingData}
-                            zoomTarget={zoomTarget}
-                            navigatorTreeData={navigatorTreeData}
-                            isNavigatorLoading={isLoadingData}
-                            setDrawingViewerUrl={setDrawingViewerUrl}
-                            appConfigs={appConfigs}
-                        />
+                    <main className={`flex-1 relative overflow-auto ${isLight ? 'bg-zinc-100' : 'bg-[#050505]'}`}>
+                        <div className="w-full h-full">
+                            <MainContent
+                                activeApp={activeApp}
+                                viewMode={viewMode}
+                                isUserLoading={isUserLoading}
+                                user={user}
+                                openAssistant={openAssistant}
+                                selectedFacility={selectedFacility}
+                                setSelectedFacility={setSelectedFacility}
+                                setEditingObject={setEditingObject}
+                                setZoomTarget={setZoomTarget}
+                                openAssetList={openAssetList}
+                                openRoomList={openRoomList}
+                                openCreateAsset={openCreateAsset}
+                                openDocsPlus={openDocsPlus}
+                                facilities={facilities}
+                                groupedFacilities={groupedFacilities}
+                                isLoadingData={isLoadingData}
+                                zoomTarget={zoomTarget}
+                                navigatorTreeData={navigatorTreeData}
+                                isNavigatorLoading={isLoadingData}
+                                setDrawingViewerUrl={setDrawingViewerUrl}
+                                appConfigs={appConfigs}
+                            />
+                        </div>
                         <RightSidebar 
                             isRightSidebarExpanded={isRightSidebarExpanded}
                         />
