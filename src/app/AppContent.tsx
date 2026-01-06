@@ -1,3 +1,4 @@
+
 'use client';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { 
@@ -47,7 +48,7 @@ export default function AppContent() {
     const router = useRouter();
 
     const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
-    const [isRightSidebarExpanded, setIsRightSidebarExpanded] = useState(false);
+    const [isRightSidebarVisible, setIsRightSidebarVisible] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [theme, setTheme] = useState('dark');
     const [activeApp, setActiveApp] = useState('home');
@@ -219,6 +220,10 @@ export default function AppContent() {
     const openCreateAsset = (facility: any) => { setModalFacility(facility); setIsCreateAssetOpen(true); }
     const openDocsPlus = (facility: any) => { setModalFacility(facility); setIsDocsPlusOpen(true); }
 
+    const toggleRightSidebar = () => {
+        setIsRightSidebarVisible(prev => !prev);
+    };
+
     const contextValue = {
         theme,
         allData,
@@ -254,7 +259,7 @@ export default function AppContent() {
                         setConfigOpen={setConfigOpen}
                         setSelectedFacility={setSelectedFacility}
                         setEditingObject={setEditingObject}
-                        setIsRightSidebarExpanded={setIsRightSidebarExpanded}
+                        toggleRightSidebar={toggleRightSidebar}
                     />
                     <main className={`flex-1 relative overflow-auto ${isLight ? 'bg-zinc-100' : 'bg-[#050505]'}`}>
                         <div className="w-full h-full">
@@ -283,7 +288,7 @@ export default function AppContent() {
                             />
                         </div>
                         <RightSidebar 
-                            isRightSidebarExpanded={isRightSidebarExpanded}
+                            isRightSidebarVisible={isRightSidebarVisible}
                         />
                     </main>
                 </div>
