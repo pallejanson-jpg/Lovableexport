@@ -48,6 +48,14 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
         }
         return ICON_COLORS[key] || ICON_COLORS.default;
     };
+    
+    const handleAppClick = (key: string, config: any) => {
+        if (config.openMode === 'external' && config.url) {
+            window.open(config.url, '_blank');
+        } else {
+            setActiveApp(key);
+        }
+    };
 
     return (
         <aside className={`fixed md:static inset-y-0 left-0 z-40 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-48' : '-translate-x-full md:translate-x-0 md:w-16'} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
@@ -65,10 +73,16 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
                         const IconComp = cfg.icon || Box;
                         const currentAppConfig = appConfigs[key] || {};
                         return (
-                            <AppButton key={key} onClick={() => { if (cfg.openMode === 'external' && currentAppConfig.url) { window.open(currentAppConfig.url, '_blank'); } else { setActiveApp(key); } }} variant={activeApp === key ? 'default' : 'ghost'} className="w-full !justify-start gap-3" title={isSidebarExpanded ? "" : String(cfg.label)} >
+                            <AppButton 
+                                key={key} 
+                                onClick={() => handleAppClick(key, currentAppConfig)}
+                                variant={activeApp === key ? 'default' : 'ghost'} 
+                                className="w-full !justify-start gap-3" 
+                                title={isSidebarExpanded ? "" : String(cfg.label)} 
+                            >
                                 <IconComp size={18} className={getIconColor(key)} /> 
                                 <span className={`${!isSidebarExpanded && 'hidden'}`}>{String(cfg.label)}</span>
-                                {cfg.openMode === 'external' && <ExternalLink size={12} className={`ml-auto ${!isSidebarExpanded && 'hidden'}`} />}
+                                {currentAppConfig.openMode === 'external' && <ExternalLink size={12} className={`ml-auto ${!isSidebarExpanded && 'hidden'}`} />}
                             </AppButton>
                         );
                     })}
