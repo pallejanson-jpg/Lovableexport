@@ -116,38 +116,60 @@ export default function AppContent() {
     const buildNavigatorTree = useCallback((items: any[]) => {
         const buildings = items.filter(item => item.category === 'Building');
         const storeys = items.filter(item => item.category === 'Building Storey');
-    
+        const spaces = items.filter(item => item.category === 'Space');
+
+        const storeyMap = new Map();
+        storeys.forEach(storey => {
+            storeyMap.set(storey.fmGuid, { ...storey, children: [] });
+        });
+
+        spaces.forEach(space => {
+            const parentStorey = storeyMap.get(space.levelFmGuid);
+            if (parentStorey) {
+                parentStorey.children.push(space);
+            }
+        });
+
         const buildingMap = new Map();
         buildings.forEach(building => {
-            buildingMap.set(building.commonName || building.name, {
-                ...building,
-                children: []
-            });
+            buildingMap.set(building.fmGuid, { ...building, children: [] });
         });
-    
-        storeys.forEach(storey => {
-            const parentBuilding = buildingMap.get(storey.buildingCommonName);
+
+        storeyMap.forEach(storey => {
+            const parentBuilding = buildingMap.get(storey.buildingFmGuid);
             if (parentBuilding) {
                 parentBuilding.children.push(storey);
             }
         });
-    
+        
         const sortedTree = Array.from(buildingMap.values());
+        
         sortedTree.forEach(building => {
+            // Sort storeys within buildings
             building.children.sort((a: any, b: any) => 
                 (a.commonName || a.name || '').localeCompare(b.commonName || b.name || '', undefined, { numeric: true })
             );
+            // Sort spaces within storeys
+            building.children.forEach((storey: any) => {
+                if (storey.children) {
+                    storey.children.sort((a: any, b: any) => 
+                        (a.commonName || a.name || '').localeCompare(b.commonName || b.name || '', undefined, { numeric: true })
+                    );
+                }
+            });
         });
+        
         sortedTree.sort((a,b) => (a.commonName || a.name || '').localeCompare(b.commonName || b.name || ''));
+
         return sortedTree;
     }, []);
 
     const fetchInitialData = useCallback(async () => {
         setIsLoadingData(true);
         try {
-            // Fetch only buildings for the main portfolio view
+            // Fetch buildings for the portfolio view specifically.
             const buildings = await fetchAssetPlusData([["category", "=", "Building"]]);
-            
+
             if (!buildings || buildings.length === 0) {
                  toast({
                     variant: "default",
@@ -156,15 +178,20 @@ export default function AppContent() {
                 });
                 setFacilities([]);
                 setGroupedFacilities({});
-                setNavigatorTreeData([]); // Clear tree data if no buildings
-                return; // Early exit
+                setNavigatorTreeData([]); // Clear tree data
+                return;
             }
-            
-            // Set allData which is used by other parts, including navigator
-            const allObjectsForNav = await fetchAssetPlusData([["category", "=", "Building"], "or", ["category", "=", "Building Storey"]]);
-            setAllData(allObjectsForNav);
-            
-            const spaces = await fetchAssetPlusData([["objectType", "=", 3]]);
+
+            // Fetch all objects needed for navigator tree (Building, Storey, Space)
+            const allObjectsForNav = await fetchAssetPlusData([
+                ["category", "=", "Building"], "or", 
+                ["category", "=", "Building Storey"], "or",
+                ["category", "=", "Space"]
+            ]);
+            setAllData(allObjectsForNav); // Keep all data available if needed elsewhere
+
+            // Fetch all spaces separately to calculate room counts for buildings
+            const spaces = allObjectsForNav.filter(item => item.category === 'Space');
             const storeys = allObjectsForNav.filter(item => item.category === 'Building Storey');
 
             const facilitiesWithData = buildings.map((f:any) => {
@@ -175,7 +202,7 @@ export default function AppContent() {
                     name: f.commonName || f.buildingCommonName || f.name || 'Unnamed Building',
                     image: f.image || getRandomImage(f.fmGuid),
                     coordinates: f.coordinates?.lat ? f.coordinates : getRandomizedCoordinates(),
-                    area: f.area || f.grossArea || 'N/A',
+                    area: f.grossArea || 'N/A', // Use grossArea for portfolio view
                     numberOfLevels: buildingStoreys.length || 'N/A',
                     numberOfSpaces: buildingSpaces.length || 0,
                 }
@@ -184,13 +211,13 @@ export default function AppContent() {
             facilitiesWithData.sort((a,b) => (a.name || "").localeCompare(b.name || ""));
             setFacilities(facilitiesWithData);
             
-            const grouped = facilitiesWithData.reduce((Acc: GroupedFacilities, facility) => {
+            const grouped = facilitiesWithData.reduce((acc: GroupedFacilities, facility) => {
                 const siteName = facility.complexCommonName || 'Uncategorized';
-                if (!Acc[siteName]) {
-                    Acc[siteName] = [];
+                if (!acc[siteName]) {
+                    acc[siteName] = [];
                 }
-                Acc[siteName].push(facility);
-                return Acc;
+                acc[siteName].push(facility);
+                return acc;
             }, {});
             setGroupedFacilities(grouped);
 
