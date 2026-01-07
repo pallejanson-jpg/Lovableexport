@@ -117,13 +117,27 @@ export default function AppContent() {
         const buildings = items.filter(item => item.category === 'Building');
         const storeys = items.filter(item => item.category === 'Building Storey');
         const spaces = items.filter(item => item.category === 'Space');
+        const doors = items.filter(item => item.category === 'Door');
 
+        const spaceMap = new Map();
+        spaces.forEach(space => {
+            spaceMap.set(space.fmGuid, { ...space, children: [] });
+        });
+
+        doors.forEach(door => {
+            // Find the parent space for the door
+            const parentSpace = spaceMap.get(door.inRoomFmGuid);
+            if (parentSpace) {
+                parentSpace.children.push(door);
+            }
+        });
+        
         const storeyMap = new Map();
         storeys.forEach(storey => {
             storeyMap.set(storey.fmGuid, { ...storey, children: [] });
         });
 
-        spaces.forEach(space => {
+        spaceMap.forEach(space => {
             // This is the correct logic: Match space's levelFmGuid to storey's fmGuid
             const parentStorey = storeyMap.get(space.levelFmGuid);
             if (parentStorey) {
@@ -150,12 +164,20 @@ export default function AppContent() {
             building.children.sort((a: any, b: any) => 
                 (a.commonName || a.name || '').localeCompare(b.commonName || b.name || '', undefined, { numeric: true })
             );
-            // Sort spaces within storeys
+            // Sort spaces and assets within storeys
             building.children.forEach((storey: any) => {
                 if (storey.children) {
                     storey.children.sort((a: any, b: any) => 
                         (a.commonName || a.name || '').localeCompare(b.commonName || b.name || '', undefined, { numeric: true })
                     );
+                     // Sort assets within spaces
+                    storey.children.forEach((space: any) => {
+                        if (space.children) {
+                            space.children.sort((a: any, b: any) => 
+                                (a.commonName || a.name || '').localeCompare(b.commonName || b.name || '', undefined, { numeric: true })
+                            );
+                        }
+                    });
                 }
             });
         });
@@ -183,15 +205,16 @@ export default function AppContent() {
                 return;
             }
 
-            // Fetch all objects needed for navigator tree (Building, Storey, Space)
+            // Fetch all objects needed for navigator tree
             const allObjectsForNav = await fetchAssetPlusData([
                 ["category", "=", "Building"], "or", 
                 ["category", "=", "Building Storey"], "or",
-                ["category", "=", "Space"]
+                ["category", "=", "Space"], "or",
+                ["category", "=", "Door"]
             ]);
             setAllData(allObjectsForNav); // Keep all data available if needed elsewhere
 
-            // Fetch all spaces separately to calculate room counts for buildings
+            // Extract different categories for processing
             const spaces = allObjectsForNav.filter(item => item.category === 'Space');
             const storeys = allObjectsForNav.filter(item => item.category === 'Building Storey');
 
@@ -368,3 +391,5 @@ export default function AppContent() {
         </AppContext.Provider>
     );
 }
+
+    

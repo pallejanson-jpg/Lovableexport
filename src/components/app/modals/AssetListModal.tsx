@@ -109,13 +109,13 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
             <div className={`fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
                 <div className="bg-zinc-900 border border-zinc-800 w-full max-w-4xl rounded-2xl flex flex-col max-h-[85vh] shadow-2xl text-white">
                     <div className="p-4 border-b border-zinc-800 flex flex-col sm:flex-row justify-between items-center shrink-0 gap-2">
-                        <h2 className="text-lg font-bold flex items-center gap-3"><Package size={18} className="text-blue-500"/>Assets för {facility?.name}</h2>
+                        <h2 className="text-lg font-bold flex items-center gap-3"><Package size={18} className="text-blue-500"/>Doors for {facility?.name}</h2>
                         <div className="flex items-center gap-2 w-full sm:w-auto">
                             <div className="relative flex-1 sm:flex-initial">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14}/>
                                 <input 
                                     className="bg-zinc-950 border border-zinc-700 rounded-lg pl-9 pr-3 py-1.5 text-xs w-full sm:w-56 outline-none focus:border-blue-500"
-                                    placeholder="Filtrera assets..."
+                                    placeholder="Filter doors..."
                                     value={filter}
                                     onChange={(e) => setFilter(e.target.value)}
                                 />
@@ -125,7 +125,7 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                     </div>
                     <div className="flex-1 overflow-auto">
                     {loading ? (
-                        <div className="flex items-center justify-center h-full text-zinc-500 gap-2"><Loader2 className="animate-spin" /> Laddar assets...</div>
+                        <div className="flex items-center justify-center h-full text-zinc-500 gap-2"><Loader2 className="animate-spin" /> Loading doors...</div>
                     ) : (
                         <table className="w-full text-left text-sm table-auto">
                             <thead className="sticky top-0 bg-zinc-950/80 backdrop-blur-sm">
@@ -152,7 +152,7 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                         
                     )}
                      { !loading && sortedAndFilteredAssets.length === 0 && (
-                            <div className="text-center p-12 text-zinc-500">Inga assets hittades.</div>
+                            <div className="text-center p-12 text-zinc-500">Inga dörrar hittades.</div>
                         )}
                     </div>
                 </div>
@@ -161,7 +161,7 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                  <div className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
                     <div className="bg-zinc-900 border border-zinc-800 w-full max-w-2xl rounded-2xl flex flex-col max-h-[85vh] shadow-2xl text-white">
                          <div className="p-4 border-b border-zinc-800 flex justify-between items-center shrink-0">
-                            <h2 className="text-lg font-bold flex items-center gap-3"><Pencil size={18} className="text-blue-500"/>Redigera Asset</h2>
+                            <h2 className="text-lg font-bold flex items-center gap-3"><Pencil size={18} className="text-blue-500"/>Redigera Dörr</h2>
                             <AppButton onClick={() => setEditingAsset(null)} variant="ghost" className="h-8 w-8 p-0"><XIcon size={20} /></AppButton>
                         </div>
                         <ScrollArea className="flex-1 p-6">
@@ -185,7 +185,7 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                         </ScrollArea>
                         <div className="p-4 border-t border-zinc-800 flex justify-end gap-3 shrink-0">
                             <AppButton onClick={() => setEditingAsset(null)} variant="ghost">Avbryt</AppButton>
-                            <AppButton onClick={() => handleSaveAsset(editingAsset)} variant="primary" className="gap-2"><Save size={16}/> Spara Asset</AppButton>
+                            <AppButton onClick={() => handleSaveAsset(editingAsset)} variant="primary" className="gap-2"><Save size={16}/> Spara dörr</AppButton>
                         </div>
                     </div>
                 </div>
@@ -199,3 +199,6 @@ export default AssetListModal;
 
 
 
+
+
+    
