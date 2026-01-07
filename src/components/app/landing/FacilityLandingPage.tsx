@@ -66,7 +66,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     onCreateAsset:(facility:any)=>void,
     onShowDocs:(facility:any)=>void
 }) => {
-    const { theme } = useContext(AppContext);
+    const { theme, allData } = useContext(AppContext);
     const t = THEMES[theme];
     const [isEditing, setIsEditing] = useState(false);
     const [editableFacility, setEditableFacility] = useState(facility);
@@ -76,9 +76,17 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 
     const isBuilding = facility.category === 'Building';
 
+    // Calculate number of rooms for the current storey
+    const storeyRooms = React.useMemo(() => {
+        if (!allData || facility.category !== 'Building Storey') {
+            return 0;
+        }
+        return allData.filter(item => item.category === 'Space' && item.levelFmGuid === facility.fmGuid).length;
+    }, [allData, facility]);
+    
     const kpis = {
         floors: facility.numberOfLevels || 'N/A',
-        rooms: facility.numberOfSpaces || 0,
+        rooms: isBuilding ? (facility.numberOfSpaces || 0) : storeyRooms,
         area: facility.area || 'N/A',
         atemp: '21 450',
         loa: '24 800',
@@ -125,8 +133,8 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     }
 
     const title = facility.name || facility.commonName || 'Unnamed Object';
-    const subTitle = facility.category === 'Building' ? (facility.address || facility.category || 'No Category') : (facility.category || 'No Category');
-    const heroImage = imagePreview || facility.image || (facility.category === 'Building Storey' ? 'https://images.unsplash.com/photo-1588496695222-d8227b6b7994?q=80&w=1600' : 'https://images.unsplash.com/photo-1515263487990-61b07816b324?q=80&w=1600');
+    const subTitle = isBuilding ? (facility.address || facility.category || 'No Category') : (facility.category || 'No Category');
+    const heroImage = imagePreview || facility.image || (isBuilding ? 'https://images.unsplash.com/photo-1515263487990-61b07816b324?q=80&w=1600' : 'https://images.unsplash.com/photo-1588496695222-d8227b6b7994?q=80&w=1600');
 
 
     return (
@@ -202,7 +210,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                              <div className={`${t.card} w-full border ${t.border} rounded-xl p-4 sm:p-6`}>
                                 <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}><BarChart size={16} className="text-green-500"/> Nyckeltal</h3>
                                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                                     <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />
+                                     {isBuilding && <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />}
                                      <KpiCard title="Rum" value={kpis.rooms} icon={DoorClosed} />
                                      <KpiCard title="Area (NTA)" value={`${kpis.area} m²`} icon={LayoutGrid} />
                                      <KpiCard title="Area (Atemp)" value={`${kpis.atemp} m²`} icon={LayoutGrid} />
