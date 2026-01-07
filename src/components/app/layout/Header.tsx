@@ -118,12 +118,12 @@ const Header: React.FC<HeaderProps> = ({
         <>
             <header className={`h-16 border-b ${t.border} flex items-center px-2 sm:px-4 justify-between ${t.bgSec} z-30 shrink-0 sticky top-0`}>
                 <div className="flex items-center gap-1 sm:gap-2">
-                     <AppButton onClick={() => setActiveApp('home')} variant="ghost" className="md:hidden h-10 w-10"> <Home size={20} /> </AppButton>
+                     <AppButton onClick={() => setActiveApp('home')} variant="ghost" className="md:hidden h-10 w-10"> <Home size={20} className="text-sky-500" /> </AppButton>
                      <div className={`flex ${t.card} border ${t.border} rounded-lg p-0.5 gap-0.5`}>
-                        <AppButton title="Portfolio" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={(activeApp === 'portfolio' && viewMode === 'grid') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><LayoutGrid size={16}/></AppButton>
-                        <AppButton title="Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={(activeApp === 'portfolio' && viewMode === 'map') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Globe size={16}/></AppButton>
-                        <AppButton title="Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Network size={16}/></AppButton>
-                        <AppButton title="3D Viewer" onClick={() => setActiveApp('xeokit_3d')} variant={activeApp === 'xeokit_3d' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Cuboid size={16}/></AppButton>
+                        <AppButton title="Portfolio" onClick={() => { setActiveApp('portfolio'); setViewMode('grid'); }} variant={(activeApp === 'portfolio' && viewMode === 'grid') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><LayoutGrid size={16} className="text-green-500"/></AppButton>
+                        <AppButton title="Map" onClick={() => { setActiveApp('portfolio'); setViewMode('map'); }} variant={(activeApp === 'portfolio' && viewMode === 'map') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Globe size={16} className="text-cyan-500"/></AppButton>
+                        <AppButton title="Navigator" onClick={() => setActiveApp('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Network size={16} className="text-blue-500"/></AppButton>
+                        <AppButton title="3D Viewer" onClick={() => setActiveApp('xeokit_3d')} variant={activeApp === 'xeokit_3d' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Cuboid size={16} className="text-purple-500"/></AppButton>
                         {/* New Asset+ Viewer Icon */}
                         <div className="border-l border-zinc-700 mx-1"></div>
                         <AppButton title="Asset+ Viewer" onClick={() => setIsAssetPlusViewerOpen(true)} variant='ghost' className="h-8 w-8 p-0 text-red-500 hover:bg-red-500/10 hover:text-red-500"><Cuboid size={16}/></AppButton>
