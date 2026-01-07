@@ -27,7 +27,7 @@ const ObjectEditModal = ({ isOpen, onClose, object, onSave }: {isOpen:boolean, o
 
     return (
         <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-zinc-900 border border-zinc-800 w-full max-w-4xl rounded-2xl flex flex-col max-h-[90vh] shadow-2xl text-white">
+            <div className="bg-zinc-900 border border-zinc-800 w-full max-w-6xl rounded-2xl flex flex-col max-h-[90vh] shadow-2xl text-white">
                 <div className="p-4 border-b border-zinc-800 flex justify-between items-center shrink-0">
                     <h2 className="text-lg font-bold flex items-center gap-3"><Pencil size={18} className="text-blue-500"/>Redigera {getObjectName()}</h2>
                     <Button onClick={onClose} variant="ghost" className="h-8 w-8 p-0"><XIcon size={20} /></Button>

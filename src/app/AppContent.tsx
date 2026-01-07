@@ -1,4 +1,3 @@
-
 'use client';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { 
@@ -229,7 +228,9 @@ export default function AppContent() {
         allData,
         appConfigs,
         setActiveApp,
-        setViewMode
+        setViewMode,
+        isRightSidebarVisible,
+        toggleRightSidebar
     };
 
     return (
@@ -253,13 +254,11 @@ export default function AppContent() {
                         setActiveApp={setActiveApp}
                         setViewMode={setViewMode}
                         setTheme={setTheme}
-                        theme={theme}
                         setApiConfigOpen={setApiConfigOpen}
                         setMapConfigOpen={setMapConfigOpen}
                         setConfigOpen={setConfigOpen}
                         setSelectedFacility={setSelectedFacility}
                         setEditingObject={setEditingObject}
-                        toggleRightSidebar={toggleRightSidebar}
                     />
                     <main className={`flex-1 relative overflow-auto ${isLight ? 'bg-zinc-100' : 'bg-[#050505]'}`}>
                         <div className="w-full h-full">
@@ -287,9 +286,7 @@ export default function AppContent() {
                                 appConfigs={appConfigs}
                             />
                         </div>
-                        <RightSidebar 
-                            isRightSidebarVisible={isRightSidebarVisible}
-                        />
+                        <RightSidebar />
                     </main>
                 </div>
                 

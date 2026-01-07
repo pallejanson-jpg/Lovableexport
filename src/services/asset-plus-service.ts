@@ -16,6 +16,10 @@ const getAuthToken = async (): Promise<string> => {
         return tokenCache.accessToken;
     }
 
+    if (!ASSET_PLUS_CONFIG.tokenUrl || !ASSET_PLUS_CONFIG.clientId || !ASSET_PLUS_CONFIG.username || !ASSET_PLUS_CONFIG.password) {
+        throw new Error("Asset+ configuration is incomplete. Please check environment variables.");
+    }
+
     const params = new URLSearchParams();
     params.append('grant_type', 'password');
     params.append('client_id', ASSET_PLUS_CONFIG.clientId);
@@ -52,6 +56,10 @@ const getAuthToken = async (): Promise<string> => {
  */
 export async function fetchAssetPlusData(filter: any[]): Promise<any[]> {
     const token = await getAuthToken();
+
+    if (!ASSET_PLUS_CONFIG.apiUrl || !ASSET_PLUS_CONFIG.subscriptionKey) {
+        throw new Error("Asset+ API URL or Subscription Key is not configured.");
+    }
 
     const payload = { 
         outputType: "consolidated", 
@@ -92,6 +100,10 @@ export async function fetchAssetPlusData(filter: any[]): Promise<any[]> {
 export async function updateAssetPlus(data: any): Promise<any> {
     if (!data.fmGuid) {
         throw new Error("fmGuid is required to update an object in Asset+.");
+    }
+
+    if (!ASSET_PLUS_CONFIG.apiUrl || !ASSET_PLUS_CONFIG.subscriptionKey) {
+        throw new Error("Asset+ API URL or Subscription Key is not configured.");
     }
     
     const accessToken = await getAuthToken();

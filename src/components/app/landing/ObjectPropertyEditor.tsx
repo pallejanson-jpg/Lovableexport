@@ -69,7 +69,7 @@ const ObjectPropertyEditor = ({ object, setObject }: { object: any, setObject: (
                         />
                     </div>
                  </div>
-                 <div className="flex-1 rounded-lg overflow-hidden min-h-[200px] bg-zinc-900">
+                 <div className="w-full rounded-lg overflow-hidden bg-zinc-900 aspect-square">
                     <CesiumViewer 
                         facilities={object ? [object] : []}
                         onLocationPick={handleLocationPick}

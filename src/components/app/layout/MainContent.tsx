@@ -127,8 +127,8 @@ const MainContent: React.FC<MainContentProps> = ({
     }
 
     if (activeApp === 'insights') return <InsightsDashboard />;
-    if (activeApp === 'assetplus_3d') {
-        return <XeokitViewer onClose={() => setActiveApp('home')} />;
+    if (activeApp === 'xeokit_3d') {
+        return <XeokitViewer />;
     }
     
     if (selectedFacility) {

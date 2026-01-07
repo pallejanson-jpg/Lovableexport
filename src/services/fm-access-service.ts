@@ -1,14 +1,13 @@
 'use server';
 
-// This is a placeholder config. In a real app, this would come from a secure source.
-// It will be populated from the ApiConfigModal, but we need defaults.
+// This configuration now reads from environment variables for security.
 const FM_ACCESS_CONFIG = {
-    tokenUrl: "https://auth.bim.cloud/auth/realms/swg_demo/protocol/openid-connect/token",
-    apiUrl: "https://api-dev.fma.zone/v2",
-    clientId: "HDCAgent Basic",
-    username: "paljanson@swg.com",
-    password: "Huggej2050!",
-    tenantId: "your-fma-tenant-id" // This might need to be configured
+    tokenUrl: process.env.FMACCESS_TOKEN_URL || '',
+    apiUrl: process.env.FMACCESS_API_URL || '',
+    clientId: process.env.FMACCESS_CLIENT_ID || '',
+    username: process.env.FMACCESS_USERNAME || '',
+    password: process.env.FMACCESS_PASSWORD || '',
+    tenantId: process.env.FMACCESS_TENANT_ID || ''
 };
 
 let tokenCache = {
@@ -27,6 +26,10 @@ let versionCache = {
 const getAuthToken = async (): Promise<string> => {
     if (tokenCache.accessToken && Date.now() < tokenCache.expiresAt) {
         return tokenCache.accessToken;
+    }
+
+    if (!FM_ACCESS_CONFIG.tokenUrl || !FM_ACCESS_CONFIG.clientId || !FM_ACCESS_CONFIG.username || !FM_ACCESS_CONFIG.password) {
+        throw new Error("FM Access configuration is incomplete. Please check environment variables.");
     }
 
     const params = new URLSearchParams();
@@ -65,6 +68,10 @@ const getAuthToken = async (): Promise<string> => {
 const getVersionId = async (token: string): Promise<string> => {
     if (versionCache.versionId && Date.now() < versionCache.expiresAt) {
         return versionCache.versionId;
+    }
+
+    if (!FM_ACCESS_CONFIG.apiUrl) {
+         throw new Error("FM Access API URL is not configured.");
     }
 
     // Correctly construct the URL for the version endpoint.

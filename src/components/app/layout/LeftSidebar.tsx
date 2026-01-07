@@ -15,6 +15,21 @@ interface LeftSidebarProps {
     setSelectedFacility: (facility: any) => void;
 }
 
+// Define a mapping of icon keys to colors
+const ICON_COLORS: Record<string, string> = {
+    home: 'text-sky-500',
+    default: 'text-gray-500', // Fallback color
+    models: 'text-blue-500',
+    bcf: 'text-green-500',
+    documents: 'text-yellow-500',
+    drawings: 'text-indigo-500',
+    calculations: 'text-purple-500',
+    reports: 'text-pink-500',
+    analytics: 'text-cyan-500',
+    settings: 'text-teal-500',
+};
+
+
 const LeftSidebar: React.FC<LeftSidebarProps> = ({
     isSidebarExpanded,
     setIsSidebarExpanded,
@@ -26,6 +41,16 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
     const { theme } = React.useContext(AppContext);
     const t = THEMES[theme];
 
+    // Helper function to get color for an icon
+    const getIconColor = (key: string) => {
+        // For active app, we don't apply a specific color, 
+        // as the button's 'default' variant will handle the styling (e.g., white icon).
+        if (activeApp === key) {
+            return '';
+        }
+        return ICON_COLORS[key] || ICON_COLORS.default;
+    };
+
     return (
         <aside className={`fixed md:static inset-y-0 left-0 z-40 transition-all duration-300 ${isSidebarExpanded ? 'translate-x-0 w-48' : '-translate-x-full md:translate-x-0 md:w-16'} ${t.bgSec} border-r ${t.border} flex flex-col shadow-lg md:shadow-none`}>
             <div className={`p-2 flex h-16 border-b ${t.border} items-center justify-center`}>
@@ -33,14 +58,18 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
             </div>
             <div className={`transition-opacity duration-200 ${isSidebarExpanded ? 'opacity-100' : 'opacity-0 md:opacity-100'}`}>
                 <nav className="flex-1 p-2 space-y-1">
-                    <AppButton onClick={() => { setActiveApp('home'); setSelectedFacility(null); }} variant={activeApp === 'home' ? 'default' : 'ghost'} className={`w-full !justify-start gap-3`} title={isSidebarExpanded ? "" : "Home"}><Home size={18} /><span className={`${!isSidebarExpanded && 'hidden'}`}>Home</span></AppButton>
+                    <AppButton onClick={() => { setActiveApp('home'); setSelectedFacility(null); }} variant={activeApp === 'home' ? 'default' : 'ghost'} className={`w-full !justify-start gap-3`} title={isSidebarExpanded ? "" : "Home"}>
+                        <Home size={18} className={getIconColor('home')} />
+                        <span className={`${!isSidebarExpanded && 'hidden'}`}>Home</span>
+                    </AppButton>
                     <div className={`h-px ${t.border} my-2 mx-1`} />
                     {Object.entries(DEFAULT_APP_CONFIGS).map(([key, cfg]: [string, any]) => {
                         const IconComp = cfg.icon || Box;
                         const currentAppConfig = appConfigs[key] || {};
                         return (
                             <AppButton key={key} onClick={() => { if (cfg.openMode === 'external' && currentAppConfig.url) { window.open(currentAppConfig.url, '_blank'); } else { setActiveApp(key); } }} variant={activeApp === key ? 'default' : 'ghost'} className="w-full !justify-start gap-3" title={isSidebarExpanded ? "" : String(cfg.label)} >
-                                <IconComp size={18} /> <span className={`${!isSidebarExpanded && 'hidden'}`}>{String(cfg.label)}</span>
+                                <IconComp size={18} className={getIconColor(key)} /> 
+                                <span className={`${!isSidebarExpanded && 'hidden'}`}>{String(cfg.label)}</span>
                                 {cfg.openMode === 'external' && <ExternalLink size={12} className={`ml-auto ${!isSidebarExpanded && 'hidden'}`} />}
                             </AppButton>
                         );

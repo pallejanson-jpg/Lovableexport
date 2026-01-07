@@ -1,6 +1,6 @@
 import { BarChart2, Building2, Box, Zap, Archive, Radar } from 'lucide-react';
 
-export const CESIUM_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI3MzYxODRjMi0xMjRhLTQxYWQtYWE1Zi1mMjc3ZjNkOWExYjMiLCJpZCI6MjgyMTIyLCJpYXQiOjE3NDEzMzMwMzB9.Dg4SiqhsUDZNi0qRXDPRziso3xpEkyZYKom_iUGjSLM";
+export const CESIUM_TOKEN = process.env.NEXT_PUBLIC_CESIUM_TOKEN || '';
 
 export const NORDIC_CITIES = [
     { name: "Stockholm", lat: 59.3293, lng: 18.0686 },
