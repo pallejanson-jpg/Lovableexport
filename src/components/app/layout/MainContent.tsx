@@ -126,6 +126,7 @@ const MainContent: React.FC<MainContentProps> = ({
         </div>
     }
 
+    if (activeApp === 'home') return renderHomePage();
     if (activeApp === 'insights') return <InsightsDashboard />;
     if (activeApp === 'xeokit_3d') {
         return <XeokitViewer onClose={() => setActiveApp('portfolio')} />;
@@ -166,9 +167,9 @@ const MainContent: React.FC<MainContentProps> = ({
                                         <div
                                             key={f.fmGuid}
                                             onClick={() => setSelectedFacility(f)}
-                                            className={`w-48 md:w-64 shrink-0 ${t.card} border ${t.border} rounded-lg overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-lg cursor-pointer`}
+                                            className={`w-60 md:w-72 shrink-0 ${t.card} border ${t.border} rounded-lg overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-lg cursor-pointer`}
                                         >
-                                            <div className={`h-28 md:h-36 ${t.card} relative`}>
+                                            <div className={`h-36 md:h-40 ${t.card} relative`}>
                                                 <img
                                                     src={f.image}
                                                     className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
@@ -176,8 +177,8 @@ const MainContent: React.FC<MainContentProps> = ({
                                                 />
                                                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
                                                 <div className="absolute bottom-3 left-3 right-3">
-                                                     <h3 className={`text-sm md:text-base font-bold text-white`}>{f.name}</h3>
-                                                     <p className={`text-[10px] md:text-xs font-sans text-zinc-400 truncate`}>{f.address || 'No address'}</p>
+                                                     <h3 className={`text-base md:text-lg font-bold text-white`}>{f.name}</h3>
+                                                     <p className={`text-xs md:text-sm font-sans text-zinc-400 truncate`}>{f.address || 'No address'}</p>
                                                 </div>
                                             </div>
                                         </div>
@@ -223,3 +224,5 @@ const MainContent: React.FC<MainContentProps> = ({
 }
 
 export default MainContent;
+
+    
