@@ -10,8 +10,10 @@ const UrlConfigModal = ({ isOpen, onClose, configs, onSave }: {isOpen: boolean, 
     const [localConfigs, setLocalConfigs] = useState(configs);
 
     useEffect(() => {
-        setLocalConfigs(configs);
-    }, [configs]);
+        if (isOpen) {
+            setLocalConfigs(configs);
+        }
+    }, [isOpen, configs]);
 
     const handleChange = (appId: string, field: string, value: string) => {
         setLocalConfigs((prev:any) => ({ ...prev, [appId]: { ...prev[appId], [field]: value } }));

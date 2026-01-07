@@ -67,13 +67,39 @@ export default function AppContent() {
     const [navigatorTreeData, setNavigatorTreeData] = useState<any[]>([]);
     
     const [appConfigs, setAppConfigs] = useState(() => {
-        const initialConfigs: Record<string, any> = {};
-        for (const key in DEFAULT_APP_CONFIGS) {
-            const { icon, label, ...serializableConfig } = DEFAULT_APP_CONFIGS[key];
-            initialConfigs[key] = serializableConfig;
+        if (typeof window === 'undefined') {
+            return DEFAULT_APP_CONFIGS;
         }
-        return initialConfigs;
+        try {
+            const savedConfigs = window.localStorage.getItem('appConfigs');
+            if (savedConfigs) {
+                // Merge saved configs with defaults to ensure all keys are present
+                const parsed = JSON.parse(savedConfigs);
+                return { ...DEFAULT_APP_CONFIGS, ...parsed };
+            }
+        } catch (error) {
+            console.error("Failed to load app configs from localStorage", error);
+        }
+        return DEFAULT_APP_CONFIGS;
     });
+
+    const handleSaveAppConfigs = (newConfigs: Record<string, any>) => {
+        try {
+            window.localStorage.setItem('appConfigs', JSON.stringify(newConfigs));
+            setAppConfigs(newConfigs);
+            toast({
+                title: "App Settings Saved",
+                description: "Your application settings have been saved locally.",
+            });
+        } catch (error) {
+             toast({
+                variant: "destructive",
+                title: "Save Failed",
+                description: "Could not save settings to local storage.",
+            });
+        }
+    };
+
 
     const [allData, setAllData] = useState<any[]>([]);
     const [facilities, setFacilities] = useState<any[]>([]);
@@ -300,7 +326,7 @@ export default function AppContent() {
                     selectedFacility={selectedFacility}
                 />
 
-                <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={(c) => setAppConfigs(c)} />
+                <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={handleSaveAppConfigs} />
                 <ApiConfigModal isOpen={isApiConfigOpen} onClose={() => setApiConfigOpen(false)} />
                 <MapConfigModal isOpen={isMapConfigOpen} onClose={() => setMapConfigOpen(false)} />
                 {editingObject && <ObjectEditModal isOpen={!!editingObject} onClose={() => setEditingObject(null)} object={editingObject} onSave={handleSaveObject} />}
