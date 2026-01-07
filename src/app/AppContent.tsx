@@ -120,7 +120,7 @@ export default function AppContent() {
         setIsLoadingData(true);
         try {
             // Fetch ALL objects by passing an empty filter
-            const initialObjects = await fetchAssetPlusData([]);
+            const initialObjects = await fetchAssetPlusData([["category", "=", "Building"], "or", ["category", "=", "Building Storey"]]);
             
             if (!initialObjects || initialObjects.length === 0) {
                  toast({
