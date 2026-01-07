@@ -119,27 +119,27 @@ export default function AppContent() {
     const fetchInitialData = useCallback(async () => {
         setIsLoadingData(true);
         try {
-            // Fetch all object types necessary for the portfolio and navigator
-            const allObjects = await fetchAssetPlusData([]);
+            // Fetch only buildings for the main portfolio view
+            const buildings = await fetchAssetPlusData([["category", "=", "Building"]]);
             
-            if (!allObjects || allObjects.length === 0) {
+            if (!buildings || buildings.length === 0) {
                  toast({
                     variant: "default",
-                    title: "Inga objekt hittades",
-                    description: "API-anropet lyckades men returnerade inga objekt. Kontrollera API-konfigurationen.",
+                    title: "Inga byggnader hittades",
+                    description: "API-anropet returnerade inga byggnader. Kontrollera API-konfigurationen.",
                 });
                 setFacilities([]);
                 setGroupedFacilities({});
-                setNavigatorTreeData([]);
-                setIsLoadingData(false);
-                return;
+                setNavigatorTreeData([]); // Clear tree data if no buildings
+                return; // Early exit
             }
             
-            setAllData(allObjects); 
+            // Set allData which is used by other parts, including navigator
+            const allObjectsForNav = await fetchAssetPlusData([["category", "=", "Building"], "or", ["category", "=", "Building Storey"]]);
+            setAllData(allObjectsForNav);
             
-            const buildings = allObjects.filter(item => item.category === 'Building');
-            const storeys = allObjects.filter(item => item.category === 'Building Storey');
-            const spaces = allObjects.filter(item => item.category === 'Space');
+            const spaces = await fetchAssetPlusData([["objectType", "=", 3]]);
+            const storeys = allObjectsForNav.filter(item => item.category === 'Building Storey');
 
             const facilitiesWithData = buildings.map((f:any) => {
                 const buildingStoreys = storeys.filter(s => s.buildingFmGuid === f.fmGuid);
@@ -168,7 +168,7 @@ export default function AppContent() {
             }, {});
             setGroupedFacilities(grouped);
 
-            const constructedTree = buildNavigatorTree(allObjects);
+            const constructedTree = buildNavigatorTree(allObjectsForNav);
             setNavigatorTreeData(constructedTree);
 
         } catch (e: any) {
@@ -178,7 +178,7 @@ export default function AppContent() {
                 description: e.message || 'Unknown error fetching data',
             });
         } finally {
-            setIsLoading(false);
+            setIsLoadingData(false);
         }
     }, [toast, buildNavigatorTree]);
 
