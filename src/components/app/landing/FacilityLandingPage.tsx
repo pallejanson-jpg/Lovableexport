@@ -80,6 +80,9 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
         floors: facility.numberOfLevels || 'N/A',
         rooms: facility.numberOfSpaces || 0,
         area: facility.area || 'N/A',
+        atemp: '21 450',
+        loa: '24 800',
+        bia: '29 300'
     };
 
     const handleSave = () => {
@@ -129,14 +132,14 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     return (
          <div className={`absolute inset-0 z-40 ${t.bg} flex flex-col animate-in fade-in duration-300`}>
             <header className="relative w-full shrink-0 p-4 sm:p-6 md:p-8 flex justify-between items-start gap-8">
-                <div>
-                    <h1 className={`text-2xl md:text-4xl font-bold ${t.text}`}>{title}</h1>
+                <div className="flex-1 min-w-0">
+                    <h1 className={`text-2xl md:text-4xl font-bold ${t.text} truncate`}>{title}</h1>
                     <div className={`flex items-center gap-2 text-sm ${t.textSec} mt-1`}>
                         <MapPin size={14} className="text-blue-400"/> 
-                        <span>{subTitle}</span>
+                        <span className="truncate">{subTitle}</span>
                     </div>
                 </div>
-                 <div className="relative h-40 md:h-64 lg:h-80 w-full md:w-1/2 max-w-2xl rounded-lg overflow-hidden border-2 border-zinc-700/50 shadow-lg">
+                 <div className="relative h-40 md:h-64 lg:h-80 w-1/2 max-w-xl rounded-2xl overflow-hidden border-2 border-zinc-700/50 shadow-lg">
                     <img src={heroImage} className="w-full h-full object-cover" alt="Object hero" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                 </div>
@@ -198,10 +201,13 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                          {(!isEditing) && (
                              <div className={`${t.card} w-full border ${t.border} rounded-xl p-4 sm:p-6`}>
                                 <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}><BarChart size={16} className="text-green-500"/> Nyckeltal</h3>
-                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                                      <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />
                                      <KpiCard title="Rum" value={kpis.rooms} icon={DoorClosed} />
                                      <KpiCard title="Area (NTA)" value={`${kpis.area} m²`} icon={LayoutGrid} />
+                                     <KpiCard title="Area (Atemp)" value={`${kpis.atemp} m²`} icon={LayoutGrid} />
+                                     <KpiCard title="Area (LOA)" value={`${kpis.loa} m²`} icon={LayoutGrid} />
+                                     <KpiCard title="Area (BIA)" value={`${kpis.bia} m²`} icon={LayoutGrid} />
                                 </div>
                             </div>
                          )}
@@ -241,5 +247,3 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 };
 
 export default FacilityLandingPage;
-
-    
