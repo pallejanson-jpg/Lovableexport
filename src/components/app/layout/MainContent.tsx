@@ -147,7 +147,6 @@ const MainContent: React.FC<MainContentProps> = ({
             />
         );
     }
-    if (activeApp === 'home') return renderHomePage();
     if (activeApp === 'portfolio') {
         if (viewMode === 'map' || viewMode === '360' || viewMode === '2d') return <CesiumViewer facilities={facilities} onSearchAndZoom={zoomTarget} viewMode={viewMode} activeFacility={selectedFacility} onSelectFacility={setSelectedFacility} />;
         return (
@@ -167,9 +166,9 @@ const MainContent: React.FC<MainContentProps> = ({
                                         <div
                                             key={f.fmGuid}
                                             onClick={() => setSelectedFacility(f)}
-                                            className={`w-40 md:w-52 shrink-0 ${t.card} border ${t.border} rounded-lg overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-lg cursor-pointer`}
+                                            className={`w-48 md:w-64 shrink-0 ${t.card} border ${t.border} rounded-lg overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-lg cursor-pointer`}
                                         >
-                                            <div className={`h-24 md:h-28 ${t.card} relative`}>
+                                            <div className={`h-28 md:h-36 ${t.card} relative`}>
                                                 <img
                                                     src={f.image}
                                                     className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
