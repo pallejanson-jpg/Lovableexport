@@ -20,6 +20,7 @@ import { getRandomImage, getRandomizedCoordinates } from '@/lib/app-utils';
 import { fetchAssetPlusData } from '@/services/asset-plus-service';
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from 'lucide-react';
+import Script from 'next/script';
 
 import Header from '@/components/app/layout/Header';
 import LeftSidebar from '@/components/app/layout/LeftSidebar';
@@ -118,16 +119,14 @@ export default function AppContent() {
     const fetchInitialData = useCallback(async () => {
         setIsLoadingData(true);
         try {
-            const initialObjects = await fetchAssetPlusData([
-                ["category", "=", "Building"], "or", 
-                ["category", "=", "Building Storey"]
-            ]);
+            // Fetch ALL objects by passing an empty filter
+            const initialObjects = await fetchAssetPlusData([]);
             
             if (!initialObjects || initialObjects.length === 0) {
                  toast({
                     variant: "default",
-                    title: "Inga byggnader hittades",
-                    description: "API-anropet lyckades men returnerade inga byggnader. Kontrollera API-konfigurationen.",
+                    title: "Inga objekt hittades",
+                    description: "API-anropet lyckades men returnerade inga objekt. Kontrollera API-konfigurationen.",
                 });
                 setFacilities([]);
                 setGroupedFacilities({});
