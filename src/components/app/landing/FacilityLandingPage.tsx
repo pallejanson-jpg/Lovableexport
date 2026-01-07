@@ -134,7 +134,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 
     const title = facility.name || facility.commonName || 'Unnamed Object';
     const subTitle = isBuilding ? (facility.address || facility.category || 'No Category') : (facility.category || 'No Category');
-    const heroImage = imagePreview || facility.image || (isBuilding ? 'https://images.unsplash.com/photo-1515263487990-61b07816b324?q=80&w=1600' : 'https://images.unsplash.com/photo-1588496695222-d8227b6b7994?q=80&w=1600');
+    const heroImage = imagePreview || facility.image || (isBuilding ? 'https://images.unsplash.com/photo-1515263487990-61b07816b324?q=80&w=1600' : 'https://images.unsplash.com/photo-1611048264355-27a69db69042?q=80&w=1600');
 
 
     return (
