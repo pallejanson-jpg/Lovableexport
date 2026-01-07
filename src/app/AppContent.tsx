@@ -124,6 +124,7 @@ export default function AppContent() {
         });
 
         spaces.forEach(space => {
+            // This is the correct logic: Match space's levelFmGuid to storey's fmGuid
             const parentStorey = storeyMap.get(space.levelFmGuid);
             if (parentStorey) {
                 parentStorey.children.push(space);
