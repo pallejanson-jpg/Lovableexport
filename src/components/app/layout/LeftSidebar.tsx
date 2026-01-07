@@ -19,14 +19,12 @@ interface LeftSidebarProps {
 const ICON_COLORS: Record<string, string> = {
     home: 'text-sky-500',
     default: 'text-gray-500', // Fallback color
-    models: 'text-blue-500',
-    bcf: 'text-green-500',
-    documents: 'text-yellow-500',
-    drawings: 'text-indigo-500',
-    calculations: 'text-purple-500',
-    reports: 'text-pink-500',
-    analytics: 'text-cyan-500',
-    settings: 'text-teal-500',
+    insights: 'text-green-500',
+    fma_plus: 'text-blue-500',
+    asset_plus: 'text-purple-500',
+    iot: 'text-yellow-500',
+    original_archive: 'text-indigo-500',
+    radar: 'text-pink-500',
 };
 
 
