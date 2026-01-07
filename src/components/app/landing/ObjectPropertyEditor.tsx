@@ -15,6 +15,7 @@ const ObjectPropertyEditor = ({ object, setObject }: { object: any, setObject: (
     
     // Properties that should NOT be shown in the detailed Asset+ editor
     const basicProperties = new Set(['name', 'address', 'image', 'area', 'numberOfLevels', 'numberOfSpaces', 'coordinates']);
+    const isSpace = object.category === 'Space';
 
     const editableProperties = Object.entries(object).filter(([key]) => {
         const value = object[key];
@@ -25,7 +26,7 @@ const ObjectPropertyEditor = ({ object, setObject }: { object: any, setObject: (
     return (
         <div className="flex flex-col md:flex-row min-h-0 gap-6">
             {/* Properties List */}
-            <div className="w-full md:w-2/3 space-y-4">
+            <div className={`w-full ${isSpace ? '' : 'md:w-2/3'} space-y-4`}>
                 {editableProperties.length > 0 ? editableProperties.map(([key, value]) => {
                     const isReadOnly = key.toLowerCase().includes('guid') || ['objectType', 'id', 'buildingBimObjectId'].includes(key);
                     
@@ -48,36 +49,38 @@ const ObjectPropertyEditor = ({ object, setObject }: { object: any, setObject: (
                 )}
             </div>
             
-            {/* Map and Coordinates */}
-            <div className="w-full md:w-1/3 flex flex-col gap-4">
-                 <h3 className="text-sm font-bold text-zinc-400 flex items-center gap-2"><MapPin size={14}/> Position</h3>
-                 <div className="grid grid-cols-2 gap-4">
-                    <div>
-                        <label className="text-[10px] uppercase font-bold text-zinc-500">Latitude</label>
-                        <input 
-                            className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm" 
-                            value={object.coordinates?.lat || ''} 
-                            onChange={(e) => handleLocationPick({ ...(object.coordinates || {}), lat: parseFloat(e.target.value) })}
+            {/* Map and Coordinates - Only show if not a space */}
+            {!isSpace && (
+                <div className="w-full md:w-1/3 flex flex-col gap-4">
+                     <h3 className="text-sm font-bold text-zinc-400 flex items-center gap-2"><MapPin size={14}/> Position</h3>
+                     <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="text-[10px] uppercase font-bold text-zinc-500">Latitude</label>
+                            <input 
+                                className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm" 
+                                value={object.coordinates?.lat || ''} 
+                                onChange={(e) => handleLocationPick({ ...(object.coordinates || {}), lat: parseFloat(e.target.value) })}
+                            />
+                        </div>
+                        <div>
+                            <label className="text-[10px] uppercase font-bold text-zinc-500">Longitude</label>
+                            <input 
+                                className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm" 
+                                value={object.coordinates?.lng || ''} 
+                                onChange={(e) => handleLocationPick({ ...(object.coordinates || {}), lng: parseFloat(e.target.value) })}
+                            />
+                        </div>
+                     </div>
+                     <div className="w-full rounded-lg overflow-hidden bg-zinc-900 aspect-square">
+                        <CesiumViewer 
+                            facilities={object ? [object] : []}
+                            onLocationPick={handleLocationPick}
+                            enablePicker={true}
+                            initialCoordinates={object.coordinates}
                         />
-                    </div>
-                    <div>
-                        <label className="text-[10px] uppercase font-bold text-zinc-500">Longitude</label>
-                        <input 
-                            className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm" 
-                            value={object.coordinates?.lng || ''} 
-                            onChange={(e) => handleLocationPick({ ...(object.coordinates || {}), lng: parseFloat(e.target.value) })}
-                        />
-                    </div>
-                 </div>
-                 <div className="w-full rounded-lg overflow-hidden bg-zinc-900 aspect-square">
-                    <CesiumViewer 
-                        facilities={object ? [object] : []}
-                        onLocationPick={handleLocationPick}
-                        enablePicker={true}
-                        initialCoordinates={object.coordinates}
-                    />
-                 </div>
-            </div>
+                     </div>
+                </div>
+            )}
         </div>
     );
 };
