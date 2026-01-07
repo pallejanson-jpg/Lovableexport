@@ -13,6 +13,7 @@ import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
 import { AppContext } from '@/context/AppContext';
 import XeokitViewer from '../views/XeokitViewer';
 import type { GroupedFacilities } from '@/lib/types';
+import { useToast } from '@/hooks/use-toast';
 
 interface MainContentProps {
     activeApp: string;
@@ -62,7 +63,8 @@ const MainContent: React.FC<MainContentProps> = ({
     appConfigs
 }) => {
     const router = useRouter();
-    const { theme, setActiveApp } = useContext(AppContext);
+    const { toast } = useToast();
+    const { theme, setActiveApp, setViewMode } = useContext(AppContext);
     const t = THEMES[theme];
 
     const handleLogin = () => {
@@ -77,6 +79,32 @@ const MainContent: React.FC<MainContentProps> = ({
         }
     };
     
+    const handleOpen360 = (siteId?: string) => {
+        const radarConfig = appConfigs['radar'];
+        if (!radarConfig || !radarConfig.url) {
+            toast({
+                variant: 'destructive',
+                title: '360+ URL saknas',
+                description: 'Konfigurera URL för 360+ (Radar) i App Config.',
+            });
+            return;
+        }
+
+        let url = radarConfig.url;
+        if (siteId) {
+            // Replace a placeholder or append the siteId.
+            // This assumes the URL is something like "https://360.example.com/site/{siteId}"
+            // Or we can just append it as a query parameter.
+            if (url.includes('{siteId}')) {
+                 url = url.replace('{siteId}', siteId);
+            } else {
+                 url = `${url}?site_id=${siteId}`;
+            }
+        }
+        
+        window.open(url, '_blank');
+    };
+
     const renderHomePage = () => (
         <div className="w-full h-full relative flex items-center justify-center">
             <div 
@@ -140,7 +168,7 @@ const MainContent: React.FC<MainContentProps> = ({
                 onEdit={(f:any) => setEditingObject(f)}
                 onOpenMap={() => { setActiveApp('portfolio'); setViewMode('map'); setZoomTarget(selectedFacility.coordinates); setSelectedFacility(null); }}
                 onOpenNavigator={(f:any) => { setActiveApp('navigation'); setSelectedFacility(null); }}
-                onOpen360={() => { setActiveApp('portfolio'); setViewMode('360'); setSelectedFacility(null); }}
+                onOpen360={handleOpen360}
                 onShowAssets={openAssetList}
                 onShowRooms={openRoomList}
                 onCreateAsset={openCreateAsset}
@@ -167,9 +195,9 @@ const MainContent: React.FC<MainContentProps> = ({
                                         <div
                                             key={f.fmGuid}
                                             onClick={() => setSelectedFacility(f)}
-                                            className={`w-60 md:w-72 shrink-0 ${t.card} border ${t.border} rounded-lg overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-lg cursor-pointer`}
+                                            className={`w-72 md:w-80 shrink-0 ${t.card} border ${t.border} rounded-lg overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-lg cursor-pointer`}
                                         >
-                                            <div className={`h-36 md:h-40 ${t.card} relative`}>
+                                            <div className={`h-40 md:h-48 ${t.card} relative`}>
                                                 <img
                                                     src={f.image}
                                                     className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
@@ -177,8 +205,8 @@ const MainContent: React.FC<MainContentProps> = ({
                                                 />
                                                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
                                                 <div className="absolute bottom-3 left-3 right-3">
-                                                     <h3 className={`text-base md:text-lg font-bold text-white`}>{f.name}</h3>
-                                                     <p className={`text-xs md:text-sm font-sans text-zinc-400 truncate`}>{f.address || 'No address'}</p>
+                                                     <h3 className={`text-lg md:text-xl font-bold text-white`}>{f.name}</h3>
+                                                     <p className={`text-sm md:text-base font-sans text-zinc-400 truncate`}>{f.address || 'No address'}</p>
                                                 </div>
                                             </div>
                                         </div>

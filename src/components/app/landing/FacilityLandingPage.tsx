@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useCallback, useContext } from 'react';
-import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers, Save, FileText } from 'lucide-react';
+import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers, Save, FileText, UploadCloud } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { Button } from '@/components/ui/button';
@@ -31,7 +31,7 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
     onOpenNavigator:(facility:any)=>void, 
     onShowAssets:(facility:any)=>void,
     onShowRooms:(facility:any)=>void,
-    onOpen360:()=>void,
+    onOpen360:(siteId?: string)=>void,
     onToggle3D: () => void;
     onShowDocs: (facility: any) => void;
 }) => {
@@ -48,7 +48,7 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
                 <AppButton variant="ghost" onClick={() => onShowDocs(facility)} className="!justify-start sm:!justify-center gap-2"><FileText size={14}/> Docs+</AppButton>
                 <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)} className="!justify-start sm:!justify-center gap-2"><Network size={14}/> Navigator</AppButton>
                 <AppButton variant="ghost" onClick={onToggle3D} className="!justify-start sm:!justify-center gap-2"><Cuboid size={14}/> 3D</AppButton>
-                <AppButton variant="ghost" onClick={onOpen360} className="!justify-start sm:!justify-center gap-2"><View size={14}/> 360+</AppButton>
+                <AppButton variant="ghost" onClick={() => onOpen360(facility.siteId)} className="!justify-start sm:!justify-center gap-2"><View size={14}/> 360+</AppButton>
             </div>
         </div>
     )
@@ -60,7 +60,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     onEdit:(facility:any)=>void, 
     onOpenMap:()=>void, 
     onOpenNavigator:(facility:any)=>void, 
-    onOpen360:()=>void, 
+    onOpen360:(siteId?: string)=>void, 
     onShowAssets:(facility:any)=>void,
     onShowRooms:(facility:any)=>void,
     onCreateAsset:(facility:any)=>void,
@@ -71,6 +71,8 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     const [isEditing, setIsEditing] = useState(false);
     const [editableFacility, setEditableFacility] = useState(facility);
     const [show3D, setShow3D] = useState(false);
+    const [imagePreview, setImagePreview] = useState<string | null>(facility?.image || null);
+
 
     const isBuilding = facility.category === 'Building';
 
@@ -81,18 +83,39 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     };
 
     const handleSave = () => {
-        onEdit(editableFacility);
+        // Om en ny bild har förhandsvisats men inte sparats som URL än
+        if (imagePreview && imagePreview !== editableFacility.image) {
+            onEdit({ ...editableFacility, image: imagePreview });
+        } else {
+            onEdit(editableFacility);
+        }
         setIsEditing(false);
     };
 
     const handleCancel = () => {
         setEditableFacility(facility); // Reset changes
+        setImagePreview(facility?.image || null);
         setIsEditing(false);
     };
 
     const handlePropertyChange = useCallback((key: string, value: any) => {
         setEditableFacility((prev: any) => ({ ...prev, [key]: value }));
     }, []);
+
+    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files && e.target.files[0]) {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                const result = reader.result as string;
+                setImagePreview(result);
+                // We'll save this as a data URL for now. 
+                // A real implementation would upload this and get back a URL.
+                handlePropertyChange('image', result);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
     
     if (show3D) {
         return <XeokitViewer onClose={() => setShow3D(false)} />;
@@ -100,12 +123,12 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 
     const title = facility.name || facility.commonName || 'Unnamed Object';
     const subTitle = facility.category === 'Building' ? (facility.address || facility.category || 'No Category') : (facility.category || 'No Category');
-    const heroImage = facility.image || (facility.category === 'Building Storey' ? 'https://images.unsplash.com/photo-1588496695222-d8227b6b7994?q=80&w=1600' : 'https://images.unsplash.com/photo-1515263487990-61b07816b324?q=80&w=1600');
+    const heroImage = imagePreview || facility.image || (facility.category === 'Building Storey' ? 'https://images.unsplash.com/photo-1588496695222-d8227b6b7994?q=80&w=1600' : 'https://images.unsplash.com/photo-1515263487990-61b07816b324?q=80&w=1600');
 
 
     return (
          <div className={`absolute inset-0 z-40 ${t.bg} flex flex-col animate-in fade-in duration-300`}>
-            <header className="relative w-full shrink-0 p-4 sm:p-6 md:p-8 flex justify-between items-start">
+            <header className="relative w-full shrink-0 p-4 sm:p-6 md:p-8 flex justify-between items-start gap-8">
                 <div>
                     <h1 className={`text-2xl md:text-4xl font-bold ${t.text}`}>{title}</h1>
                     <div className={`flex items-center gap-2 text-sm ${t.textSec} mt-1`}>
@@ -113,7 +136,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                         <span>{subTitle}</span>
                     </div>
                 </div>
-                 <div className="relative h-48 w-1/2 max-w-2xl hidden md:block rounded-lg overflow-hidden border-2 border-zinc-700/50 shadow-lg">
+                 <div className="relative h-40 md:h-64 w-full md:w-1/2 max-w-2xl rounded-lg overflow-hidden border-2 border-zinc-700/50 shadow-lg">
                     <img src={heroImage} className="w-full h-full object-cover" alt="Object hero" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                 </div>
@@ -148,9 +171,26 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                                     </div>
                                 </div>
                                 {isEditing && (
-                                     <div>
-                                        <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Bild-URL</label>
-                                        <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.image} onChange={e => handlePropertyChange('image', e.target.value)} />
+                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-zinc-800">
+                                        <div>
+                                            <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Site ID (för 360+)</label>
+                                            <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.siteId || ''} onChange={e => handlePropertyChange('siteId', e.target.value)} placeholder="t.ex. 12345" />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Bild</label>
+                                            <div className="aspect-video bg-zinc-950 border-2 border-dashed border-zinc-800 rounded-md flex flex-col items-center justify-center text-zinc-600 relative overflow-hidden">
+                                                {imagePreview ? (
+                                                     <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
+                                                ) : (
+                                                    <p className="text-xs">Ingen bild vald</p>
+                                                )}
+                                                 <label htmlFor="image-upload" className="absolute inset-0 bg-black/50 opacity-0 hover:opacity-100 flex flex-col items-center justify-center cursor-pointer transition-opacity">
+                                                    <UploadCloud size={24} />
+                                                    <p className="text-xs font-semibold mt-1">Ladda upp bild</p>
+                                                </label>
+                                                <input id="image-upload" type="file" className="hidden" accept="image/*" onChange={handleImageUpload} />
+                                             </div>
+                                        </div>
                                     </div>
                                 )}
                             </div>
