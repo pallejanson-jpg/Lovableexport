@@ -113,7 +113,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                         <span>{subTitle}</span>
                     </div>
                 </div>
-                 <div className="relative h-32 w-1/3 max-w-md hidden md:block rounded-lg overflow-hidden border-2 border-zinc-700/50 shadow-lg">
+                 <div className="relative h-48 w-1/2 max-w-2xl hidden md:block rounded-lg overflow-hidden border-2 border-zinc-700/50 shadow-lg">
                     <img src={heroImage} className="w-full h-full object-cover" alt="Object hero" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                 </div>
@@ -200,3 +200,5 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 };
 
 export default FacilityLandingPage;
+
+    

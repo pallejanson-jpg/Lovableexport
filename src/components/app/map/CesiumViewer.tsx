@@ -24,7 +24,7 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
         const labelOffset = -1 * (64 * scale + 10);
         
         const billboardGraphics = {
-            image: `data:image/svg+xml;charset=utf-8, ...`,
+            image: `data:image/svg+xml;charset=utf-8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="48" height="48" fill="rgba(59, 130, 246, 0.9)" stroke="white" stroke-width="1"><path d="M12 2C7.03 2 3 6.03 3 11c0 2.89 1.45 5.73 4 7.64V22l5-3 5 3v-3.36c2.55-1.91 4-4.75 4-7.64 0-4.97-4.03-9-9-9z"/></svg>')}`,
             verticalOrigin: (window as any).Cesium.VerticalOrigin.BOTTOM,
             heightReference: (window as any).Cesium.HeightReference.CLAMP_TO_GROUND, 
             scale: scale,
@@ -256,3 +256,5 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
 };
 
 export default CesiumViewer;
+
+    
