@@ -22,7 +22,7 @@ const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix, onShowD
     const [forceOpen, setForceOpen] = useState<boolean | null>(null);
     const [viewing3D, setViewing3D] = useState<boolean>(false);
     const { toast } = useToast();
-    const { theme } = useContext(AppContext);
+    const { theme, appConfigs } = useContext(AppContext);
     const t = THEMES[theme];
 
     const handleActionClick = async (action: string, node: any) => {
@@ -59,6 +59,34 @@ const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix, onShowD
                 } else {
                      toast({ variant: 'destructive', title: "3D View Unavailable", description: "3D views are only available for buildings." });
                 }
+                break;
+            case '360':
+                const siteId = node.siteId;
+                const radarConfig = appConfigs['radar'];
+                if (!radarConfig || !radarConfig.url) {
+                    toast({
+                        variant: 'destructive',
+                        title: '360+ URL saknas',
+                        description: 'Konfigurera URL för 360+ (Radar) i App Config.',
+                    });
+                    return;
+                }
+                if (!siteId) {
+                    toast({
+                        variant: "destructive",
+                        title: "Site ID saknas",
+                        description: "Det finns inget Site ID registrerat för detta objekt. Redigera objektet och lägg till ett Site ID.",
+                    });
+                    return;
+                }
+
+                let url = radarConfig.url;
+                if (url.includes('{siteId}')) {
+                    url = url.replace('{siteId}', siteId);
+                } else {
+                    url = `${url}?site_id=${siteId}`;
+                }
+                window.open(url, '_blank');
                 break;
             default:
                 toast({ title: `Action: ${action}`, description: `Action '${action}' on ${node.commonName} is not yet implemented.` });

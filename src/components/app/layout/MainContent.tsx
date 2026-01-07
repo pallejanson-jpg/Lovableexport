@@ -90,16 +90,23 @@ const MainContent: React.FC<MainContentProps> = ({
             return;
         }
 
+        if (!siteId) {
+            toast({
+                variant: "destructive",
+                title: "Site ID saknas",
+                description: "Det finns inget Site ID registrerat för detta objekt. Redigera objektet och lägg till ett Site ID för att aktivera 360+.",
+            });
+            return;
+        }
+
         let url = radarConfig.url;
-        if (siteId) {
-            // Replace a placeholder or append the siteId.
-            // This assumes the URL is something like "https://360.example.com/site/{siteId}"
-            // Or we can just append it as a query parameter.
-            if (url.includes('{siteId}')) {
-                 url = url.replace('{siteId}', siteId);
-            } else {
-                 url = `${url}?site_id=${siteId}`;
-            }
+        // Replace a placeholder or append the siteId.
+        // This assumes the URL is something like "https://360.example.com/site/{siteId}"
+        // Or we can just append it as a query parameter.
+        if (url.includes('{siteId}')) {
+             url = url.replace('{siteId}', siteId);
+        } else {
+             url = `${url}?site_id=${siteId}`;
         }
         
         window.open(url, '_blank');
@@ -190,12 +197,12 @@ const MainContent: React.FC<MainContentProps> = ({
                         Object.entries(groupedFacilities).map(([siteName, buildings]) => (
                             <div key={siteName}>
                                 <h2 className={`text-lg font-bold tracking-tight ${t.text}`}>{siteName}</h2>
-                                <div className="flex overflow-x-auto gap-4 sm:gap-6 py-4 -mb-4 scrollbar-thin">
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mt-4">
                                     {buildings.map((f: any) => (
                                         <div
                                             key={f.fmGuid}
                                             onClick={() => setSelectedFacility(f)}
-                                            className={`w-72 md:w-80 lg:w-96 shrink-0 ${t.card} border ${t.border} rounded-lg overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-lg cursor-pointer`}
+                                            className={`${t.card} border ${t.border} rounded-lg overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-lg cursor-pointer`}
                                         >
                                             <div className={`h-48 md:h-56 lg:h-64 ${t.card} relative`}>
                                                 <img
