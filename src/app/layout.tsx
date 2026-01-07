@@ -2,6 +2,7 @@
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { FirebaseClientProvider } from '@/firebase';
+import Script from 'next/script';
 
 export default function RootLayout({
   children,
@@ -17,7 +18,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet" />
         <link rel="stylesheet" href="https://unpkg.com/devextreme@23.2.3/dist/css/dx.light.css" />
-        <script src="https://cdn.jsdelivr.net/npm/@xeokit/xeokit-sdk/dist/xeokit-sdk.es.min.js" type="module"></script>
+        <link href="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Widgets/widgets.css" rel="stylesheet" />
         <style>{`
           .scrollbar-thin {
             scrollbar-width: thin;
@@ -37,6 +38,7 @@ export default function RootLayout({
         `}</style>
       </head>
       <body className="dx-viewport dx-device-desktop dx-device-generic dx-theme-material dx-theme-material-typography">
+        <Script src="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Cesium.js" strategy="lazyOnload" />
         <FirebaseClientProvider>
           {children}
         </FirebaseClientProvider>

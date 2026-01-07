@@ -1,6 +1,6 @@
 'use client';
-import React, { useRef, useMemo, useEffect } from 'react';
-import { BoxSelect, Video } from 'lucide-react';
+import React, { useRef, useMemo, useEffect, useState } from 'react';
+import { BoxSelect, Video, Loader2, AlertTriangle } from 'lucide-react';
 import { CESIUM_TOKEN } from '@/lib/constants';
 
 const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initialCoordinates, onSearchAndZoom, viewMode = 'map', activeFacility, onSelectFacility }: { facilities: any[], onLocationPick?: any, enablePicker?: boolean, initialCoordinates?: any, onSearchAndZoom?: any, viewMode?: string, activeFacility?: any, onSelectFacility?: any }) => {
@@ -9,6 +9,8 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
     const facilityEntitiesRef = useRef<any>({}); // To keep track of facility entities
     const safeFacilities = useMemo(() => Array.isArray(facilities) ? facilities : [], [facilities]);
     const pickerMarkerId = 'picker-marker';
+    const [isCesiumReady, setIsCesiumReady] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     // Function to add or update a facility's billboard and label
     const addOrUpdateFacilityEntity = (viewer: any, facility: any) => {
@@ -59,24 +61,43 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
 
     useEffect(() => {
         let isMounted = true;
+        let viewer: any = null;
 
         const initCesium = async () => {
-            if (viewerRef.current || !containerRef.current || !(window as any).Cesium) return;
-            
+            if (!containerRef.current) return;
+
             (window as any).Cesium.Ion.defaultAccessToken = CESIUM_TOKEN;
             
             try {
-                const viewer = new (window as any).Cesium.Viewer(containerRef.current!, {
+                viewer = new (window as any).Cesium.Viewer(containerRef.current!, {
                     // ... (viewer options are unchanged)
+                     animation: false,
+                    baseLayerPicker: false,
+                    fullscreenButton: false,
+                    geocoder: false,
+                    homeButton: false,
+                    infoBox: false,
+                    sceneModePicker: false,
+                    selectionIndicator: false,
+                    timeline: false,
+                    navigationHelpButton: false,
+                    scene3DOnly: true,
+                    terrainProvider: await (window as any).Cesium.createWorldTerrainAsync(),
                 });
                 viewerRef.current = viewer;
 
-                 // ... (tileset loading is unchanged)
+                const tileset = await (window as any).Cesium.createOsmBuildingsAsync();
+                viewer.scene.primitives.add(tileset);
 
                 // Click Handler
                 const handler = new (window as any).Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
                 handler.setInputAction((click: any) => {
-                    // ... (picked object logic is unchanged)
+                     const pickedObject = viewer.scene.pick(click.position);
+                    if ((window as any).Cesium.defined(pickedObject) && pickedObject.id?.facilityId && onSelectFacility) {
+                        const facility = safeFacilities.find(f => f.fmGuid === pickedObject.id.facilityId);
+                        if (facility) onSelectFacility(facility);
+                        return; // Stop further processing if an icon was clicked
+                    }
 
                     if (enablePicker) {
                         const cartesian = viewer.camera.pickEllipsoid(click.position, viewer.scene.globe.ellipsoid);
@@ -89,7 +110,6 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
                             
                             if (onLocationPick) onLocationPick(newCoords);
 
-                            // Instantly update the single facility's position on the map
                             if (safeFacilities.length === 1) {
                                 const updatedFacility = { ...safeFacilities[0], coordinates: newCoords };
                                 addOrUpdateFacilityEntity(viewer, updatedFacility);
@@ -107,17 +127,21 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
                         destination: (window as any).Cesium.Cartesian3.fromDegrees(initialCoordinates.lng, initialCoordinates.lat, 1500),
                         duration: 2
                     });
-                } else if (safeFacilities.length === 0) {
+                } else if (safeFacilities.length > 0) {
+                     viewer.flyTo(Object.values(facilityEntitiesRef.current));
+                } else {
                      viewer.camera.flyTo({ destination: (window as any).Cesium.Cartesian3.fromDegrees(16.5, 62.0, 1500000) });
                 }
 
-            } catch (error) { console.error("Cesium error", error); }
+            } catch (error: any) { 
+                console.error("Cesium error", error);
+                setError(error.message || "An unknown error occurred while initializing the map.");
+            }
         }
         
-        if (!(window as any).Cesium) {
-             // ... (script loading logic is unchanged)
-        } else { 
-            initCesium(); 
+        // Wait for Cesium to be ready
+        if (isCesiumReady) {
+            initCesium();
         }
 
         return () => { 
@@ -127,24 +151,36 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
                 viewerRef.current = null; 
             } 
         };
-    }, [onSelectFacility]); // Simplified main dependency array
+    }, [isCesiumReady, onSelectFacility, enablePicker, onLocationPick, initialCoordinates]);
+
+    useEffect(() => {
+        // Poll for the Cesium object on the window
+        if (typeof window !== 'undefined') {
+            const interval = setInterval(() => {
+                if ((window as any).Cesium) {
+                    setIsCesiumReady(true);
+                    clearInterval(interval);
+                }
+            }, 100); // Check every 100ms
+            return () => clearInterval(interval);
+        }
+    }, []);
 
     // Effect to handle dynamic changes to facilities or coordinates
     useEffect(() => {
         const viewer = viewerRef.current;
-        if (!viewer) return;
+        if (!viewer || !isCesiumReady) return;
 
-        // Update entities when facilities array changes
         Object.values(facilityEntitiesRef.current).forEach((entity: any) => viewer.entities.remove(entity));
         facilityEntitiesRef.current = {};
         safeFacilities.forEach(f => addOrUpdateFacilityEntity(viewer, f));
 
-    }, [safeFacilities]);
+    }, [safeFacilities, isCesiumReady]);
     
     // Effect to handle picker state and initial coordinates marker
     useEffect(() => {
         const viewer = viewerRef.current;
-        if (!viewer) return;
+        if (!viewer || !isCesiumReady) return;
 
         const marker = viewer.entities.getById(pickerMarkerId);
         if (enablePicker && initialCoordinates) {
@@ -160,11 +196,63 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
         } else if(marker) {
             viewer.entities.remove(marker);
         }
-    }, [enablePicker, initialCoordinates]);
+    }, [enablePicker, initialCoordinates, isCesiumReady]);
+
+     useEffect(() => {
+        if (onSearchAndZoom && viewerRef.current && isCesiumReady) {
+            viewerRef.current.camera.flyTo({
+                destination: (window as any).Cesium.Cartesian3.fromDegrees(onSearchAndZoom.lng, onSearchAndZoom.lat, 1500),
+                duration: 2
+            });
+        }
+    }, [onSearchAndZoom, isCesiumReady]);
+
+    useEffect(() => {
+        if (viewMode === '360' && activeFacility && activeFacility.coordinates) {
+             const viewer = viewerRef.current;
+             if(viewer && isCesiumReady) {
+                 viewer.camera.flyTo({
+                    destination: (window as any).Cesium.Cartesian3.fromDegrees(activeFacility.coordinates.lng, activeFacility.coordinates.lat, 500),
+                    orientation: {
+                        heading: (window as any).Cesium.Math.toRadians(0),
+                        pitch: (window as any).Cesium.Math.toRadians(-30),
+                    },
+                    duration: 2
+                });
+             }
+        } else if (viewMode === '2d' && activeFacility && activeFacility.coordinates) {
+             const viewer = viewerRef.current;
+             if(viewer && isCesiumReady) {
+                 viewer.camera.flyTo({
+                    destination: (window as any).Cesium.Cartesian3.fromDegrees(activeFacility.coordinates.lng, activeFacility.coordinates.lat, 1000),
+                    orientation: {
+                        heading: (window as any).Cesium.Math.toRadians(0),
+                        pitch: (window as any).Cesium.Math.toRadians(-90),
+                    },
+                    duration: 2
+                });
+             }
+        }
+    }, [viewMode, activeFacility, isCesiumReady]);
 
 
-    // ... (rest of the component is unchanged)
-    return <div ref={containerRef} className="w-full h-full rounded-xl overflow-hidden shadow-2xl bg-zinc-900" />;
+    return (
+        <div ref={containerRef} className="w-full h-full rounded-xl overflow-hidden shadow-2xl bg-zinc-900 relative">
+            {!isCesiumReady && !error && (
+                <div className="absolute inset-0 flex items-center justify-center bg-zinc-900/80 z-10 text-white gap-3">
+                    <Loader2 className="animate-spin" />
+                    Laddar kartmotor...
+                </div>
+            )}
+            {error && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-red-900/80 z-10 text-white gap-3 p-4">
+                    <AlertTriangle size={32} />
+                    <p className="font-bold">Kartfel</p>
+                    <p className="text-xs text-center text-red-200">{error}</p>
+                </div>
+            )}
+        </div>
+    );
 };
 
 export default CesiumViewer;
