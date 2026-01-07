@@ -119,10 +119,10 @@ export default function AppContent() {
     const fetchInitialData = useCallback(async () => {
         setIsLoadingData(true);
         try {
-            // Fetch ALL objects by passing an empty filter
-            const initialObjects = await fetchAssetPlusData([["category", "=", "Building"], "or", ["category", "=", "Building Storey"]]);
+            // Fetch all object types necessary for the portfolio and navigator
+            const allObjects = await fetchAssetPlusData([]);
             
-            if (!initialObjects || initialObjects.length === 0) {
+            if (!allObjects || allObjects.length === 0) {
                  toast({
                     variant: "default",
                     title: "Inga objekt hittades",
@@ -135,28 +135,30 @@ export default function AppContent() {
                 return;
             }
             
-            setAllData(initialObjects); 
+            setAllData(allObjects); 
             
-            const buildings = initialObjects.filter(item => item.category === 'Building');
-            const storeys = initialObjects.filter(item => item.category === 'Building Storey');
+            const buildings = allObjects.filter(item => item.category === 'Building');
+            const storeys = allObjects.filter(item => item.category === 'Building Storey');
+            const spaces = allObjects.filter(item => item.category === 'Space');
 
-            const facilitiesWithImages = buildings.map((f:any) => {
+            const facilitiesWithData = buildings.map((f:any) => {
                 const buildingStoreys = storeys.filter(s => s.buildingFmGuid === f.fmGuid);
+                const buildingSpaces = spaces.filter(s => s.buildingFmGuid === f.fmGuid);
                 return {
                     ...f,
                     name: f.commonName || f.buildingCommonName || f.name || 'Unnamed Building',
                     image: f.image || getRandomImage(f.fmGuid),
                     coordinates: f.coordinates?.lat ? f.coordinates : getRandomizedCoordinates(),
-                    area: f.area || 'N/A',
+                    area: f.area || f.grossArea || 'N/A',
                     numberOfLevels: buildingStoreys.length || 'N/A',
-                    numberOfSpaces: 0
+                    numberOfSpaces: buildingSpaces.length || 0,
                 }
             });
             
-            facilitiesWithImages.sort((a,b) => (a.name || "").localeCompare(b.name || ""));
-            setFacilities(facilitiesWithImages);
+            facilitiesWithData.sort((a,b) => (a.name || "").localeCompare(b.name || ""));
+            setFacilities(facilitiesWithData);
             
-            const grouped = facilitiesWithImages.reduce((Acc: GroupedFacilities, facility) => {
+            const grouped = facilitiesWithData.reduce((Acc: GroupedFacilities, facility) => {
                 const siteName = facility.complexCommonName || 'Uncategorized';
                 if (!Acc[siteName]) {
                     Acc[siteName] = [];
@@ -166,7 +168,7 @@ export default function AppContent() {
             }, {});
             setGroupedFacilities(grouped);
 
-            const constructedTree = buildNavigatorTree(initialObjects);
+            const constructedTree = buildNavigatorTree(allObjects);
             setNavigatorTreeData(constructedTree);
 
         } catch (e: any) {
@@ -176,7 +178,7 @@ export default function AppContent() {
                 description: e.message || 'Unknown error fetching data',
             });
         } finally {
-            setIsLoadingData(false);
+            setIsLoading(false);
         }
     }, [toast, buildNavigatorTree]);
 

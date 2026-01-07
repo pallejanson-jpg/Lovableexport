@@ -77,9 +77,9 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     const isBuilding = facility.category === 'Building';
 
     const kpis = {
-        floors: facility.numberOfLevels || facility.children?.length || 'N/A',
-        rooms: facility.numberOfSpaces || (isBuilding ? 'N/A' : facility.children?.length || 0),
-        area: facility.NTA || facility.area || 'N/A'
+        floors: facility.numberOfLevels || 'N/A',
+        rooms: facility.numberOfSpaces || 'N/A',
+        area: facility.area || 'N/A',
     };
 
     const handleSave = () => {
@@ -196,10 +196,11 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                             </div>
                         </div>
                          {(!isEditing) && (
-                             <div className={`${t.card} lg:max-w-xs w-full border ${t.border} rounded-xl p-4 sm:p-6`}>
+                             <div className={`${t.card} w-full border ${t.border} rounded-xl p-4 sm:p-6`}>
                                 <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}><BarChart size={16} className="text-green-500"/> Nyckeltal</h3>
-                                 <div className="grid grid-cols-2 gap-4">
-                                     <KpiCard title={isBuilding ? "Våningar" : "Rum"} value={isBuilding ? kpis.floors : kpis.rooms} icon={isBuilding ? Layers : DoorClosed} />
+                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                                     <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />
+                                     <KpiCard title="Rum" value={kpis.rooms} icon={DoorClosed} />
                                      <KpiCard title="Area (NTA)" value={`${kpis.area} m²`} icon={LayoutGrid} />
                                 </div>
                             </div>

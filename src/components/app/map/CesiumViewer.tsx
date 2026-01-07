@@ -1,6 +1,6 @@
 'use client';
 import React, { useRef, useMemo, useEffect, useState } from 'react';
-import { BoxSelect, Video, Loader2, AlertTriangle } from 'lucide-react';
+import { BoxSelect, Video, Loader2, AlertTriangle, Building2 } from 'lucide-react';
 import { CESIUM_TOKEN } from '@/lib/constants';
 
 const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initialCoordinates, onSearchAndZoom, viewMode = 'map', activeFacility, onSelectFacility }: { facilities: any[], onLocationPick?: any, enablePicker?: boolean, initialCoordinates?: any, onSearchAndZoom?: any, viewMode?: string, activeFacility?: any, onSelectFacility?: any }) => {
@@ -21,10 +21,11 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
 
         const position = (window as any).Cesium.Cartesian3.fromDegrees(facility.coordinates.lng, facility.coordinates.lat);
         const scale = window.innerWidth < 768 ? 0.3 : 0.5;
-        const labelOffset = -1 * (64 * scale + 10);
         
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="rgb(59, 130, 246)" stroke="white" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-building-2"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>`;
+
         const billboardGraphics = {
-            image: `data:image/svg+xml;charset=utf-8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="48" height="48" fill="rgba(59, 130, 246, 0.9)" stroke="white" stroke-width="1"><path d="M12 2C7.03 2 3 6.03 3 11c0 2.89 1.45 5.73 4 7.64V22l5-3 5 3v-3.36c2.55-1.91 4-4.75 4-7.64 0-4.97-4.03-9-9-9z"/></svg>')}`,
+            image: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgIcon)}`,
             verticalOrigin: (window as any).Cesium.VerticalOrigin.BOTTOM,
             heightReference: (window as any).Cesium.HeightReference.CLAMP_TO_GROUND, 
             scale: scale,
@@ -33,13 +34,13 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
 
         const labelGraphics = {
             text: String(facility.name || facility.buildingMetaDataName || 'Building'), 
-            font: '12px sans-serif',
+            font: 'bold 12px sans-serif',
             style: (window as any).Cesium.LabelStyle.FILL_AND_OUTLINE, 
-            outlineWidth: 2, 
-            verticalOrigin: (window as any).Cesium.VerticalOrigin.BOTTOM, 
-            pixelOffset: new (window as any).Cesium.Cartesian2(0, labelOffset),
-            fillColor: (window as any).Cesium.Color.WHITE,
+            outlineWidth: 3, 
             outlineColor: (window as any).Cesium.Color.BLACK,
+            verticalOrigin: (window as any).Cesium.VerticalOrigin.BOTTOM, 
+            pixelOffset: new (window as any).Cesium.Cartesian2(0, -50 * scale), // Adjust offset
+            fillColor: (window as any).Cesium.Color.WHITE,
             heightReference: (window as any).Cesium.HeightReference.CLAMP_TO_GROUND, 
             disableDepthTestDistance: Number.POSITIVE_INFINITY
         };
@@ -109,11 +110,6 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
                             };
                             
                             if (onLocationPick) onLocationPick(newCoords);
-
-                            if (safeFacilities.length === 1) {
-                                const updatedFacility = { ...safeFacilities[0], coordinates: newCoords };
-                                addOrUpdateFacilityEntity(viewer, updatedFacility);
-                            }
                         }
                     }
                 }, (window as any).Cesium.ScreenSpaceEventType.LEFT_CLICK);
@@ -151,7 +147,7 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
                 viewerRef.current = null; 
             } 
         };
-    }, [isCesiumReady, onSelectFacility, enablePicker, onLocationPick, initialCoordinates]);
+    }, [isCesiumReady, onSelectFacility, enablePicker, onLocationPick]);
 
     useEffect(() => {
         // Poll for the Cesium object on the window
@@ -183,14 +179,23 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
         if (!viewer || !isCesiumReady) return;
 
         const marker = viewer.entities.getById(pickerMarkerId);
-        if (enablePicker && initialCoordinates) {
+        
+        if (enablePicker && initialCoordinates && initialCoordinates.lng && initialCoordinates.lat) {
+            const newPosition = (window as any).Cesium.Cartesian3.fromDegrees(initialCoordinates.lng, initialCoordinates.lat);
             if (marker) {
-                marker.position = (window as any).Cesium.Cartesian3.fromDegrees(initialCoordinates.lng, initialCoordinates.lat);
+                marker.position = newPosition;
             } else {
                 viewer.entities.add({
                     id: pickerMarkerId,
-                    position: (window as any).Cesium.Cartesian3.fromDegrees(initialCoordinates.lng, initialCoordinates.lat),
-                    point: { pixelSize: 10, color: (window as any).Cesium.Color.LIME, outlineColor: (window as any).Cesium.Color.BLACK, outlineWidth: 1 }
+                    position: newPosition,
+                    point: { 
+                        pixelSize: 12, 
+                        color: (window as any).Cesium.Color.LIME, 
+                        outlineColor: (window as any).Cesium.Color.BLACK, 
+                        outlineWidth: 2,
+                        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+                        heightReference: (window as any).Cesium.HeightReference.CLAMP_TO_GROUND
+                    }
                 });
             }
         } else if(marker) {
