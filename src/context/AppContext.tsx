@@ -7,10 +7,14 @@ export const AppContext = React.createContext<{
     appConfigs: Record<string, any>; 
     setActiveApp: (app: string) => void; 
     setViewMode: (mode: string) => void; 
+    isRightSidebarVisible: boolean;
+    toggleRightSidebar: () => void;
 }>({ 
     theme: 'dark', 
     allData: [],
     appConfigs: {},
     setActiveApp: () => {},
-    setViewMode: () => {}
+    setViewMode: () => {},
+    isRightSidebarVisible: false,
+    toggleRightSidebar: () => {},
 });
