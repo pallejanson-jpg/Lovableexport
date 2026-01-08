@@ -43,10 +43,6 @@ interface MainContentProps {
     appConfigs: Record<string, any>;
     showingAssetGridFor: any;
     setShowingAssetGridFor: (facility: any) => void;
-    expandedNavigatorNode: string | null;
-    setExpandedNavigatorNode: (nodeId: string | null) => void;
-    isNavigatorOverlayVisible: boolean;
-    setIsNavigatorOverlayVisible: (visible: boolean) => void;
     assetPlusViewerRef: React.RefObject<AssetPlusViewerRef>;
 }
 
@@ -75,10 +71,6 @@ const MainContent: React.FC<MainContentProps> = ({
     appConfigs,
     showingAssetGridFor,
     setShowingAssetGridFor,
-    expandedNavigatorNode,
-    setExpandedNavigatorNode,
-    isNavigatorOverlayVisible,
-    setIsNavigatorOverlayVisible,
     assetPlusViewerRef
 }) => {
     const router = useRouter();
@@ -96,7 +88,6 @@ const MainContent: React.FC<MainContentProps> = ({
         } else {
             setEditingObject(node);
         }
-        setIsNavigatorOverlayVisible(false);
     };
     
     const handleOpen360 = (siteId?: string) => {
@@ -269,7 +260,6 @@ const MainContent: React.FC<MainContentProps> = ({
                     onNodeClick={handleNavigatorNodeClick}
                     onShowMatrix={(node) => setEditingObject(node)}
                     onShowDrawing={(url) => setDrawingViewerUrl(url)}
-                    expandedNodeId={expandedNodeId}
                 />
             );
         }
@@ -294,18 +284,6 @@ const MainContent: React.FC<MainContentProps> = ({
     return (
         <div className="h-full w-full relative">
             {renderContent()}
-            {isNavigatorOverlayVisible && (
-                <NavigatorView 
-                    isOverlay={true}
-                    onClose={() => setIsNavigatorOverlayVisible(false)}
-                    treeData={navigatorTreeData}
-                    isLoading={isNavigatorLoading}
-                    onNodeClick={handleNavigatorNodeClick}
-                    onShowMatrix={(node) => setEditingObject(node)}
-                    onShowDrawing={(url) => setDrawingViewerUrl(url)}
-                    expandedNodeId={expandedNodeId}
-                />
-            )}
         </div>
     )
 }

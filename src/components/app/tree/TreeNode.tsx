@@ -9,13 +9,12 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { AppContext } from '@/context/AppContext';
 import { THEMES } from '@/lib/constants';
 
-const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen, expandedNodeId }: { 
+const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: { 
     node: any, 
     level?: number, 
     onNodeClick: (node: any) => void,
     onActionClick: (action: string, node: any) => void,
-    forceOpen: boolean | null,
-    expandedNodeId?: string | null
+    forceOpen: boolean | null
 }) => {
     const [isOpen, setIsOpen] = useState(level === 0); // Default open first level
     const { theme } = useContext(AppContext);
@@ -24,10 +23,8 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen, expa
     useEffect(() => {
         if (forceOpen !== null) {
             setIsOpen(forceOpen);
-        } else if (expandedNodeId && expandedNodeId === node.fmGuid && level === 0) {
-            setIsOpen(true);
         }
-    }, [forceOpen, expandedNodeId, node.fmGuid, level]);
+    }, [forceOpen]);
 
 
     const getIcon = (objectType: number, category: string) => {
@@ -140,7 +137,6 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen, expa
                             onNodeClick={onNodeClick} 
                             onActionClick={onActionClick}
                             forceOpen={forceOpen}
-                            expandedNodeId={expandedNodeId}
                         />
                     ))}
                 </div>

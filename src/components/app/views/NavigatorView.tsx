@@ -16,9 +16,6 @@ interface NavigatorViewProps {
     onNodeClick: (node: any) => void;
     onShowMatrix: (node: any) => void;
     onShowDrawing: (url: string) => void;
-    expandedNodeId?: string | null;
-    isOverlay?: boolean;
-    onClose?: () => void;
 }
 
 const NavigatorView = ({ 
@@ -27,9 +24,6 @@ const NavigatorView = ({
     onNodeClick, 
     onShowMatrix, 
     onShowDrawing, 
-    expandedNodeId,
-    isOverlay = false,
-    onClose
 }: NavigatorViewProps) => {
     const [forceOpen, setForceOpen] = useState<boolean | null>(null);
     const { toast } = useToast();
@@ -115,7 +109,6 @@ const NavigatorView = ({
                 <div className="flex items-center gap-1">
                     <AppButton onClick={() => toggleAll(false)} variant="ghost" title="Collapse All"><PanelTopClose size={16}/></AppButton>
                     <AppButton onClick={() => toggleAll(true)} variant="ghost" title="Expand All"><PanelBottomClose size={16}/></AppButton>
-                    {isOverlay && <AppButton onClick={onClose} variant="ghost" title="Close"><X size={18}/></AppButton>}
                 </div>
             </div>
              <ScrollArea className="h-full px-4 pb-4">
@@ -132,7 +125,6 @@ const NavigatorView = ({
                             onNodeClick={onNodeClick}
                             onActionClick={handleActionClick}
                             forceOpen={forceOpen}
-                            expandedNodeId={expandedNodeId}
                          />
                     ))
                 ) : (
@@ -141,16 +133,6 @@ const NavigatorView = ({
             </ScrollArea>
         </div>
     );
-
-    if (isOverlay) {
-        return (
-            <div className="absolute inset-0 z-50 flex justify-center items-center bg-black/50 backdrop-blur-sm p-4">
-                <div className="w-full max-w-md h-[70vh] bg-zinc-900 border border-zinc-700 rounded-2xl shadow-2xl flex flex-col">
-                    {navigatorContent}
-                </div>
-            </div>
-        )
-    }
 
     return (
         <div className="h-full">

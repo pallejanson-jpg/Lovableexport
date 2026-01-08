@@ -65,8 +65,6 @@ export default function AppContent() {
     const [zoomTarget, setZoomTarget] = useState(null);
     const [drawingViewerUrl, setDrawingViewerUrl] = useState<string | null>(null);
     const [showingAssetGridFor, setShowingAssetGridFor] = useState<any>(null);
-    const [expandedNavigatorNode, setExpandedNavigatorNode] = useState<string | null>(null);
-    const [isNavigatorOverlayVisible, setIsNavigatorOverlayVisible] = useState(false);
     const assetPlusViewerRef = useRef<AssetPlusViewerRef>(null);
 
     const [navigatorTreeData, setNavigatorTreeData] = useState<any[]>([]);
@@ -306,8 +304,8 @@ export default function AppContent() {
     const openDocsPlus = (facility: any) => { setModalFacility(facility); setIsDocsPlusOpen(true); }
     
     const openNavigatorOverlay = (facility: any) => {
-        setExpandedNavigatorNode(facility.fmGuid);
-        setIsNavigatorOverlayVisible(true);
+        // This functionality is currently simplified.
+        setActiveApp('navigation');
     }
 
     const toggleRightSidebar = () => {
@@ -378,10 +376,6 @@ export default function AppContent() {
                                 appConfigs={appConfigs}
                                 showingAssetGridFor={showingAssetGridFor}
                                 setShowingAssetGridFor={setShowingAssetGridFor}
-                                expandedNavigatorNode={expandedNavigatorNode}
-                                setExpandedNavigatorNode={setExpandedNavigatorNode}
-                                isNavigatorOverlayVisible={isNavigatorOverlayVisible}
-                                setIsNavigatorOverlayVisible={setIsNavigatorOverlayVisible}
                                 assetPlusViewerRef={assetPlusViewerRef}
                             />
                         </div>
