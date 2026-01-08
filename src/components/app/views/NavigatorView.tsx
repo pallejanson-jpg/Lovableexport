@@ -2,7 +2,7 @@
 import React, { useState, useContext, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from '@/components/app/common/ScrollArea';
-import { Loader2, PanelTopClose, PanelBottomClose, Network } from 'lucide-react';
+import { Loader2, PanelTopClose, PanelBottomClose, Network, X } from 'lucide-react';
 import TreeNode from '@/components/app/tree/TreeNode';
 import { AppContext } from '@/context/AppContext';
 import { THEMES } from '@/lib/constants';
@@ -17,9 +17,20 @@ interface NavigatorViewProps {
     onShowMatrix: (node: any) => void;
     onShowDrawing: (url: string) => void;
     expandedNodeId?: string | null;
+    isOverlay?: boolean;
+    onClose?: () => void;
 }
 
-const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix, onShowDrawing, expandedNodeId }: NavigatorViewProps) => {
+const NavigatorView = ({ 
+    treeData, 
+    isLoading, 
+    onNodeClick, 
+    onShowMatrix, 
+    onShowDrawing, 
+    expandedNodeId,
+    isOverlay = false,
+    onClose
+}: NavigatorViewProps) => {
     const [forceOpen, setForceOpen] = useState<boolean | null>(null);
     const [viewing3D, setViewing3D] = useState<boolean>(false);
     const { toast } = useToast();
@@ -104,38 +115,55 @@ const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix, onShowD
         return <XeokitViewer onClose={() => setViewing3D(false)} />;
     }
 
-    return (
-        <ScrollArea className="h-full p-4">
-            <div className="flex justify-between items-center mb-4">
+    const navigatorContent = (
+         <div className="flex flex-col h-full">
+            <div className="flex justify-between items-center mb-4 p-4">
                 <h2 className={`text-2xl font-bold tracking-tight ${t.text} flex items-center gap-2`}><Network size={24} className="text-blue-500"/> Navigator</h2>
                 <div className="flex items-center gap-1">
                     <AppButton onClick={() => toggleAll(false)} variant="ghost" title="Collapse All"><PanelTopClose size={16}/></AppButton>
                     <AppButton onClick={() => toggleAll(true)} variant="ghost" title="Expand All"><PanelBottomClose size={16}/></AppButton>
+                    {isOverlay && <AppButton onClick={onClose} variant="ghost" title="Close"><X size={18}/></AppButton>}
                 </div>
             </div>
-            {isLoading ? (
-                <div className={`flex flex-col items-center justify-center h-64 gap-2 ${t.textSec}`}>
-                    <Loader2 className="animate-spin text-blue-500" size={32} />
-                    <span className="font-medium text-sm">Laddar navigator...</span>
+             <ScrollArea className="h-full px-4 pb-4">
+                {isLoading ? (
+                    <div className={`flex flex-col items-center justify-center h-64 gap-2 ${t.textSec}`}>
+                        <Loader2 className="animate-spin text-blue-500" size={32} />
+                        <span className="font-medium text-sm">Laddar navigator...</span>
+                    </div>
+                ) : treeData.length > 0 ? (
+                    treeData.map(rootNode => (
+                        <TreeNode 
+                            key={rootNode.fmGuid} 
+                            node={rootNode}
+                            onNodeClick={onNodeClick}
+                            onActionClick={handleActionClick}
+                            forceOpen={forceOpen}
+                            expandedNodeId={expandedNodeId}
+                         />
+                    ))
+                ) : (
+                    <div className={`text-center ${t.textSec} p-10 text-sm`}>Inga objekt att visa i navigatorn.</div>
+                )}
+            </ScrollArea>
+        </div>
+    );
+
+    if (isOverlay) {
+        return (
+            <div className="absolute inset-0 z-50 flex justify-center items-center bg-black/50 backdrop-blur-sm p-4">
+                <div className="w-full max-w-md h-[70vh] bg-zinc-900 border border-zinc-700 rounded-2xl shadow-2xl flex flex-col">
+                    {navigatorContent}
                 </div>
-            ) : treeData.length > 0 ? (
-                treeData.map(rootNode => (
-                    <TreeNode 
-                        key={rootNode.fmGuid} 
-                        node={rootNode}
-                        onNodeClick={onNodeClick}
-                        onActionClick={handleActionClick}
-                        forceOpen={forceOpen}
-                        expandedNodeId={expandedNodeId}
-                     />
-                ))
-            ) : (
-                <div className={`text-center ${t.textSec} p-10 text-sm`}>Inga objekt att visa i navigatorn.</div>
-            )}
-        </ScrollArea>
+            </div>
+        )
+    }
+
+    return (
+        <div className="h-full">
+            {navigatorContent}
+        </div>
     );
 };
 
 export default NavigatorView;
-
-    

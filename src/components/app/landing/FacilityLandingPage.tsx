@@ -257,7 +257,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                              <div className={`${t.card} w-full border ${t.border} rounded-xl p-4 sm:p-6`}>
                                 <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}><BarChart size={16} className="text-green-500"/> Nyckeltal</h3>
                                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                                     {isBuilding && <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />}
+                                     {isBuilding && <KpiCard title="Våningar" value={kpis.floors} icon={Layers} onClick={() => onOpenNavigator(facility)} />}
                                      {(isBuilding || isStorey) && <KpiCard title="Rum" value={kpis.rooms} icon={DoorOpen} onClick={() => onShowRooms(facility)} />}
                                      {isSpace && <KpiCard title="Energy per sqm" value={`${kpis.energyPerSqm}`} icon={Zap} />}
                                      <KpiCard title="Area (NTA)" value={`${kpis.area}`} icon={LayoutGrid} />

@@ -30,6 +30,7 @@ interface MainContentProps {
     openRoomList: (facility: any) => void;
     openCreateAsset: (facility: any) => void;
     openDocsPlus: (facility: any) => void;
+    openNavigatorOverlay: (facility: any) => void;
     facilities: any[];
     groupedFacilities: GroupedFacilities;
     isLoadingData: boolean;
@@ -42,6 +43,8 @@ interface MainContentProps {
     setShowingAssetGridFor: (facility: any) => void;
     expandedNavigatorNode: string | null;
     setExpandedNavigatorNode: (nodeId: string | null) => void;
+    isNavigatorOverlayVisible: boolean;
+    setIsNavigatorOverlayVisible: (visible: boolean) => void;
 }
 
 const MainContent: React.FC<MainContentProps> = ({
@@ -58,6 +61,7 @@ const MainContent: React.FC<MainContentProps> = ({
     openRoomList,
     openCreateAsset,
     openDocsPlus,
+    openNavigatorOverlay,
     facilities,
     groupedFacilities,
     isLoadingData,
@@ -69,7 +73,9 @@ const MainContent: React.FC<MainContentProps> = ({
     showingAssetGridFor,
     setShowingAssetGridFor,
     expandedNavigatorNode,
-    setExpandedNavigatorNode
+    setExpandedNavigatorNode,
+    isNavigatorOverlayVisible,
+    setIsNavigatorOverlayVisible,
 }) => {
     const router = useRouter();
     const { toast } = useToast();
@@ -86,6 +92,7 @@ const MainContent: React.FC<MainContentProps> = ({
         } else {
             setEditingObject(node);
         }
+        setIsNavigatorOverlayVisible(false);
     };
     
     const handleOpen360 = (siteId?: string) => {
@@ -170,113 +177,132 @@ const MainContent: React.FC<MainContentProps> = ({
         </div>
     }
 
-    if (showingAssetGridFor) {
-        return (
-            <AssetGridView 
-                facility={showingAssetGridFor}
-                onClose={() => setShowingAssetGridFor(null)}
-                onEditObject={setEditingObject}
-            />
-        );
-    }
-    if (activeApp === 'home') return renderHomePage();
-    if (activeApp === 'insights') return <InsightsDashboard />;
-    if (activeApp === 'xeokit_3d') {
-        return <XeokitViewer onClose={() => setActiveApp('portfolio')} />;
-    }
-    
-    if (selectedFacility) {
-        return (
-            <FacilityLandingPage
-                facility={selectedFacility}
-                onClose={() => setSelectedFacility(null)}
-                onEdit={(f:any) => setEditingObject(f)}
-                onOpenMap={() => { setActiveApp('portfolio'); setViewMode('map'); setZoomTarget(selectedFacility.coordinates); setSelectedFacility(null); }}
-                onOpenNavigator={(f:any) => { setExpandedNavigatorNode(f.fmGuid); setActiveApp('navigation'); setSelectedFacility(null); }}
-                onOpen360={handleOpen360}
-                onShowAssets={setShowingAssetGridFor}
-                onShowRooms={openRoomList}
-                onCreateAsset={openCreateAsset}
-                onShowDocs={openDocsPlus}
-            />
-        );
-    }
-    if (activeApp === 'portfolio') {
-        if (viewMode === 'map' || viewMode === '360' || viewMode === '2d') return <CesiumViewer facilities={facilities} onSearchAndZoom={zoomTarget} viewMode={viewMode} activeFacility={selectedFacility} onSelectFacility={setSelectedFacility} />;
-        return (
-            <ScrollArea className="h-full">
-                <div className="p-4 sm:p-8 space-y-10">
-                    {isLoadingData ? (
-                        <div className={`flex flex-col items-center justify-center h-96 gap-2 ${t.textSec}`}>
-                            <Loader2 className="animate-spin text-blue-500" size={48} />
-                            <span className="font-medium">Loading Portfolio...</span>
-                        </div>
-                    ) : Object.keys(groupedFacilities).length > 0 ? (
-                        Object.entries(groupedFacilities).map(([siteName, buildings]) => (
-                            <div key={siteName}>
-                                <h2 className={`text-lg font-bold tracking-tight ${t.text}`}>{siteName}</h2>
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mt-4">
-                                    {buildings.map((f: any) => (
-                                        <div
-                                            key={f.fmGuid}
-                                            onClick={() => setSelectedFacility(f)}
-                                            className={`${t.card} border ${t.border} rounded-lg overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-lg cursor-pointer`}
-                                        >
-                                            <div className={`h-48 md:h-56 lg:h-64 ${t.card} relative`}>
-                                                <img
-                                                    src={f.image}
-                                                    className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
-                                                    alt={f.name}
-                                                />
-                                                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
-                                                <div className="absolute bottom-3 left-3 right-3">
-                                                     <h3 className={`text-lg md:text-xl lg:text-2xl font-bold text-white`}>{f.name}</h3>
-                                                     <p className={`text-sm md:text-base font-sans text-zinc-400 truncate`}>{f.address || 'No address'}</p>
+    const renderContent = () => {
+        if (showingAssetGridFor) {
+            return (
+                <AssetGridView 
+                    facility={showingAssetGridFor}
+                    onClose={() => setShowingAssetGridFor(null)}
+                    onEditObject={setEditingObject}
+                />
+            );
+        }
+        if (activeApp === 'home' && !selectedFacility) return renderHomePage();
+        if (activeApp === 'insights' && !selectedFacility) return <InsightsDashboard />;
+        if (activeApp === 'xeokit_3d' && !selectedFacility) {
+            return <XeokitViewer onClose={() => setActiveApp('portfolio')} />;
+        }
+        
+        if (selectedFacility) {
+            return (
+                <FacilityLandingPage
+                    facility={selectedFacility}
+                    onClose={() => setSelectedFacility(null)}
+                    onEdit={(f:any) => setEditingObject(f)}
+                    onOpenMap={() => { setActiveApp('portfolio'); setViewMode('map'); setZoomTarget(selectedFacility.coordinates); setSelectedFacility(null); }}
+                    onOpenNavigator={openNavigatorOverlay}
+                    onOpen360={handleOpen360}
+                    onShowAssets={setShowingAssetGridFor}
+                    onShowRooms={openRoomList}
+                    onCreateAsset={openCreateAsset}
+                    onShowDocs={openDocsPlus}
+                />
+            );
+        }
+        if (activeApp === 'portfolio') {
+            if (viewMode === 'map' || viewMode === '360' || viewMode === '2d') return <CesiumViewer facilities={facilities} onSearchAndZoom={zoomTarget} viewMode={viewMode} activeFacility={selectedFacility} onSelectFacility={setSelectedFacility} />;
+            return (
+                <ScrollArea className="h-full">
+                    <div className="p-4 sm:p-8 space-y-10">
+                        {isLoadingData ? (
+                            <div className={`flex flex-col items-center justify-center h-96 gap-2 ${t.textSec}`}>
+                                <Loader2 className="animate-spin text-blue-500" size={48} />
+                                <span className="font-medium">Loading Portfolio...</span>
+                            </div>
+                        ) : Object.keys(groupedFacilities).length > 0 ? (
+                            Object.entries(groupedFacilities).map(([siteName, buildings]) => (
+                                <div key={siteName}>
+                                    <h2 className={`text-lg font-bold tracking-tight ${t.text}`}>{siteName}</h2>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mt-4">
+                                        {buildings.map((f: any) => (
+                                            <div
+                                                key={f.fmGuid}
+                                                onClick={() => setSelectedFacility(f)}
+                                                className={`${t.card} border ${t.border} rounded-lg overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-lg cursor-pointer`}
+                                            >
+                                                <div className={`h-48 md:h-56 lg:h-64 ${t.card} relative`}>
+                                                    <img
+                                                        src={f.image}
+                                                        className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
+                                                        alt={f.name}
+                                                    />
+                                                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+                                                    <div className="absolute bottom-3 left-3 right-3">
+                                                         <h3 className={`text-lg md:text-xl lg:text-2xl font-bold text-white`}>{f.name}</h3>
+                                                         <p className={`text-sm md:text-base font-sans text-zinc-400 truncate`}>{f.address || 'No address'}</p>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    ))}
+                                        ))}
+                                    </div>
                                 </div>
+                            ))
+                        ) : (
+                            <div className={`col-span-full text-center ${t.textSec} p-10 font-mono`}>
+                                No buildings found in portfolio.
                             </div>
-                        ))
-                    ) : (
-                        <div className={`col-span-full text-center ${t.textSec} p-10 font-mono`}>
-                            No buildings found in portfolio.
-                        </div>
-                    )}
+                        )}
+                    </div>
+                </ScrollArea>
+            );
+        }
+        if (activeApp === 'navigation') {
+            return (
+                <NavigatorView
+                    treeData={navigatorTreeData}
+                    isLoading={isNavigatorLoading}
+                    onNodeClick={handleNavigatorNodeClick}
+                    onShowMatrix={(node) => setEditingObject(node)}
+                    onShowDrawing={(url) => setDrawingViewerUrl(url)}
+                    expandedNodeId={expandedNavigatorNode}
+                />
+            );
+        }
+
+        const currentAppConfig = appConfigs[activeApp];
+        if (currentAppConfig && currentAppConfig.openMode === 'internal' && currentAppConfig.url) {
+            return (
+                <div className={`h-full w-full ${t.bg} flex flex-col`}>
+                    <div className={`${t.bgSec} h-10 border-b ${t.border} flex items-center px-4 justify-between text-xs ${t.textSec}`}>
+                        <span className="flex items-center gap-2 truncate max-w-[70%]"><Globe size={12}/> {currentAppConfig.url}</span>
+                        <span>External Module (Iframe)</span>
+                    </div>
+                    <iframe src={currentAppConfig.url} className="flex-1 w-full h-full border-0" title={DEFAULT_APP_CONFIGS[activeApp]?.label} sandbox="allow-same-origin allow-scripts allow-forms" />
                 </div>
-            </ScrollArea>
-        );
-    }
-    if (activeApp === 'navigation') {
-        return (
-            <NavigatorView
-                treeData={navigatorTreeData}
-                isLoading={isNavigatorLoading}
-                onNodeClick={handleNavigatorNodeClick}
-                onShowMatrix={(node) => setEditingObject(node)}
-                onShowDrawing={(url) => setDrawingViewerUrl(url)}
-                expandedNodeId={expandedNavigatorNode}
-            />
-        );
+            );
+        }
+
+        return <div className={`h-full flex items-center justify-center ${t.textSec} font-medium italic`}>Application "{DEFAULT_APP_CONFIGS[activeApp]?.label || activeApp}" has no URL configured.</div>;
     }
 
-    const currentAppConfig = appConfigs[activeApp];
-    if (currentAppConfig && currentAppConfig.openMode === 'internal' && currentAppConfig.url) {
-        return (
-            <div className={`h-full w-full ${t.bg} flex flex-col`}>
-                <div className={`${t.bgSec} h-10 border-b ${t.border} flex items-center px-4 justify-between text-xs ${t.textSec}`}>
-                    <span className="flex items-center gap-2 truncate max-w-[70%]"><Globe size={12}/> {currentAppConfig.url}</span>
-                    <span>External Module (Iframe)</span>
-                </div>
-                <iframe src={currentAppConfig.url} className="flex-1 w-full h-full border-0" title={DEFAULT_APP_CONFIGS[activeApp]?.label} sandbox="allow-same-origin allow-scripts allow-forms" />
-            </div>
-        );
-    }
 
-    return <div className={`h-full flex items-center justify-center ${t.textSec} font-medium italic`}>Application "{DEFAULT_APP_CONFIGS[activeApp]?.label || activeApp}" has no URL configured.</div>;
+    return (
+        <div className="h-full w-full relative">
+            {renderContent()}
+            {isNavigatorOverlayVisible && (
+                <NavigatorView 
+                    isOverlay={true}
+                    onClose={() => setIsNavigatorOverlayVisible(false)}
+                    treeData={navigatorTreeData}
+                    isLoading={isNavigatorLoading}
+                    onNodeClick={handleNavigatorNodeClick}
+                    onShowMatrix={(node) => setEditingObject(node)}
+                    onShowDrawing={(url) => setDrawingViewerUrl(url)}
+                    expandedNodeId={expandedNavigatorNode}
+                />
+            )}
+        </div>
+    )
 }
 
 export default MainContent;
-
-    

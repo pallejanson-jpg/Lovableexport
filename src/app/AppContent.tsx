@@ -65,6 +65,8 @@ export default function AppContent() {
     const [drawingViewerUrl, setDrawingViewerUrl] = useState<string | null>(null);
     const [showingAssetGridFor, setShowingAssetGridFor] = useState<any>(null);
     const [expandedNavigatorNode, setExpandedNavigatorNode] = useState<string | null>(null);
+    const [isNavigatorOverlayVisible, setIsNavigatorOverlayVisible] = useState(false);
+
 
     const [navigatorTreeData, setNavigatorTreeData] = useState<any[]>([]);
     
@@ -285,6 +287,11 @@ export default function AppContent() {
     const openRoomList = (facility: any) => { setModalFacility(facility); setIsRoomListOpen(true); }
     const openCreateAsset = (facility: any) => { setModalFacility(facility); setIsCreateAssetOpen(true); }
     const openDocsPlus = (facility: any) => { setModalFacility(facility); setIsDocsPlusOpen(true); }
+    
+    const openNavigatorOverlay = (facility: any) => {
+        setExpandedNavigatorNode(facility.fmGuid);
+        setIsNavigatorOverlayVisible(true);
+    }
 
     const toggleRightSidebar = () => {
         setIsRightSidebarVisible(prev => !prev);
@@ -343,6 +350,7 @@ export default function AppContent() {
                                 openRoomList={openRoomList}
                                 openCreateAsset={openCreateAsset}
                                 openDocsPlus={openDocsPlus}
+                                openNavigatorOverlay={openNavigatorOverlay}
                                 facilities={facilities}
                                 groupedFacilities={groupedFacilities}
                                 isLoadingData={isLoadingData}
@@ -355,6 +363,8 @@ export default function AppContent() {
                                 setShowingAssetGridFor={setShowingAssetGridFor}
                                 expandedNavigatorNode={expandedNavigatorNode}
                                 setExpandedNavigatorNode={setExpandedNavigatorNode}
+                                isNavigatorOverlayVisible={isNavigatorOverlayVisible}
+                                setIsNavigatorOverlayVisible={setIsNavigatorOverlayVisible}
                             />
                         </div>
                         <RightSidebar />
