@@ -7,8 +7,10 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const fmguid = searchParams.get('fmguid');
 
+    // This FMGUID now matches the one in XeokitWrapper and has real models.
     if (fmguid !== 'a8fe5835-e293-4ba3-92c6-c7e36f675f23') {
-        return NextResponse.json({ error: 'Building not found' }, { status: 404 });
+        // For any other FMGUID, return an empty list to test the fallback.
+        return NextResponse.json({ models: [] });
     }
 
     // A hardcoded list of models for the specific FMGUID.
