@@ -354,6 +354,7 @@ export default function AppContent() {
                         setConfigOpen={setConfigOpen}
                         setSelectedFacility={setSelectedFacility}
                         setEditingObject={setEditingObject}
+                        isLoading={isLoadingData}
                     />
                     <main className={`flex-1 relative overflow-auto ${isLight ? 'bg-zinc-100' : 'bg-[#050505]'}`}>
                         <div className="w-full h-full">

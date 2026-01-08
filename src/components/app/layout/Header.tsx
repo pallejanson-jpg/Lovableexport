@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect, useContext } from 'react';
 import { 
     Search, Home, LayoutGrid, Globe, Network, User as UserIcon, 
-    Settings, KeyRound, Map as MapIcon, UserCog, Sun, Moon, LogOut, LogIn, Menu as MenuIcon, Cuboid, HelpCircle
+    Settings, KeyRound, Map as MapIcon, UserCog, Sun, Moon, LogOut, LogIn, Menu as MenuIcon, Cuboid, HelpCircle, Loader2
 } from 'lucide-react';
 import { AppButton } from '@/components/app/common/AppButton';
 import { useUser } from '@/firebase';
@@ -27,6 +27,7 @@ interface HeaderProps {
     setConfigOpen: (open: boolean) => void;
     setSelectedFacility: (facility: any) => void;
     setEditingObject: (object: any) => void;
+    isLoading?: boolean;
 }
 
 const Header: React.FC<HeaderProps> = ({
@@ -41,7 +42,8 @@ const Header: React.FC<HeaderProps> = ({
     setMapConfigOpen,
     setConfigOpen,
     setSelectedFacility,
-    setEditingObject
+    setEditingObject,
+    isLoading = false,
 }) => {
     const { theme, toggleRightSidebar } = useContext(AppContext);
     const { user } = useUser();
@@ -176,7 +178,7 @@ const Header: React.FC<HeaderProps> = ({
                     </div>
                 </div>
 
-                <div ref={searchRef} className="flex-1 flex justify-center px-1 sm:px-4">
+                <div ref={searchRef} className="flex-1 flex justify-center items-center px-1 sm:px-4">
                    <div className="relative w-full max-w-md">
                        <input
                            type="text"
@@ -210,6 +212,11 @@ const Header: React.FC<HeaderProps> = ({
                             </div>
                         )}
                    </div>
+                    {isLoading && (
+                        <div className="ml-4">
+                            <Loader2 className="animate-spin text-blue-500" size={20} />
+                        </div>
+                    )}
                 </div>
 
                 <div className="flex items-center gap-1 sm:gap-2">
