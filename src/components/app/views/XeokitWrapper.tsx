@@ -20,6 +20,14 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
 
         const xktLoader = new XKTLoaderPlugin(viewer);
 
+        let firstModelLoaded = false;
+        const listener = xktLoader.on("loaded", (model) => {
+            if (!firstModelLoaded) {
+                viewer.cameraFlight.flyTo(model);
+                firstModelLoaded = true;
+            }
+        });
+
         const loadModels = async () => {
             setLoading(true);
             setError(null);
@@ -31,14 +39,6 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
             }
 
             try {
-                let firstModelLoaded = false;
-                xktLoader.on("loaded", (model) => {
-                    if (!firstModelLoaded) {
-                        viewer.cameraFlight.flyTo(model);
-                        firstModelLoaded = true;
-                    }
-                });
-
                 const modelPromises = models.map(model => xktLoader.load(model));
                 await Promise.all(modelPromises);
 
@@ -54,11 +54,12 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
 
         return () => {
             if (viewerRef.current) {
+                xktLoader.off(listener);
                 viewerRef.current.destroy();
                 viewerRef.current = null;
             }
         };
-    }, [models]); // Rerun effect if models array changes
+    }, [models]);
 
     return (
         <div className="w-full h-full relative bg-zinc-800">
