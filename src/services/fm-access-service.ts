@@ -100,10 +100,6 @@ const getAuthToken = async (config: FmAccessConfig): Promise<string> => {
  * Caches the version ID per tenant.
  */
 const getVersionId = async (config: FmAccessConfig, token: string): Promise<string> => {
-    // Hardcoded for testing as per user request
-    return '397';
-
-    /*
     const tenantId = config.tenantId;
     if (!tenantId) {
         throw new Error("FM Access Tenant ID (Domänkod) är inte konfigurerat.");
@@ -148,7 +144,6 @@ const getVersionId = async (config: FmAccessConfig, token: string): Promise<stri
     };
 
     return versionCache[tenantId].versionId;
-    */
 }
 
 
@@ -206,13 +201,22 @@ export async function fetchFmAccessDocuments(fmGuid: string): Promise<any[]> {
              throw new Error('API:et returnerade inte en giltig lista med dokument.');
         }
         
-        return documents.map((doc: any) => ({
-             id: doc.id,
-             name: doc.fileName || 'Namnlöst dokument',
-             category: doc.documentType?.name || 'Okategoriserad',
-             date: doc.createdDate ? new Date(doc.createdDate).toLocaleDateString() : 'Okänt datum',
-             url: doc.url,
-        }));
+        const baseUrl = new URL(config.apiUrl).origin;
+
+        return documents.map((doc: any) => {
+            let absoluteUrl = doc.url;
+            if (doc.url && !doc.url.startsWith('http')) {
+                // If URL is relative, construct the full URL
+                absoluteUrl = new URL(doc.url, baseUrl).href;
+            }
+             return {
+                id: doc.id,
+                name: doc.fileName || 'Namnlöst dokument',
+                category: doc.documentType?.name || 'Okategoriserad',
+                date: doc.createdDate ? new Date(doc.createdDate).toLocaleDateString() : 'Okänt datum',
+                url: absoluteUrl,
+            }
+        });
 
     } catch (error) {
         // Logga felet och kasta det vidare för att fångas av anropande komponent
