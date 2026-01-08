@@ -25,7 +25,29 @@ const ObjectEditModal = ({ isOpen, onClose, object, onSave }: {isOpen:boolean, o
     }, [initialData, localData]);
 
     const handleSave = () => {
-        onSave(localData);
+        // Construct payload with only non-readonly fields
+        const payload: any = {
+            fmGuid: localData.fmGuid, // Always include fmGuid
+        };
+
+        Object.keys(localData).forEach(key => {
+            const value = localData[key];
+            const isComplexProperty = typeof value === 'object' && value !== null && 'name' in value;
+
+            if (isComplexProperty) {
+                 if (!value.readOnly) {
+                    payload[key] = value;
+                }
+            } else {
+                // For simple properties, infer read-only status by key name convention
+                const isSimpleReadOnly = key.toLowerCase().includes('guid') || ['id', 'objecttype', 'children', 'type', 'image', 'coordinates'].includes(key.toLowerCase());
+                 if (!isSimpleReadOnly) {
+                    payload[key] = value;
+                }
+            }
+        });
+
+        onSave(payload);
         onClose(); // The parent will likely close the modal, but good practice.
     };
 
@@ -84,3 +106,5 @@ const ObjectEditModal = ({ isOpen, onClose, object, onSave }: {isOpen:boolean, o
 };
 
 export default ObjectEditModal;
+
+    

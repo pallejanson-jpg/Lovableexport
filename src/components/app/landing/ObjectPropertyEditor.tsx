@@ -81,37 +81,46 @@ const ObjectPropertyEditor = ({ object, setObject, isEditing }: { object: any, s
         if (!isEditing) return;
     
         if (object[key] && typeof object[key] === 'object' && 'value' in object[key]) {
+            // This is a complex property like { name: '...', value: '...', readOnly: ... }
+            if (object[key].readOnly) return; // Explicitly block edit
             setObject((prev: any) => ({
                 ...prev,
                 [key]: { ...prev[key], value: value }
             }));
         } else {
+             // This is a simple key-value property
+             const isSimpleReadOnly = key.toLowerCase().includes('guid') || ['id', 'objecttype', 'coordinates'].includes(key.toLowerCase());
+             if (isSimpleReadOnly) return; // Block edit by convention
              setObject((prev: any) => ({ ...prev, [key]: value }));
         }
     };
 
     const processedProperties = useMemo(() => {
         const allProperties = Object.entries(object).flatMap(([key, value]) => {
-            if (key === 'children' || value === null || key === 'image') return [];
+            // Exclude properties that are not for direct display/edit
+            if (key === 'children' || value === null || key === 'image' || key === 'coordinates') return [];
             
             if (typeof value === 'object' && value !== null && 'name' in value && 'value' in value) {
+                // This is a complex property from Asset+
                 const nestedValue = value as { name: string; value: any; readOnly?: boolean };
                 return [{
                     key: key, displayKey: nestedValue.name, value: nestedValue.value,
-                    isReadOnly: nestedValue.readOnly === true || !isEditing,
+                    isReadOnly: nestedValue.readOnly === true,
                     isGuid: key.toLowerCase().includes('guid')
                 }];
             }
             
             if (typeof value !== 'object') {
+                 // This is a simple property on the object
+                const isReadOnlyByConvention = key.toLowerCase().includes('guid') || ['id', 'objecttype'].includes(key.toLowerCase());
                 return [{
                     key: key, displayKey: key, value: value,
-                    isReadOnly: key.toLowerCase().includes('guid') || ['id', 'objecttype', 'coordinates'].includes(key.toLowerCase()) || !isEditing,
+                    isReadOnly: isReadOnlyByConvention,
                     isGuid: key.toLowerCase().includes('guid')
                 }];
             }
             
-            return [];
+            return []; // Ignore other complex objects we don't know how to render
         }).sort((a, b) => a.displayKey.localeCompare(b.displayKey));
 
         if (!searchTerm) return allProperties;
@@ -121,7 +130,7 @@ const ObjectPropertyEditor = ({ object, setObject, isEditing }: { object: any, s
             String(prop.displayKey).toLowerCase().includes(lowercasedFilter) || 
             String(prop.value).toLowerCase().includes(lowercasedFilter)
         );
-    }, [object, searchTerm, isEditing]);
+    }, [object, searchTerm]);
 
     return (
         <div className="flex flex-col md:flex-row min-h-0 gap-6">
@@ -141,13 +150,14 @@ const ObjectPropertyEditor = ({ object, setObject, isEditing }: { object: any, s
                         <div key={prop.key}>
                             <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block truncate flex items-center gap-2">
                                 {prop.displayKey}
-                                {(prop.isGuid || prop.isReadOnly) && <Lock size={10}/>}
+                                {(prop.isGuid || (prop.isReadOnly && isEditing)) && <Lock size={10}/>}
                             </label>
                             <input 
                                 className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-mono" 
                                 value={prop.value === null || prop.value === undefined ? '' : String(prop.value)}
-                                readOnly={prop.isReadOnly}
-                                onChange={e => !prop.isReadOnly && handleInputChange(prop.key, e.target.value)}
+                                readOnly={!isEditing || prop.isReadOnly}
+                                disabled={!isEditing || prop.isReadOnly}
+                                onChange={e => handleInputChange(prop.key, e.target.value)}
                             />
                         </div>
                     )) : (
@@ -205,3 +215,5 @@ const ObjectPropertyEditor = ({ object, setObject, isEditing }: { object: any, s
 };
 
 export default ObjectPropertyEditor;
+
+    

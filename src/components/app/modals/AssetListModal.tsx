@@ -48,10 +48,22 @@ const AssetListModal = ({ isOpen, onClose, facility, onSelectAsset }: {
         const assetToSave: any = {
             fmGuid: updatedAsset.fmGuid,
         };
-
+    
+        // Only include non-readonly fields in the payload
         Object.keys(updatedAsset).forEach(key => {
-             if (!['children', 'id', 'type', 'forceOpen'].includes(key)) {
-                assetToSave[key] = updatedAsset[key];
+            const value = updatedAsset[key];
+            const isComplexProperty = typeof value === 'object' && value !== null && 'name' in value;
+
+            if (isComplexProperty) {
+                 if (!value.readOnly) {
+                    assetToSave[key] = value;
+                }
+            } else {
+                // For simple properties, infer read-only status by key name convention
+                const isSimpleReadOnly = key.toLowerCase().includes('guid') || ['id', 'objecttype', 'children', 'type', 'image'].includes(key.toLowerCase());
+                 if (!isSimpleReadOnly) {
+                    assetToSave[key] = value;
+                }
             }
         });
 
@@ -176,8 +188,11 @@ const AssetListModal = ({ isOpen, onClose, facility, onSelectAsset }: {
                         <ScrollArea className="flex-1 p-6">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 {Object.entries(editingAsset).map(([key, value]) => {
-                                    const isReadOnly = key.toLowerCase().includes('guid') || ['id', 'objectType', 'children', 'type'].includes(key);
-                                    if (typeof value === 'object' && value !== null) return null; // Don't show complex objects
+                                    if (typeof value === 'object' && value !== null && 'name' in value) return null; // Handled by ObjectPropertyEditor
+                                    if (typeof value === 'object') return null; // Don't show other complex objects
+                                    
+                                    const isReadOnly = key.toLowerCase().includes('guid') || ['id', 'objecttype', 'children', 'type', 'image'].includes(key.toLowerCase());
+                                    
                                     return (
                                         <div key={key}>
                                             <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block truncate flex items-center gap-2">{key} {isReadOnly && <Lock size={10}/>}</label>
@@ -204,3 +219,5 @@ const AssetListModal = ({ isOpen, onClose, facility, onSelectAsset }: {
 };
 
 export default AssetListModal;
+
+    

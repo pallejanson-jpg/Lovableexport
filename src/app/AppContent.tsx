@@ -259,7 +259,7 @@ export default function AppContent() {
     const handleSaveObject = async (updatedData: any) => {
         try {
             await (await import('@/services/asset-plus-service')).updateAssetPlus(updatedData);
-            toast({ title: "Saved!", description: `${updatedData.name || 'Object'} has been updated.` });
+            toast({ title: "Saved!", description: `${updatedData.name || updatedData.commonName || 'Object'} has been updated.` });
             setEditingObject(null);
             await fetchInitialData();
         } catch (e: any) {
@@ -413,3 +413,5 @@ export default function AppContent() {
         </AppContext.Provider>
     );
 }
+
+    
