@@ -177,7 +177,7 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                                 <tbody>
                                     {sortedAndFilteredRooms.map(room => (
                                         <tr key={room.fmGuid} className="hover:bg-zinc-800/50">
-                                            <td className="p-3 font-mono text-xs text-zinc-400 truncate">{getPropertyValue(room, 'designation')}</td>
+                                            <td className="p-3 font-medium text-white truncate">{getPropertyValue(room, 'designation')}</td>
                                             <td className="p-3 font-medium text-white truncate">{getPropertyValue(room, 'commonName')}</td>
                                             <td className="p-3 text-right">
                                                 <Button variant="ghost" className="h-7 w-7 p-0" onClick={() => openViewer(room)}><View size={16}/></Button>
