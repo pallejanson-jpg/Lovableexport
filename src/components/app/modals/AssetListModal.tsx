@@ -60,7 +60,7 @@ const AssetListModal = ({ isOpen, onClose, facility, onSelectAsset }: {
                 }
             } else {
                 // For simple properties, infer read-only status by key name convention
-                const isSimpleReadOnly = key.toLowerCase().includes('guid') || ['id', 'objecttype', 'children', 'type', 'image'].includes(key.toLowerCase());
+                const isSimpleReadOnly = key.toLowerCase().includes('guid') || ['id', 'objecttype', 'children', 'type', 'image', 'coordinates'].includes(key.toLowerCase());
                  if (!isSimpleReadOnly) {
                     assetToSave[key] = value;
                 }
@@ -143,7 +143,7 @@ const AssetListModal = ({ isOpen, onClose, facility, onSelectAsset }: {
                         <div className="flex items-center justify-center h-full text-zinc-500 gap-2"><Loader2 className="animate-spin" /> Loading doors...</div>
                     ) : (
                         <table className="w-full text-left text-sm table-auto">
-                            <thead className="sticky top-0 bg-zinc-950/80 backdrop-blur-sm">
+                            <thead className="sticky top-0 bg-zinc-900/80 backdrop-blur-sm">
                                 <tr className="border-b border-zinc-800">
                                     <th className="p-3 w-12"></th>
                                     <SortableHeader tKey="commonName" label="Common Name" className="w-1/3" />
@@ -191,7 +191,7 @@ const AssetListModal = ({ isOpen, onClose, facility, onSelectAsset }: {
                                     if (typeof value === 'object' && value !== null && 'name' in value) return null; // Handled by ObjectPropertyEditor
                                     if (typeof value === 'object') return null; // Don't show other complex objects
                                     
-                                    const isReadOnly = key.toLowerCase().includes('guid') || ['id', 'objecttype', 'children', 'type', 'image'].includes(key.toLowerCase());
+                                    const isReadOnly = key.toLowerCase().includes('guid') || ['id', 'objecttype', 'children', 'type', 'image', 'coordinates'].includes(key.toLowerCase());
                                     
                                     return (
                                         <div key={key}>
@@ -200,6 +200,7 @@ const AssetListModal = ({ isOpen, onClose, facility, onSelectAsset }: {
                                                 className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed" 
                                                 value={String(value ?? '')}
                                                 readOnly={isReadOnly}
+                                                disabled={isReadOnly}
                                                 onChange={e => !isReadOnly && setEditingAsset((prev: any) => ({ ...prev, [key]: e.target.value }))}
                                             />
                                         </div>
@@ -208,8 +209,8 @@ const AssetListModal = ({ isOpen, onClose, facility, onSelectAsset }: {
                              </div>
                         </ScrollArea>
                         <div className="p-4 border-t border-zinc-800 flex justify-end gap-3 shrink-0">
-                            <AppButton onClick={() => setEditingAsset(null)} variant="ghost">Avbryt</AppButton>
-                            <AppButton onClick={() => handleSaveAsset(editingAsset)} variant="primary" className="gap-2"><Save size={16}/> Spara dörr</AppButton>
+                            <Button onClick={() => setEditingAsset(null)} variant="ghost">Avbryt</Button>
+                            <Button onClick={() => handleSaveAsset(editingAsset)} variant="primary" className="gap-2"><Save size={16}/> Spara dörr</Button>
                         </div>
                     </div>
                 </div>
