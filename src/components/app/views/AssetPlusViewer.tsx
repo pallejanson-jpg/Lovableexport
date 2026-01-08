@@ -1,6 +1,6 @@
 'use client';
-import React, { useContext } from 'react';
-import { Loader2, AlertTriangle, X } from 'lucide-react';
+import React, { useContext, useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
+import { AlertTriangle, X } from 'lucide-react';
 import { AppContext } from '@/context/AppContext';
 import { AppButton } from '../common/AppButton';
 import { useToast } from '@/hooks/use-toast';
@@ -10,12 +10,44 @@ interface AssetPlusViewerProps {
     onClose?: () => void;
 }
 
-const AssetPlusViewer: React.FC<AssetPlusViewerProps> = ({ facility, onClose }) => {
+export interface AssetPlusViewerRef {
+    selectFmGuid: (fmGuid: string) => void;
+}
+
+const AssetPlusViewer = forwardRef<AssetPlusViewerRef, AssetPlusViewerProps>(({ facility, onClose }, ref) => {
     const { appConfigs } = useContext(AppContext);
     const { toast } = useToast();
+    const iframeRef = useRef<HTMLIFrameElement>(null);
 
     const assetPlusConfig = appConfigs['asset_plus'];
     const baseUrl = assetPlusConfig?.url;
+
+    // Expose the selectFmGuid function via the ref
+    useImperativeHandle(ref, () => ({
+        selectFmGuid(fmGuid: string) {
+            if (iframeRef.current?.contentWindow) {
+                iframeRef.current.contentWindow.postMessage({
+                    type: 'SELECT_FMGUID',
+                    payload: fmGuid,
+                }, '*');
+            }
+        },
+    }));
+
+    useEffect(() => {
+        const handleIframeMessage = (event: MessageEvent) => {
+            // Optional: Handle messages back from the iframe if needed in the future
+            if (event.data.type === 'VIEWER_READY') {
+                console.log("React Host: Received confirmation that viewer script is ready.");
+                // You could automatically select an initial object here if needed
+            }
+        };
+
+        window.addEventListener('message', handleIframeMessage);
+        return () => {
+            window.removeEventListener('message', handleIframeMessage);
+        };
+    }, []);
 
     if (!baseUrl) {
         return (
@@ -39,12 +71,12 @@ const AssetPlusViewer: React.FC<AssetPlusViewerProps> = ({ facility, onClose }) 
         );
     }
 
-    // Construct the final URL based on the example provided
     const viewerUrl = `${baseUrl.replace(/\/+$/, '')}/#/data-grid-3d/?buildingBimObjectId=${facility.buildingBimObjectId}`;
 
     return (
         <div className="relative w-full h-full bg-zinc-900">
             <iframe
+                ref={iframeRef}
                 src={viewerUrl}
                 className="w-full h-full border-0"
                 title="Asset+ Viewer"
@@ -59,6 +91,8 @@ const AssetPlusViewer: React.FC<AssetPlusViewerProps> = ({ facility, onClose }) 
             )}
         </div>
     );
-};
+});
+
+AssetPlusViewer.displayName = 'AssetPlusViewer';
 
 export default AssetPlusViewer;

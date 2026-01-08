@@ -40,6 +40,7 @@ import { useRouter } from 'next/navigation';
 import ApiConfigModal from '@/components/app/modals/ApiConfigModal';
 import MapConfigModal from '@/components/app/modals/MapConfigModal';
 import PdfViewerModal from '@/components/app/modals/PdfViewerModal';
+import type { AssetPlusViewerRef } from '@/components/app/views/AssetPlusViewer';
 
 
 export default function AppContent() {
@@ -66,7 +67,7 @@ export default function AppContent() {
     const [showingAssetGridFor, setShowingAssetGridFor] = useState<any>(null);
     const [expandedNavigatorNode, setExpandedNavigatorNode] = useState<string | null>(null);
     const [isNavigatorOverlayVisible, setIsNavigatorOverlayVisible] = useState(false);
-
+    const assetPlusViewerRef = useRef<AssetPlusViewerRef>(null);
 
     const [navigatorTreeData, setNavigatorTreeData] = useState<any[]>([]);
     
@@ -282,6 +283,22 @@ export default function AppContent() {
         setAiAssistantType(type);
         setIsAiOpen(true);
     };
+
+    const handleSelectObjectInViewer = (fmGuid: string) => {
+        if (assetPlusViewerRef.current) {
+            setActiveApp('assetplus_viewer');
+            // Give the iframe a moment to ensure it's visible before sending the message
+            setTimeout(() => {
+                assetPlusViewerRef.current?.selectFmGuid(fmGuid);
+            }, 100);
+        } else {
+            toast({
+                variant: 'destructive',
+                title: '3D Viewer Not Ready',
+                description: 'The Asset+ viewer component is not available.',
+            });
+        }
+    };
     
     const openAssetList = (facility: any) => { setModalFacility(facility); setIsAssetListOpen(true); }
     const openRoomList = (facility: any) => { setModalFacility(facility); setIsRoomListOpen(true); }
@@ -365,6 +382,7 @@ export default function AppContent() {
                                 setExpandedNavigatorNode={setExpandedNavigatorNode}
                                 isNavigatorOverlayVisible={isNavigatorOverlayVisible}
                                 setIsNavigatorOverlayVisible={setIsNavigatorOverlayVisible}
+                                assetPlusViewerRef={assetPlusViewerRef}
                             />
                         </div>
                         <RightSidebar />
@@ -385,8 +403,8 @@ export default function AppContent() {
                 <MapConfigModal isOpen={isMapConfigOpen} onClose={() => setMapConfigOpen(false)} />
                 {editingObject && <ObjectEditModal isOpen={!!editingObject} onClose={() => setEditingObject(null)} object={editingObject} onSave={handleSaveObject} />}
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} initialAssistant={aiAssistantType} allData={allData} />
-                {modalFacility && <AssetListModal isOpen={isAssetListOpen} onClose={() => setIsAssetListOpen(false)} facility={modalFacility} />}
-                {modalFacility && <SpaceListModal isOpen={isRoomListOpen} onClose={() => setIsRoomListOpen(false)} facility={modalFacility} />}
+                {modalFacility && <AssetListModal isOpen={isAssetListOpen} onClose={() => setIsAssetListOpen(false)} facility={modalFacility} onSelectAsset={handleSelectObjectInViewer} />}
+                {modalFacility && <SpaceListModal isOpen={isRoomListOpen} onClose={() => setIsRoomListOpen(false)} facility={modalFacility} onSelectSpace={handleSelectObjectInViewer} />}
                 {modalFacility && <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={modalFacility} onSave={handleCreateAsset} />}
                 {modalFacility && <DocsPlusModal isOpen={isDocsPlusOpen} onClose={() => setIsDocsPlusOpen(false)} facility={modalFacility} />}
                 {drawingViewerUrl && <PdfViewerModal url={drawingViewerUrl} onClose={() => setDrawingViewerUrl(null)} />}
@@ -394,5 +412,3 @@ export default function AppContent() {
         </AppContext.Provider>
     );
 }
-
-    

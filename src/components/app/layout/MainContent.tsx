@@ -15,6 +15,8 @@ import AssetPlusViewer from '../views/AssetPlusViewer';
 import type { GroupedFacilities } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import AssetGridView from '../views/AssetGridView';
+import type { AssetPlusViewerRef } from '../views/AssetPlusViewer';
+
 
 interface MainContentProps {
     activeApp: string;
@@ -45,6 +47,7 @@ interface MainContentProps {
     setExpandedNavigatorNode: (nodeId: string | null) => void;
     isNavigatorOverlayVisible: boolean;
     setIsNavigatorOverlayVisible: (visible: boolean) => void;
+    assetPlusViewerRef: React.RefObject<AssetPlusViewerRef>;
 }
 
 const MainContent: React.FC<MainContentProps> = ({
@@ -76,6 +79,7 @@ const MainContent: React.FC<MainContentProps> = ({
     setExpandedNavigatorNode,
     isNavigatorOverlayVisible,
     setIsNavigatorOverlayVisible,
+    assetPlusViewerRef
 }) => {
     const router = useRouter();
     const { toast } = useToast();
@@ -180,7 +184,7 @@ const MainContent: React.FC<MainContentProps> = ({
     const renderContent = () => {
         if (activeApp === 'assetplus_viewer') {
             const facilityForViewer = selectedFacility || (facilities.length > 0 ? facilities[0] : null);
-            return <AssetPlusViewer facility={facilityForViewer} onClose={() => setActiveApp('portfolio')} />;
+            return <AssetPlusViewer ref={assetPlusViewerRef} facility={facilityForViewer} onClose={() => setActiveApp('portfolio')} />;
         }
         if (showingAssetGridFor) {
             return (

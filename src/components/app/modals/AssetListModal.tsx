@@ -1,13 +1,17 @@
 'use client';
-import React, { useState, useEffect, useCallback, useMemo, useContext } from 'react';
-import { Package, X as XIcon, Loader2, Save, Pencil, Lock, Search, ArrowDown, ArrowUp } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Package, X as XIcon, Loader2, Save, Pencil, Lock, Search, ArrowDown, ArrowUp, Eye } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { updateAssetPlus, fetchAssetPlusData } from '@/services/asset-plus-service';
 import { useToast } from '@/hooks/use-toast';
-import { AppContext } from '@/context/AppContext';
 
-const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:()=>void, facility:any}) => {
+const AssetListModal = ({ isOpen, onClose, facility, onSelectAsset }: {
+    isOpen:boolean, 
+    onClose:()=>void, 
+    facility:any,
+    onSelectAsset: (fmGuid: string) => void
+}) => {
     const [assets, setAssets] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [editingAsset, setEditingAsset] = useState<any>(null);
@@ -20,7 +24,6 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
             if (isOpen && facility) {
                 setLoading(true);
                 try {
-                    // Fetch all objects for the facility since allData might only contain buildings/storeys
                     const facilityAssets = await fetchAssetPlusData([
                         ["buildingFmGuid", "=", facility.fmGuid], "or", 
                         ["levelFmGuid", "=", facility.fmGuid]
@@ -130,6 +133,7 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                         <table className="w-full text-left text-sm table-auto">
                             <thead className="sticky top-0 bg-zinc-950/80 backdrop-blur-sm">
                                 <tr className="border-b border-zinc-800">
+                                    <th className="p-3 w-12"></th>
                                     <SortableHeader tKey="commonName" label="Common Name" className="w-1/3" />
                                     <SortableHeader tKey="designation" label="Designation" className="w-1/3" />
                                     <SortableHeader tKey="categoryName" label="Kategori" className="w-1/3" />
@@ -139,6 +143,11 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                             <tbody className="divide-y divide-zinc-800">
                                 {sortedAndFilteredAssets.map(asset => (
                                     <tr key={asset.fmGuid} className="hover:bg-zinc-800/50">
+                                        <td className="p-3 text-center">
+                                            <AppButton variant="ghost" className="h-7 w-7 p-0" title="Select in 3D Viewer" onClick={() => onSelectAsset(asset.fmGuid)}>
+                                                <Eye size={14} />
+                                            </AppButton>
+                                        </td>
                                         <td className="p-3 font-medium truncate">{getPropertyValue(asset, 'commonName')}</td>
                                         <td className="p-3 font-mono text-xs text-zinc-400 truncate">{getPropertyValue(asset, 'designation')}</td>
                                         <td className="p-3 text-zinc-500 truncate">{getPropertyValue(asset, 'categoryName')}</td>
@@ -195,10 +204,3 @@ const AssetListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
 };
 
 export default AssetListModal;
-
-
-
-
-
-
-    

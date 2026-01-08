@@ -1,13 +1,18 @@
 'use client';
 import React, { useState, useEffect, useMemo } from 'react';
-import { DoorClosed, X as XIcon, Loader2, Save, Pencil, Search, ArrowDown, ArrowUp, Edit2 } from 'lucide-react';
+import { DoorClosed, X as XIcon, Loader2, Save, Pencil, Search, ArrowDown, ArrowUp, Edit2, Eye } from 'lucide-react';
 import { AppButton as Button } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { useToast } from '@/hooks/use-toast';
 import { fetchAssetPlusData, updateAssetPlus } from '@/services/asset-plus-service';
 import ObjectPropertyEditor from '../landing/ObjectPropertyEditor';
 
-const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:()=>void, facility:any}) => {
+const SpaceListModal = ({ isOpen, onClose, facility, onSelectSpace }: {
+    isOpen:boolean, 
+    onClose:()=>void, 
+    facility:any,
+    onSelectSpace: (fmGuid: string) => void
+}) => {
     const [allRooms, setAllRooms] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -126,6 +131,7 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                             <table className="w-full text-left text-sm table-auto">
                                 <thead className="sticky top-0 bg-zinc-900/80 backdrop-blur-sm z-10">
                                     <tr className="border-b border-zinc-800">
+                                        <th className="p-3 w-12"></th>
                                         <SortableHeader tKey="designation" label="Designation" className="w-1/3"/>
                                         <SortableHeader tKey="commonName" label="Common Name" className="w-2/3"/>
                                         <th className="p-3 w-20 text-right">Åtgärd</th>
@@ -134,6 +140,11 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                                 <tbody>
                                     {sortedAndFilteredRooms.map(room => (
                                         <tr key={room.fmGuid} className="hover:bg-zinc-800/50">
+                                            <td className="p-3 text-center">
+                                                <Button variant="ghost" className="h-7 w-7 p-0" title="Select in 3D Viewer" onClick={() => onSelectSpace(room.fmGuid)}>
+                                                    <Eye size={14} />
+                                                </Button>
+                                            </td>
                                             <td className="p-3 font-medium text-white truncate">{getPropertyValue(room, 'designation')}</td>
                                             <td className="p-3 font-medium text-white truncate">{getPropertyValue(room, 'commonName')}</td>
                                             <td className="p-3 text-right">
