@@ -21,7 +21,8 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
         clientId: '', 
         username: '', 
         password: '',
-        tenantId: ''
+        tenantId: '',
+        versionId: ''
     });
 
     useEffect(() => {
@@ -40,17 +41,21 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
             setIvionConfig({ apiUrl: 'https://api.ivion.io/v1', apiKey: 'SECRET_IVION_KEY', username: 'ivion-user', password: 'ivion-password' });
             setSenslincConfig({ apiUrl: 'https://api.senslinc.com', userKey: 'SECRET_SENSLINC_KEY', username: 'senslinc-user', password: 'senslinc-password' });
             
+            const defaultConfig = {
+                tokenUrl: process.env.NEXT_PUBLIC_FMACCESS_TOKEN_URL || 'https://auth.bim.cloud/auth/realms/swg_demo/protocol/openid-connect/token',
+                apiUrl: process.env.NEXT_PUBLIC_FMACCESS_API_URL || 'https://swg-demo.bim.cloud/api/v2',
+                clientId: process.env.NEXT_PUBLIC_FMACCESS_CLIENT_ID || 'HDCAgent Basic',
+                username: process.env.NEXT_PUBLIC_FMACCESS_USERNAME || 'paljanson@swg.com',
+                password: process.env.NEXT_PUBLIC_FMACCESS_PASSWORD || 'Huggej2050!',
+                tenantId: process.env.NEXT_PUBLIC_FMACCESS_TENANT_ID || '39',
+                versionId: process.env.NEXT_PUBLIC_FMACCESS_VERSION_ID || '397'
+            };
+
             if (savedFmAccessConfig) {
-                 setFmAccessConfig(JSON.parse(savedFmAccessConfig));
+                 const parsed = JSON.parse(savedFmAccessConfig);
+                 setFmAccessConfig({ ...defaultConfig, ...parsed });
             } else {
-                 setFmAccessConfig({
-                    tokenUrl: process.env.NEXT_PUBLIC_FMACCESS_TOKEN_URL || 'https://auth.bim.cloud/auth/realms/swg_demo/protocol/openid-connect/token',
-                    apiUrl: process.env.NEXT_PUBLIC_FMACCESS_API_URL || 'https://swg-demo.bim.cloud/api/v2',
-                    clientId: process.env.NEXT_PUBLIC_FMACCESS_CLIENT_ID || 'HDCAgent Basic',
-                    username: process.env.NEXT_PUBLIC_FMACCESS_USERNAME || 'paljanson@swg.com',
-                    password: process.env.NEXT_PUBLIC_FMACCESS_PASSWORD || 'Huggej2050!',
-                    tenantId: process.env.NEXT_PUBLIC_FMACCESS_TENANT_ID || '39'
-                });
+                 setFmAccessConfig(defaultConfig);
             }
         }
     }, [isOpen]);
@@ -181,14 +186,18 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
                                     <label className="text-xs text-zinc-500">API URL (för dokument)</label>
                                     <input className="w-full bg-zinc-800 border border-zinc-700 rounded p-2 mt-1 text-sm font-mono" value={fmAccessConfig.apiUrl} onChange={e => setFmAccessConfig(p => ({...p, apiUrl: e.target.value}))} />
                                 </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div className="md:col-span-1">
                                         <label className="text-xs text-zinc-500">Client ID</label>
                                         <input className="w-full bg-zinc-800 border border-zinc-700 rounded p-2 mt-1 text-sm font-mono" value={fmAccessConfig.clientId} onChange={e => setFmAccessConfig(p => ({...p, clientId: e.target.value}))} />
                                     </div>
-                                    <div>
+                                    <div className="md:col-span-1">
                                         <label className="text-xs text-zinc-500">Tenant ID (Domänkod)</label>
                                         <input className="w-full bg-zinc-800 border border-zinc-700 rounded p-2 mt-1 text-sm font-mono" value={fmAccessConfig.tenantId} onChange={e => setFmAccessConfig(p => ({...p, tenantId: e.target.value}))} />
+                                    </div>
+                                    <div className="md:col-span-1">
+                                        <label className="text-xs text-zinc-500">Version ID</label>
+                                        <input className="w-full bg-zinc-800 border border-zinc-700 rounded p-2 mt-1 text-sm font-mono" value={fmAccessConfig.versionId} onChange={e => setFmAccessConfig(p => ({...p, versionId: e.target.value}))} />
                                     </div>
                                 </div>
                                 {renderCredentialsFields(fmAccessConfig, setFmAccessConfig)}
