@@ -31,12 +31,16 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
             }
 
             try {
+                let firstModelLoaded = false;
+                xktLoader.on("loaded", (model) => {
+                    if (!firstModelLoaded) {
+                        viewer.cameraFlight.flyTo(model);
+                        firstModelLoaded = true;
+                    }
+                });
+
                 const modelPromises = models.map(model => xktLoader.load(model));
                 await Promise.all(modelPromises);
-                
-                // Fly to the AABB of the whole scene
-                viewer.cameraFlight.flyTo(viewer.scene.aabb);
-
 
             } catch (e: any) {
                 console.error("Error loading XKT models:", e);
