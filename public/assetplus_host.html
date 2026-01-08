@@ -2,142 +2,130 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Asset+ Viewer Host</title>
     <style>
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #111; color: white; font-family: sans-serif; }
-        #canvas { width: 100%; height: 100%; display: block; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #1a1a1a; }
+        canvas { width: 100%; height: 100%; }
     </style>
+    <!-- CRITICAL: Load the xeokit SDK first -->
+    <script src="https://cdn.jsdelivr.net/npm/@xeokit/xeokit-sdk/dist/xeokit-sdk.es.js"></script>
 </head>
 <body>
-    <canvas id="xeokit-canvas"></canvas>
-    <script src="https://cdn.jsdelivr.net/npm/@xeokit/xeokit-sdk@2.6.102/dist/xeokit-sdk.es.min.js"></script>
-
+    <canvas id="asset-plus-canvas"></canvas>
     <script>
-        const canvas = document.getElementById('xeokit-canvas');
-        let viewer;
+        // --- Communication and Viewer Logic ---
+        (function() {
+            const canvasElement = document.getElementById('asset-plus-canvas');
+            let viewer;
 
-        function log(message) {
-            window.parent.postMessage({ type: 'log', message }, '*');
-        }
+            const log = (message) => {
+                window.parent.postMessage({ type: 'log', message: `IFRAME: ${message}` }, '*');
+            };
 
-        function setStatus(status, message) {
-            window.parent.postMessage({ type: 'status', status, message }, '*');
-        }
-        
-        async function initializeViewerAndLoad(config) {
-            log(`IFRAME: Initierar viewer med API nyckel.`);
-            setStatus('loading', 'Initierar viewer...');
-            
-            try {
-                viewer = new xeokit.Viewer({
-                    canvasElement: canvas,
-                    transparent: true,
-                });
+            const setStatus = (status, message) => {
+                 window.parent.postMessage({ type: 'status', status, message }, '*');
+            };
 
-                viewer.camera.eye = [-3.9, 2.8, -27.0];
-                viewer.camera.look = [4.4, 0.0, -0.0];
-                viewer.camera.up = [0.4, 0.8, 0.2];
+            const initViewer = (apiKey) => {
+                log("Initierar viewer med API nyckel.");
+                try {
+                    if (typeof xeokit === 'undefined') {
+                        throw new Error("xeokit is not defined");
+                    }
+                    viewer = new xeokit.Viewer({
+                        canvasElement: canvasElement,
+                        transparent: true,
+                        backgroundColor: [0.1, 0.1, 0.1]
+                    });
 
-                setStatus('loading', 'Hämtar modeller från Asset+...');
-                log(`IFRAME: Anropar Asset+ API för modeller med FMGUID: ${config.fmguid}`);
+                    viewer.camera.eye = [-3.93, 2.85, -27.01];
+                    viewer.camera.look = [4.4, 0.0, -0.0];
+                    viewer.camera.up = [0.46, 0.84, 0.25];
+                    log("Viewer-instans skapad.");
 
-                // Fetch models from the mock endpoint using the provided token/key
-                const modelsResponse = await fetch(`${config.baseUrl}/GetBimObjectPropertyData`, {
-                     method: 'POST',
-                     headers: {
-                        'Authorization': `Bearer ${config.authToken}`,
-                        'Ocp-Apim-Subscription-Key': config.apiKey,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        "apiKey": config.apiKey,
-                        "fmGuids": [config.fmguid]
-                    })
-                });
-
-                if (!modelsResponse.ok) {
-                    const errorText = await modelsResponse.text();
-                    throw new Error(`Modell-API svarade med status ${modelsResponse.status}: ${errorText}`);
+                } catch(e) {
+                     log(`Kritiskt fel: ${e.message}`);
+                     setStatus('error', 'Kunde inte initiera 3D-motorn.');
                 }
-                
-                const modelsData = await modelsResponse.json();
-                
-                // This is a placeholder. The actual logic to find model URLs from the response is needed.
-                // For now, we hardcode some models for demonstration.
-                const modelsToLoad = [
-                    { id: "ARK", src: "https://xeokit.github.io/xeokit-sdk/examples/models/xkt/v8/Duplex/duplex.xkt" }
-                ];
-                
-                log(`IFRAME: Hittade ${modelsToLoad.length} modeller att ladda.`);
-                setStatus('loading', `Laddar ${modelsToLoad.length} modeller...`);
-
-                const xktLoader = new xeokit.XKTLoaderPlugin(viewer);
-                let loadedCount = 0;
-
-                modelsToLoad.forEach(modelData => {
-                    log(`IFRAME: Startar laddning av: ${modelData.id}`);
-                    const model = xktLoader.load({ id: modelData.id, src: modelData.src, edges: true });
-
-                    model.on("loaded", () => {
-                        loadedCount++;
-                        log(`IFRAME: Modell '${modelData.id}' har laddats.`);
-                        if (loadedCount === modelsToLoad.length) {
-                            log('IFRAME: Alla modeller har laddats!');
-                            setStatus('ready', 'Modeller laddade');
-                        }
-                    });
-
-                    model.on("error", (e) => {
-                        log(`IFRAME: Fel vid laddning av '${modelData.id}': ${e}`);
-                        setStatus('error', `Fel vid laddning av modell ${modelData.id}`);
-                    });
-                });
-            } catch (error) {
-                const errorMessage = error.message || String(error);
-                log(`IFRAME: Kritiskt fel: ${errorMessage}`);
-                setStatus('error', 'Ett allvarligt fel uppstod.');
-            }
-        }
-        
-        function loadLocalXKT(url) {
-            if (!viewer) {
-                log("IFRAME: Viewer not initialized. Cannot load local file.");
-                setStatus('error', 'Viewer ej initierad.');
-                return;
-            }
-            log(`IFRAME: Försöker ladda lokal XKT-fil från URL: ${url}`);
-            const xktLoader = new xeokit.XKTLoaderPlugin(viewer);
-            const model = xktLoader.load({ id: `local-${Date.now()}`, src: url, edges: true });
+            };
             
-            setStatus('loading', 'Laddar lokal modell...');
+            const loadModel = (model) => {
+                if (!viewer) {
+                    log("Kan inte ladda modell, viewer är inte initierad.");
+                    return;
+                }
+                log(`Laddar modell: ${model.name} från ${model.src}`);
+                const xktLoader = new xeokit.XKTLoaderPlugin(viewer);
+                const sceneModel = xktLoader.load({
+                    id: model.id,
+                    src: model.src,
+                    edges: true
+                });
 
-            model.on("loaded", () => {
-                log("IFRAME: Lokal modell har laddats!");
-                setStatus('ready', 'Lokal modell laddad');
-                viewer.cameraFlyTo({aabb: viewer.scene.getAABB()});
+                sceneModel.on("loaded", () => {
+                    log(`Modell '${model.name}' har laddats.`);
+                });
+                sceneModel.on("error", (e) => {
+                    log(`Fel vid laddning av modell '${model.name}': ${e}`);
+                    setStatus('error', `Fel vid laddning av ${model.name}.`);
+                });
+            };
+
+            const fetchAndLoadModels = async (fmguid, token, baseUrl, apiKey) => {
+                log(`Hämtar modell-lista för FMGUID: ${fmguid}`);
+                try {
+                    // In a real app, this would use the passed token, baseUrl etc.
+                    // For this demo, we use a local Next.js API route.
+                    const response = await fetch(`/api/assetplus/models?fmguid=${fmguid}`);
+
+                    if (!response.ok) {
+                        throw new Error(`Server svarade med ${response.status}`);
+                    }
+                    const data = await response.json();
+
+                    if (!data.models || data.models.length === 0) {
+                        setStatus('error', 'Inga modeller hittades för denna byggnad.');
+                        log('API returnerade inga modeller.');
+                        return;
+                    }
+
+                    log(`Hittade ${data.models.length} modeller att ladda.`);
+                    data.models.forEach(loadModel);
+                    setStatus('ready', `${data.models.length} modeller laddas...`);
+
+                } catch (e) {
+                     log(`Fel vid hämtning av modeller: ${e.message}`);
+                     setStatus('error', 'Kunde inte hämta modell-lista.');
+                }
+            };
+
+
+            window.addEventListener('message', (event) => {
+                const { command, fmguid, authToken, baseUrl, apiKey, url } = event.data;
+                log(`Mottog '${command}' från React-värd.`);
+
+                if (command === 'INIT_AND_LOAD') {
+                    initViewer(apiKey);
+                    if (viewer) {
+                        fetchAndLoadModels(fmguid, authToken, baseUrl, apiKey);
+                    }
+                } else if (command === 'LOAD_LOCAL_XKT') {
+                    if (viewer) {
+                        loadModel({ id: 'local_model', name: 'Lokal fil', src: url });
+                        setStatus('ready', 'Lokal modell laddas...');
+                    } else {
+                        log("Kan inte ladda lokal modell, viewer är inte redo.");
+                        setStatus('error', 'Viewern är inte redo för att ladda en lokal fil.');
+                    }
+                }
             });
 
-            model.on("error", (e) => {
-                log(`IFRAME: Fel vid laddning av lokal modell: ${e}`);
-                setStatus('error', 'Fel vid laddning av lokal fil.');
-            });
-        }
+            // Let the parent window know the script is ready to receive commands
+            log("Viewer-skriptet är initierat och redo.");
+            setStatus('script_ready', 'Väntar på konfiguration från applikationen...');
 
-        window.addEventListener('message', (event) => {
-            const { command, fmguid, authToken, baseUrl, apiKey, url } = event.data;
-
-            if (command === 'INIT_AND_LOAD') {
-                log("IFRAME: Mottog 'INIT_AND_LOAD' från React-värd.");
-                initializeViewerAndLoad({ fmguid, authToken, baseUrl, apiKey });
-            } else if (command === 'LOAD_LOCAL_XKT') {
-                log("IFRAME: Mottog 'LOAD_LOCAL_XKT' från React-värd.");
-                loadLocalXKT(url);
-            }
-        });
-
-        // Inform the parent window that the script is ready to receive commands
-        setStatus('script_ready', 'Väntar på konfiguration från värd...');
-        
+        })();
     </script>
 </body>
 </html>

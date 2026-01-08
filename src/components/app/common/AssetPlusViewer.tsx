@@ -93,7 +93,7 @@ const AssetPlusViewer = ({ onClose }: { onClose: () => void }) => {
                     src="/assetplus_host.html"
                     className="w-full h-full border-0 flex-grow"
                     title="Asset+ Viewer Host"
-                    sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
                 ></iframe>
 
                 <div className="absolute top-2 right-2 z-10">
