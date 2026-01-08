@@ -45,7 +45,7 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
             } else {
                  setFmAccessConfig({
                     tokenUrl: process.env.NEXT_PUBLIC_FMACCESS_TOKEN_URL || 'https://auth.bim.cloud/auth/realms/swg_demo/protocol/openid-connect/token',
-                    apiUrl: process.env.NEXT_PUBLIC_FMACCESS_API_URL || 'https://api-dev.fma.zone/v2',
+                    apiUrl: process.env.NEXT_PUBLIC_FMACCESS_API_URL || 'https://swg-demo.bim.cloud/api/v2',
                     clientId: process.env.NEXT_PUBLIC_FMACCESS_CLIENT_ID || 'HDCAgent Basic',
                     username: process.env.NEXT_PUBLIC_FMACCESS_USERNAME || 'paljanson@swg.com',
                     password: process.env.NEXT_PUBLIC_FMACCESS_PASSWORD || 'Huggej2050!',
@@ -227,3 +227,5 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
 };
 
 export default ApiConfigModal;
+
+    
