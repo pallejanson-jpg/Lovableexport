@@ -137,7 +137,7 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                                             <td className="p-3 font-medium text-white truncate">{getPropertyValue(room, 'designation')}</td>
                                             <td className="p-3 font-medium text-white truncate">{getPropertyValue(room, 'commonName')}</td>
                                             <td className="p-3 text-right">
-                                                <Button variant="ghost" className="h-7 w-7 p-0" onClick={() => setEditingRoom(room)}><Edit2 size={14}/></Button>
+                                                <Button variant="ghost" className="h-7 w-7 p-0" onClick={() => setEditingRoom(room)}><Pencil size={14}/></Button>
                                             </td>
                                         </tr>
                                     ))}
@@ -157,14 +157,14 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
 
             {/* Property Editor Modal */}
             {editingRoom && (
-                 <div className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
                     <div className="bg-zinc-900 border border-zinc-800 w-full max-w-4xl rounded-2xl flex flex-col max-h-[85vh] shadow-2xl text-white">
                          <div className="p-4 border-b border-zinc-800 flex justify-between items-center shrink-0">
                             <h2 className="text-lg font-bold flex items-center gap-3"><Pencil size={18} className="text-orange-500"/>Redigera Utrymme: {getPropertyValue(editingRoom, 'commonName')}</h2>
                             <Button onClick={() => setEditingRoom(null)} variant="ghost" className="h-8 w-8 p-0"><XIcon size={20} /></Button>
                         </div>
                         <ScrollArea className="flex-1 p-6">
-                           <ObjectPropertyEditor object={editingRoom} setObject={setEditingRoom} />
+                           <ObjectPropertyEditor object={editingRoom} setObject={setEditingRoom} isEditing={true} />
                         </ScrollArea>
                         <div className="p-4 border-t border-zinc-800 flex justify-end gap-3 shrink-0">
                             <Button onClick={() => setEditingRoom(null)} variant="ghost">Avbryt</Button>

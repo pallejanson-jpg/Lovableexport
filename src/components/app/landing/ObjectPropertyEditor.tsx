@@ -13,26 +13,63 @@ const ObjectPropertyEditor = ({ object, setObject, isEditing }: { object: any, s
 
     const handleInputChange = (key: string, value: string) => {
         if (!isEditing) return;
-        setObject((prev: any) => ({ ...prev, [key]: value }));
+    
+        // Check if the property is a nested custom property
+        if (object[key] && typeof object[key] === 'object' && 'value' in object[key]) {
+            setObject((prev: any) => ({
+                ...prev,
+                [key]: {
+                    ...prev[key],
+                    value: value
+                }
+            }));
+        } else {
+             setObject((prev: any) => ({ ...prev, [key]: value }));
+        }
     };
     
     const isSpace = object.category === 'Space';
 
-    const filteredProperties = useMemo(() => {
-        const allProperties = Object.entries(object).filter(([key, value]) => {
-            return typeof value !== 'object' || value === null;
-        }).sort(([keyA], [keyB]) => keyA.localeCompare(keyB));
+    const processedProperties = useMemo(() => {
+        const allProperties = Object.entries(object).flatMap(([key, value]) => {
+            if (key === 'children' || value === null) return [];
+            
+            // Handle nested custom properties
+            if (typeof value === 'object' && value !== null && 'name' in value && 'value' in value) {
+                const nestedValue = value as { name: string; value: any; readOnly?: boolean };
+                return [{
+                    key: key,
+                    displayKey: nestedValue.name,
+                    value: nestedValue.value,
+                    isReadOnly: nestedValue.readOnly === true || !isEditing,
+                    isGuid: key.toLowerCase().includes('guid')
+                }];
+            }
+            
+            // Handle simple properties
+            if (typeof value !== 'object') {
+                return [{
+                    key: key,
+                    displayKey: key,
+                    value: value,
+                    isReadOnly: key.toLowerCase().includes('guid') || ['id', 'objecttype'].includes(key.toLowerCase()) || !isEditing,
+                    isGuid: key.toLowerCase().includes('guid')
+                }];
+            }
+            
+            return [];
+        }).sort((a, b) => a.displayKey.localeCompare(b.displayKey));
 
         if (!searchTerm) {
             return allProperties;
         }
 
         const lowercasedFilter = searchTerm.toLowerCase();
-        return allProperties.filter(([key, value]) => {
-            const valueString = value === null || value === undefined ? '' : String(value);
-            return key.toLowerCase().includes(lowercasedFilter) || valueString.toLowerCase().includes(lowercasedFilter);
+        return allProperties.filter(prop => {
+            const valueString = prop.value === null || prop.value === undefined ? '' : String(prop.value);
+            return prop.displayKey.toLowerCase().includes(lowercasedFilter) || valueString.toLowerCase().includes(lowercasedFilter);
         });
-    }, [object, searchTerm]);
+    }, [object, searchTerm, isEditing]);
 
 
     return (
@@ -50,21 +87,18 @@ const ObjectPropertyEditor = ({ object, setObject, isEditing }: { object: any, s
                 </div>
                 
                 <div className="space-y-4">
-                    {filteredProperties.length > 0 ? filteredProperties.map(([key, value]) => {
-                        const isGuid = key.toLowerCase().includes('guid') || ['id', 'objectType'].includes(key);
-                        const isReadOnly = isGuid || !isEditing;
-                        
+                    {processedProperties.length > 0 ? processedProperties.map((prop) => {
                         return (
-                            <div key={key}>
+                            <div key={prop.key}>
                                 <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block truncate flex items-center gap-2">
-                                    {key}
-                                    {isGuid && <Lock size={10}/>}
+                                    {prop.displayKey}
+                                    {(prop.isGuid || prop.isReadOnly) && <Lock size={10}/>}
                                 </label>
                                 <input 
-                                    className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed" 
-                                    value={value === null || value === undefined ? '' : String(value)}
-                                    readOnly={isReadOnly}
-                                    onChange={e => !isReadOnly && handleInputChange(key, e.target.value)}
+                                    className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-mono" 
+                                    value={prop.value === null || prop.value === undefined ? '' : String(prop.value)}
+                                    readOnly={prop.isReadOnly}
+                                    onChange={e => !prop.isReadOnly && handleInputChange(prop.key, e.target.value)}
                                 />
                             </div>
                         );
