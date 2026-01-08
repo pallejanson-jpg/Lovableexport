@@ -13,14 +13,11 @@ const ObjectPropertyEditor = ({ object, setObject }: { object: any, setObject: (
         setObject((prev: any) => ({ ...prev, [key]: value }));
     };
     
-    // Properties that should NOT be shown in the detailed Asset+ editor
-    const basicProperties = new Set(['name', 'address', 'image', 'area', 'numberOfLevels', 'numberOfSpaces', 'coordinates']);
     const isSpace = object.category === 'Space';
 
-    const editableProperties = Object.entries(object).filter(([key]) => {
-        const value = object[key];
-        // Only show properties not in the basic set, and that are not complex objects (except null)
-        return !basicProperties.has(key) && (typeof value !== 'object' || value === null);
+    const editableProperties = Object.entries(object).filter(([key, value]) => {
+        // Only show properties that are not complex objects (except null)
+        return typeof value !== 'object' || value === null;
     }).sort(([keyA], [keyB]) => keyA.localeCompare(keyB));
 
     return (
@@ -28,7 +25,7 @@ const ObjectPropertyEditor = ({ object, setObject }: { object: any, setObject: (
             {/* Properties List */}
             <div className={`w-full ${isSpace ? '' : 'md:w-2/3'} space-y-4`}>
                 {editableProperties.length > 0 ? editableProperties.map(([key, value]) => {
-                    const isReadOnly = key.toLowerCase().includes('guid') || ['objectType', 'id', 'buildingBimObjectId'].includes(key);
+                    const isReadOnly = key.toLowerCase().includes('guid') || ['id', 'objectType', 'buildingBimObjectId'].includes(key);
                     
                     return (
                         <div key={key}>
