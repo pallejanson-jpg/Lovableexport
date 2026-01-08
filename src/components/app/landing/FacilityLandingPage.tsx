@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useCallback, useContext } from 'react';
-import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers, Save, FileText, UploadCloud } from 'lucide-react';
+import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers, Save, FileText, UploadCloud, DoorOpen } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { Button } from '@/components/ui/button';
@@ -37,18 +37,21 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
 }) => {
     const { theme } = React.useContext(AppContext);
     const t = THEMES[theme];
+    const isBuilding = facility.category === 'Building';
+    const isStorey = facility.category === 'Building Storey';
+    const isSpace = facility.category === 'Space';
 
     return(
         <div className={`${t.card} border ${t.border} rounded-xl p-4 sm:p-6 mt-6`}>
             <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}>Snabbåtgärder</h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 text-xs">
-                <AppButton variant="ghost" onClick={() => onShowAssets(facility)} className="!justify-start sm:!justify-center gap-2"><Package size={14}/> Assets</AppButton>
-                <AppButton variant="ghost" onClick={() => onShowRooms(facility)} className="!justify-start sm:!justify-center gap-2"><DoorClosed size={14}/> Rum</AppButton>
-                <AppButton variant="ghost" onClick={onOpenMap} className="!justify-start sm:!justify-center gap-2"><Globe size={14}/> Karta</AppButton>
+                {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={() => onShowAssets(facility)} className="!justify-start sm:!justify-center gap-2"><Package size={14}/> Assets</AppButton>}
+                {isBuilding && <AppButton variant="ghost" onClick={() => onShowRooms(facility)} className="!justify-start sm:!justify-center gap-2"><DoorClosed size={14}/> Rum</AppButton>}
+                {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={onOpenMap} className="!justify-start sm:!justify-center gap-2"><Globe size={14}/> Karta</AppButton>}
                 <AppButton variant="ghost" onClick={() => onShowDocs(facility)} className="!justify-start sm:!justify-center gap-2"><FileText size={14}/> Docs+</AppButton>
                 <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)} className="!justify-start sm:!justify-center gap-2"><Network size={14}/> Navigator</AppButton>
-                <AppButton variant="ghost" onClick={onToggle3D} className="!justify-start sm:!justify-center gap-2"><Cuboid size={14}/> 3D</AppButton>
-                <AppButton variant="ghost" onClick={() => onOpen360(facility.siteId)} className="!justify-start sm:!justify-center gap-2"><View size={14}/> 360+</AppButton>
+                {isBuilding && <AppButton variant="ghost" onClick={onToggle3D} className="!justify-start sm:!justify-center gap-2"><Cuboid size={14}/> 3D</AppButton>}
+                {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={() => onOpen360(facility.siteId)} className="!justify-start sm:!justify-center gap-2"><View size={14}/> 360+</AppButton>}
             </div>
         </div>
     )
@@ -75,19 +78,30 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 
 
     const isBuilding = facility.category === 'Building';
+    const isStorey = facility.category === 'Building Storey';
+    const isSpace = facility.category === 'Space';
 
     // Calculate number of rooms for the current storey
     const storeyRooms = React.useMemo(() => {
-        if (!allData || facility.category !== 'Building Storey') {
+        if (!allData || !isStorey) {
             return 0;
         }
         return allData.filter(item => item.category === 'Space' && item.levelFmGuid === facility.fmGuid).length;
-    }, [allData, facility]);
+    }, [allData, facility, isStorey]);
+    
+    // Calculate number of doors for the current space
+    const spaceDoors = React.useMemo(() => {
+        if (!allData || !isSpace) {
+            return 0;
+        }
+        return allData.filter(item => item.category === 'Door' && item.inRoomFmGuid === facility.fmGuid).length;
+    }, [allData, facility, isSpace]);
     
     const kpis = {
         floors: facility.numberOfLevels || 'N/A',
-        rooms: isBuilding ? (facility.numberOfSpaces || 0) : storeyRooms,
-        area: facility.area || 'N/A',
+        rooms: isBuilding ? (facility.numberOfSpaces || 0) : (isStorey ? storeyRooms : 0),
+        doors: isSpace ? spaceDoors : 0,
+        area: facility.area || facility.Area?.value || 'N/A',
         atemp: '21 450',
         loa: '24 800',
         bia: '29 300'
@@ -211,7 +225,8 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                                 <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}><BarChart size={16} className="text-green-500"/> Nyckeltal</h3>
                                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                                      {isBuilding && <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />}
-                                     <KpiCard title="Rum" value={kpis.rooms} icon={DoorClosed} />
+                                     {(isBuilding || isStorey) && <KpiCard title="Rum" value={kpis.rooms} icon={DoorOpen} />}
+                                     {isSpace && <KpiCard title="Dörrar" value={kpis.doors} icon={DoorClosed} />}
                                      <KpiCard title="Area (NTA)" value={`${kpis.area} m²`} icon={LayoutGrid} />
                                      <KpiCard title="Area (Atemp)" value={`${kpis.atemp} m²`} icon={LayoutGrid} />
                                      <KpiCard title="Area (LOA)" value={`${kpis.loa} m²`} icon={LayoutGrid} />
@@ -228,7 +243,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                                     <h3 className={`text-base font-bold flex items-center gap-2 ${t.text}`}><Edit3 size={16} className="text-blue-500"/> Redigera detaljerade egenskaper</h3>
                                 </div>
                                 <div className="p-4 sm:p-6">
-                                    <ObjectPropertyEditor object={editableFacility} setObject={setEditableFacility} />
+                                    <ObjectPropertyEditor object={editableFacility} setObject={setEditableFacility} isEditing={true}/>
                                 </div>
                             </div>
                             <div className="flex justify-end gap-2 mt-6 p-4 rounded-xl bg-zinc-900/50 sticky bottom-4">

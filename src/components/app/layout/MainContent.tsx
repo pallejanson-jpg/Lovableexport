@@ -77,7 +77,7 @@ const MainContent: React.FC<MainContentProps> = ({
     };
 
     const handleNavigatorNodeClick = (node: any) => {
-        if (node.category === 'Building' || node.category === 'Building Storey') {
+        if (node.category === 'Building' || node.category === 'Building Storey' || node.category === 'Space') {
             setSelectedFacility(node);
         } else {
             setEditingObject(node);
@@ -257,7 +257,7 @@ const MainContent: React.FC<MainContentProps> = ({
     }
 
     const currentAppConfig = appConfigs[activeApp];
-    if (currentAppConfig && currentAppConfig.openMode === 'internal' && currentApp.url) {
+    if (currentAppConfig && currentAppConfig.openMode === 'internal' && currentAppConfig.url) {
         return (
             <div className={`h-full w-full ${t.bg} flex flex-col`}>
                 <div className={`${t.bgSec} h-10 border-b ${t.border} flex items-center px-4 justify-between text-xs ${t.textSec}`}>
