@@ -1,101 +1,151 @@
 'use client';
-import React, { useState, useEffect, useContext } from 'react';
-import { AlertTriangle, X, Loader2 } from 'lucide-react';
-import { AppContext } from '@/context/AppContext';
+import React, { useState, useEffect, useRef } from 'react';
+import { X, Loader2, AlertTriangle } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
-import dynamic from 'next/dynamic';
 import { useToast } from '@/hooks/use-toast';
+import { ASSET_PLUS_CONFIG } from '@/lib/asset-plus-config';
+import { getAssetPlusToken } from '@/services/asset-plus-service';
 
-const XeokitWrapper = dynamic(() => import('./XeokitWrapper'), {
-    ssr: false,
-    loading: () => (
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-white gap-3">
-            <Loader2 className="animate-spin" size={32} />
-            Laddar viewer-komponent...
-        </div>
-    ),
-});
+declare global {
+  function initAssetViewer(
+    baseUrl: string,
+    apiKey: string,
+    getAccessTokenCallback: () => Promise<string>,
+    selectionChangedCallback: (items: any[], added: any[], removed: any[]) => void,
+    selectedFmGuidsChangedCallback: (fmGuids: any[], added: any[], removed: any[]) => void,
+    allModelsLoadedCallback: () => void,
+    isItemIdEditableCallback: (itemId: string) => Promise<boolean>,
+    isFmGuidEditableCallback: (fmGuid: string) => Promise<boolean>,
+    additionalDefaultPredicate: (model: any) => boolean,
+    externalCustomObjectContextMenuItems: any[],
+    horizontalAngle: number,
+    verticalAngle: number,
+    annotationTopOffset: number,
+    annotationLeftOffset: number
+  ): Promise<any>; // Returns the viewer component
+}
+
+export type AssetPlusViewerRef = {
+  selectFmGuid: (fmGuid: string) => void;
+};
 
 interface AssetPlusViewerProps {
     facility: { fmGuid: string };
     onClose: () => void;
 }
 
-const AssetPlusViewer: React.FC<AssetPlusViewerProps> = ({ facility, onClose }) => {
-    const [models, setModels] = useState<{id: string, name: string, src: string}[] | null>(null);
+const AssetPlusViewer = React.forwardRef<AssetPlusViewerRef, AssetPlusViewerProps>(({ facility, onClose }, ref) => {
+    const { toast } = useToast();
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const { toast } = useToast();
+    const viewerRef = useRef<any>(null);
 
     useEffect(() => {
-        const fetchModels = async () => {
-            if (!facility || !facility.fmGuid) {
-                setError("Facility FMGUID is missing.");
+        let isMounted = true;
+
+        const initializeViewer = async () => {
+            if (typeof window.initAssetViewer === 'undefined') {
+                setError('Asset+ viewer script not loaded.');
+                setLoading(false);
+                return;
+            }
+            
+            if (!facility?.fmGuid) {
+                setError('Facility FMGUID is missing.');
                 setLoading(false);
                 return;
             }
 
-            setLoading(true);
-            setError(null);
-            
             try {
-                const response = await fetch(`/api/assetplus/models?fmguid=${facility.fmGuid}`);
+                setLoading(true);
+                const viewer = await window.initAssetViewer(
+                    ASSET_PLUS_CONFIG.apiUrl,
+                    ASSET_PLUS_CONFIG.subscriptionKey,
+                    async () => getAssetPlusToken(), // Callback to get token
+                    (items, added, removed) => console.log('Selection changed:', items),
+                    (fmGuids, added, removed) => console.log('FMGUIDs changed:', fmGuids),
+                    () => { // allModelsLoadedCallback
+                         if (isMounted) {
+                            console.log('All models loaded!');
+                            setLoading(false);
+                             toast({ title: 'Models Loaded', description: '3D-viewer is ready.' });
+                        }
+                    },
+                    async (itemId) => true, // isItemIdEditableCallback
+                    async (fmGuid) => true, // isFmGuidEditableCallback
+                    (model) => true, // additionalDefaultPredicate
+                    [], // externalCustomObjectContextMenuItems
+                    135, -45, 0, 0 // angles and offsets
+                );
                 
-                if (!response.ok) {
-                    throw new Error(`Failed to fetch models: ${response.statusText}`);
+                if (isMounted) {
+                    viewerRef.current = viewer;
+                    // Once the viewer is initialized, tell it which models to load.
+                    toast({ title: 'Loading 3D Models...', description: `Initializing viewer for FMGUID: ${facility.fmGuid}` });
+                    await viewer.setAvailableModelsByFmGuid(facility.fmGuid);
                 }
-
-                const data = await response.json();
-
-                if (!data.models || data.models.length === 0) {
-                     toast({ variant: "destructive", title: 'Inga modeller hittades', description: `API returnerade inga modeller för fmguid: ${facility.fmGuid}` });
-                } else {
-                     const modelNames = data.models.map((m: any) => m.id).join(', ');
-                     toast({ 
-                         title: `Laddar ${data.models.length} modeller...`, 
-                         description: `Modeller: ${modelNames}` 
-                     });
-                }
-                
-                setModels(data.models);
 
             } catch (e: any) {
-                setError(e.message || "An unknown error occurred.");
-                toast({ variant: "destructive", title: 'Fel vid hämtning av modeller', description: e.message });
-            } finally {
-                setLoading(false);
+                console.error("Failed to initialize Asset+ Viewer:", e);
+                if (isMounted) {
+                    setError(e.message || "An unknown error occurred during viewer initialization.");
+                    setLoading(false);
+                }
             }
         };
 
-        fetchModels();
-    }, [facility, toast]);
+        initializeViewer();
+
+        return () => {
+            isMounted = false;
+            if (viewerRef.current) {
+                // The library might have a destroy method, but it's not documented.
+                // Clearing the container is a safe bet.
+                const container = document.getElementById('AssetPlusViewer');
+                if (container) container.innerHTML = '';
+                viewerRef.current = null;
+            }
+        };
+    }, [facility.fmGuid, toast]);
+
+    React.useImperativeHandle(ref, () => ({
+        selectFmGuid: (fmGuid: string) => {
+            if (viewerRef.current) {
+                console.log(`Programmatically selecting fmGuid: ${fmGuid}`);
+                viewerRef.current.selectFmGuid(fmGuid);
+            } else {
+                 toast({ variant: 'destructive', title: 'Viewer Not Ready', description: 'Cannot select object yet.' });
+            }
+        }
+    }));
+
 
     return (
-        <div className="relative w-full h-full bg-zinc-900">
-            {loading && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-white gap-3">
-                    <Loader2 className="animate-spin" size={32} />
-                    Hämtar modellinformation...
-                </div>
-            )}
-            {error && !loading &&(
-                <div className="w-full h-full flex flex-col items-center justify-center text-red-500 bg-red-900/20 p-4">
+        <div className="relative w-full h-full bg-zinc-900 dx-viewport">
+            {error && (
+                <div className="absolute inset-0 z-20 flex flex-col items-center justify-center text-red-500 bg-red-900/20 p-4">
                     <AlertTriangle size={48} />
-                    <h2 className="mt-4 text-xl font-bold">Kunde inte ladda 3D-vy</h2>
+                    <h2 className="mt-4 text-xl font-bold">Could Not Load 3D Viewer</h2>
                     <p className="mt-2 text-center">{error}</p>
-                    <AppButton onClick={onClose} variant="primary" className="mt-6">Stäng</AppButton>
                 </div>
             )}
-            {!loading && !error && models && (
-                <XeokitWrapper models={models} />
-            )}
-             <div className="absolute top-2 right-2 z-10">
+             <div id="AssetPlusViewer" style={{ width: '100%', height: '100%', display: 'flex', flex: '1 0 auto', backgroundImage: 'radial-gradient(90% 100% at center top, rgb(236, 236, 236), rgb(42, 42, 50))' }}>
+                {loading && !error && (
+                     <div className="absolute inset-0 z-10 flex flex-col items-center justify-center text-white bg-black/30 gap-3">
+                        <Loader2 className="animate-spin" size={32} />
+                        <span>Initializing Asset+ Viewer...</span>
+                    </div>
+                )}
+            </div>
+             <div className="absolute top-2 right-2 z-30">
                 <AppButton onClick={onClose} variant="ghost" className="h-10 w-10 p-2 text-white bg-black/40 hover:bg-white/20 rounded-full">
                     <X size={24} />
                 </AppButton>
             </div>
         </div>
     );
-};
+});
+
+AssetPlusViewer.displayName = "AssetPlusViewer";
 
 export default AssetPlusViewer;

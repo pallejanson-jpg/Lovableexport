@@ -1,15 +1,9 @@
 'use client';
 import React, { useRef, useEffect, useState } from 'react';
 import { Loader2, AlertTriangle } from 'lucide-react';
-import { Viewer, XKTLoaderPlugin } from "@xeokit/xeokit-sdk";
 
-// --- SINGLETON PATTERN ---
-// By declaring the viewer and loader instances outside the component,
-// we ensure they are created only ONCE for the entire application lifecycle.
-// This is the key to preventing race conditions on component re-mount/unmount.
-let viewer: Viewer | null = null;
-let xktLoader: XKTLoaderPlugin | null = null;
-// --- END SINGLETON PATTERN ---
+// This component is no longer used by AssetPlusViewer,
+// but is kept for potential future use or reference.
 
 const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -17,81 +11,15 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        if (!canvasRef.current) {
-            return;
-        }
-
-        // --- INITIALIZATION ---
-        // Initialize the viewer and loader only if they don't already exist.
-        if (!viewer) {
-            viewer = new Viewer({
-                canvasId: "xeokit-canvas",
-                transparent: true,
-            });
-        }
-        
-        if (!xktLoader) {
-            xktLoader = new XKTLoaderPlugin(viewer);
-        }
-        // --- END INITIALIZATION ---
-
-        if (!xktLoader || !viewer) {
-            setError("Viewer or loader could not be initialized.");
-            setLoading(false);
-            return;
-        }
-
-        let firstModelLoaded = false;
-        const listener = xktLoader.on("loaded", (model: any) => {
-            if (!firstModelLoaded && viewer) {
-                viewer.cameraFlight.flyTo(model);
-                firstModelLoaded = true;
-            }
-        });
-
-        const loadModels = async (loader: XKTLoaderPlugin) => {
-            setLoading(true);
-            setError(null);
-            
-            // Clear previous models before loading new ones
-            if (viewer) {
-                viewer.scene.clear();
-            }
-
-            if (!models || models.length === 0) {
-                setLoading(false);
-                setError("No models were provided to the viewer.");
-                return;
-            }
-
-            try {
-                // The loader expects an array of objects, where each object has an 'id' and 'src'.
-                const modelPromises = models.map(model => loader.load({ id: model.id, src: model.src }));
-                await Promise.all(modelPromises);
-
-            } catch (e: any) {
-                console.error("Error loading XKT models:", e);
-                setError(e.message || "An unknown error occurred while loading models.");
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        loadModels(xktLoader);
-
-        // --- CLEANUP ---
-        // The cleanup function now ONLY detaches the listener.
-        // It DOES NOT destroy the viewer instance, which prevents the race condition.
-        return () => {
-            if (xktLoader) {
-                xktLoader.off(listener);
-            }
-        };
-    }, [models]); // Rerun effect ONLY if the list of models changes.
+        // This component is effectively disabled as we are using the official Asset+ viewer.
+        // The code is left here for reference.
+        setLoading(false);
+        setError("XeokitWrapper is deprecated. Use the official Asset+ viewer component.");
+    }, [models]);
 
     return (
         <div className="w-full h-full relative bg-zinc-800">
-            <canvas id="xeokit-canvas" ref={canvasRef} className="w-full h-full"></canvas>
+            <canvas id="xeokit-canvas-deprecated" ref={canvasRef} className="w-full h-full"></canvas>
             {loading && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900/50 text-white gap-2">
                     <Loader2 className="animate-spin" size={32} />
@@ -101,7 +29,7 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
             {error && (
                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-red-900/50 text-white p-4 text-center gap-2">
                     <AlertTriangle size={32} />
-                    <span className="font-bold">Kunde inte ladda modell</span>
+                    <span className="font-bold">Komponent inaktiverad</span>
                     <span className="text-xs">{error}</span>
                 </div>
             )}

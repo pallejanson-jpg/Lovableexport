@@ -19,6 +19,7 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet" />
         <link rel="stylesheet" href="https://unpkg.com/devextreme@23.2.3/dist/css/dx.light.css" />
         <link href="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Widgets/widgets.css" rel="stylesheet" />
+        <link rel="stylesheet" href="/vendor/assetplusviewer.css" />
         <style>{`
           .scrollbar-thin {
             scrollbar-width: thin;
@@ -39,6 +40,7 @@ export default function RootLayout({
       </head>
       <body className="dx-viewport dx-device-desktop dx-device-generic dx-theme-material dx-theme-material-typography">
         <Script src="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Cesium.js" strategy="lazyOnload" />
+        <Script src="/vendor/assetplusviewer.umd.min.js" strategy="lazyOnload" />
         <FirebaseClientProvider>
           {children}
         </FirebaseClientProvider>

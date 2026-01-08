@@ -1,6 +1,5 @@
 /* Placeholder for assetplusviewer.css */
-/* In a real scenario, this would contain the actual styles for the viewer. */
-/* For now, it's sufficient that the file exists to prevent 404 errors. */
-body {
-    font-family: sans-serif;
+/* In a real scenario, this file would contain the actual CSS from the Asset+ 3D Viewer Package. */
+.dx-viewport {
+    font-family: 'Inter', sans-serif;
 }
