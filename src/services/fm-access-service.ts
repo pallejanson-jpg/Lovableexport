@@ -4,6 +4,7 @@
 type FmAccessConfig = {
     tokenUrl: string;
     apiUrl: string;
+    systemInfoUrl: string; // Added for clarity
     clientId: string;
     username: string;
     password: string;
@@ -21,6 +22,7 @@ const getFmAccessConfig = (): FmAccessConfig => {
     return {
         tokenUrl: process.env.NEXT_PUBLIC_FMACCESS_TOKEN_URL || '',
         apiUrl: process.env.NEXT_PUBLIC_FMACCESS_API_URL || '',
+        systemInfoUrl: process.env.NEXT_PUBLIC_FMACCESS_SYSTEMINFO_URL || '',
         clientId: process.env.NEXT_PUBLIC_FMACCESS_CLIENT_ID || '',
         username: process.env.NEXT_PUBLIC_FMACCESS_USERNAME || '',
         password: process.env.NEXT_PUBLIC_FMACCESS_PASSWORD || '',
@@ -92,11 +94,11 @@ const getVersionId = async (config: FmAccessConfig, token: string): Promise<stri
         return versionCache[tenantId].versionId;
     }
 
-    if (!config.apiUrl) {
-         throw new Error("FM Access API URL är inte konfigurerat.");
+    if (!config.systemInfoUrl) {
+         throw new Error("FM Access System Info URL är inte konfigurerat.");
     }
 
-    const versionEndpoint = `${config.apiUrl}/systeminfo/json`;
+    const versionEndpoint = config.systemInfoUrl;
     
     console.log(`Fetching Version ID for tenant ${tenantId} from endpoint:`, versionEndpoint);
     

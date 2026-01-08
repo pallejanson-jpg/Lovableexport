@@ -18,6 +18,7 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
     const [fmAccessConfig, setFmAccessConfig] = useState({ 
         tokenUrl: '',
         apiUrl: '',
+        systemInfoUrl: '', // New field
         clientId: '', 
         username: '', 
         password: '',
@@ -46,6 +47,7 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
                  setFmAccessConfig({
                     tokenUrl: process.env.NEXT_PUBLIC_FMACCESS_TOKEN_URL || 'https://auth.bim.cloud/auth/realms/swg_demo/protocol/openid-connect/token',
                     apiUrl: process.env.NEXT_PUBLIC_FMACCESS_API_URL || 'https://swg-demo.bim.cloud/api/v2',
+                    systemInfoUrl: process.env.NEXT_PUBLIC_FMACCESS_SYSTEMINFO_URL || 'https://swg-demo.bim.cloud/api/systeminfo/json',
                     clientId: process.env.NEXT_PUBLIC_FMACCESS_CLIENT_ID || 'HDCAgent Basic',
                     username: process.env.NEXT_PUBLIC_FMACCESS_USERNAME || 'paljanson@swg.com',
                     password: process.env.NEXT_PUBLIC_FMACCESS_PASSWORD || 'Huggej2050!',
@@ -178,8 +180,12 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
                                     <input className="w-full bg-zinc-800 border border-zinc-700 rounded p-2 mt-1 text-sm font-mono" value={fmAccessConfig.tokenUrl} onChange={e => setFmAccessConfig(p => ({...p, tokenUrl: e.target.value}))} />
                                 </div>
                                 <div>
-                                    <label className="text-xs text-zinc-500">API URL</label>
+                                    <label className="text-xs text-zinc-500">API URL (för dokument)</label>
                                     <input className="w-full bg-zinc-800 border border-zinc-700 rounded p-2 mt-1 text-sm font-mono" value={fmAccessConfig.apiUrl} onChange={e => setFmAccessConfig(p => ({...p, apiUrl: e.target.value}))} />
+                                </div>
+                                 <div>
+                                    <label className="text-xs text-zinc-500">System Info URL (för version)</label>
+                                    <input className="w-full bg-zinc-800 border border-zinc-700 rounded p-2 mt-1 text-sm font-mono" value={fmAccessConfig.systemInfoUrl} onChange={e => setFmAccessConfig(p => ({...p, systemInfoUrl: e.target.value}))} />
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
