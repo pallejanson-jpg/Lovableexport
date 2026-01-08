@@ -117,28 +117,22 @@ export default function AppContent() {
         const buildings = items.filter(item => item.category === 'Building');
         const storeys = items.filter(item => item.category === 'Building Storey');
         const spaces = items.filter(item => item.category === 'Space');
-        const doors = items.filter(item => item.category === 'Door');
+        const assets = items.filter(item => item.objectType === 4); // All assets, including doors
 
         const spaceMap = new Map();
         spaces.forEach(space => {
-            spaceMap.set(space.fmGuid, { ...space, children: [] });
-        });
-
-        doors.forEach(door => {
-            // Find the parent space for the door
-            const parentSpace = spaceMap.get(door.inRoomFmGuid);
-            if (parentSpace) {
-                parentSpace.children.push(door);
-            }
+            const spaceDoors = assets.filter(asset => asset.category === 'Door' && asset.inRoomFmGuid === space.fmGuid);
+            spaceMap.set(space.fmGuid, { ...space, children: spaceDoors });
         });
         
         const storeyMap = new Map();
         storeys.forEach(storey => {
-            storeyMap.set(storey.fmGuid, { ...storey, children: [] });
+            // Assets that belong to a storey but are not in a room (e.g. corridor assets)
+            const storeyAssets = assets.filter(asset => asset.levelFmGuid === storey.fmGuid && !asset.inRoomFmGuid);
+            storeyMap.set(storey.fmGuid, { ...storey, children: storeyAssets });
         });
 
         spaceMap.forEach(space => {
-            // This is the correct logic: Match space's levelFmGuid to storey's fmGuid
             const parentStorey = storeyMap.get(space.levelFmGuid);
             if (parentStorey) {
                 parentStorey.children.push(space);
@@ -159,28 +153,16 @@ export default function AppContent() {
         
         const sortedTree = Array.from(buildingMap.values());
         
-        sortedTree.forEach(building => {
-            // Sort storeys within buildings
-            building.children.sort((a: any, b: any) => 
-                (a.commonName || a.name || '').localeCompare(b.commonName || b.name || '', undefined, { numeric: true })
-            );
-            // Sort spaces and assets within storeys
-            building.children.forEach((storey: any) => {
-                if (storey.children) {
-                    storey.children.sort((a: any, b: any) => 
-                        (a.commonName || a.name || '').localeCompare(b.commonName || b.name || '', undefined, { numeric: true })
-                    );
-                     // Sort assets within spaces
-                    storey.children.forEach((space: any) => {
-                        if (space.children) {
-                            space.children.sort((a: any, b: any) => 
-                                (a.commonName || a.name || '').localeCompare(b.commonName || b.name || '', undefined, { numeric: true })
-                            );
-                        }
-                    });
-                }
-            });
-        });
+        const sortNode = (node: any) => {
+            if (node.children) {
+                 node.children.sort((a: any, b: any) => 
+                    (a.commonName || a.name || '').localeCompare(b.commonName || b.name || '', undefined, { numeric: true })
+                );
+                node.children.forEach(sortNode); // Recursively sort children
+            }
+        };
+
+        sortedTree.forEach(sortNode);
         
         sortedTree.sort((a,b) => (a.commonName || a.name || '').localeCompare(b.commonName || b.name || ''));
 
@@ -190,8 +172,19 @@ export default function AppContent() {
     const fetchInitialData = useCallback(async () => {
         setIsLoadingData(true);
         try {
-            // Fetch buildings for the portfolio view specifically.
-            const buildings = await fetchAssetPlusData([["category", "=", "Building"]]);
+            // Fetch all objects needed for the entire application upfront
+            const allObjects = await fetchAssetPlusData([
+                ["category", "=", "Building"], "or", 
+                ["category", "=", "Building Storey"], "or",
+                ["category", "=", "Space"], "or",
+                ["objectType", "=", 4] // Doors and other assets
+            ]);
+            setAllData(allObjects); // Keep all data available for global search etc.
+
+            // Extract different categories for processing
+            const buildings = allObjects.filter(item => item.category === 'Building');
+            const spaces = allObjects.filter(item => item.category === 'Space');
+            const storeys = allObjects.filter(item => item.category === 'Building Storey');
 
             if (!buildings || buildings.length === 0) {
                  toast({
@@ -204,19 +197,6 @@ export default function AppContent() {
                 setNavigatorTreeData([]); // Clear tree data
                 return;
             }
-
-            // Fetch all objects needed for navigator tree
-            const allObjectsForNav = await fetchAssetPlusData([
-                ["category", "=", "Building"], "or", 
-                ["category", "=", "Building Storey"], "or",
-                ["category", "=", "Space"], "or",
-                ["category", "=", "Door"]
-            ]);
-            setAllData(allObjectsForNav); // Keep all data available if needed elsewhere
-
-            // Extract different categories for processing
-            const spaces = allObjectsForNav.filter(item => item.category === 'Space');
-            const storeys = allObjectsForNav.filter(item => item.category === 'Building Storey');
 
             const facilitiesWithData = buildings.map((f:any) => {
                 const buildingStoreys = storeys.filter(s => s.buildingFmGuid === f.fmGuid);
@@ -245,7 +225,7 @@ export default function AppContent() {
             }, {});
             setGroupedFacilities(grouped);
 
-            const constructedTree = buildNavigatorTree(allObjectsForNav);
+            const constructedTree = buildNavigatorTree(allObjects);
             setNavigatorTreeData(constructedTree);
 
         } catch (e: any) {

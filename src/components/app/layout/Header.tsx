@@ -81,14 +81,15 @@ const Header: React.FC<HeaderProps> = ({
 
     const handleGlobalSearchChange = (term: string) => {
         setGlobalSearch(term);
-        if (term.length > 2) {
+        if (term.length > 1) {
             const lowerTerm = term.toLowerCase();
             const results = allData.filter(item => 
                 (item.commonName || '').toLowerCase().includes(lowerTerm) ||
                 (item.designation || '').toLowerCase().includes(lowerTerm) ||
-                (item.categoryName || '').toLowerCase().includes(lowerTerm)
+                (item.category || '').toLowerCase().includes(lowerTerm) ||
+                (item.name || '').toLowerCase().includes(lowerTerm)
             );
-            setSearchResults(results.slice(0, 10));
+            setSearchResults(results.slice(0, 15));
         } else {
             setSearchResults([]);
         }
@@ -99,10 +100,13 @@ const Header: React.FC<HeaderProps> = ({
         setSearchResults([]);
         setIsSearchFocused(false);
 
-        if (item.category === 'Building' || item.objectType === 2) {
+        // A 'facility' is a building or a storey we want to show a landing page for.
+        if (item.category === 'Building' || item.category === 'Building Storey') {
+            // Find the enriched facility object if it exists in the main facilities list
             const facilityDetails = facilities.find(f => f.fmGuid === item.fmGuid) || item;
             setSelectedFacility(facilityDetails);
         } else {
+            // For any other object type (Space, Door, Asset), open the generic object editor.
             setEditingObject(item);
         }
     };
@@ -161,11 +165,11 @@ const Header: React.FC<HeaderProps> = ({
                                     {searchResults.map((item, index) => (
                                         <li 
                                             key={item.fmGuid || index} 
-                                            className={`px-4 py-3 ${t.hover} cursor-pointer`}
+                                            className={`px-4 py-3 ${t.hover} cursor-pointer border-b ${t.border} last:border-b-0`}
                                             onClick={() => handleSearchResultClick(item)}
                                         >
                                             <p className={`font-medium text-sm ${t.text}`}>{item.commonName || item.name}</p>
-                                            <p className={`text-xs ${t.textSec}`}>{item.categoryName || item.category || 'No category'}</p>
+                                            <p className={`text-xs ${t.textSec}`}>{item.category || 'No category'}</p>
                                         </li>
                                     ))}
                                 </ul>
