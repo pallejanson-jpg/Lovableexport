@@ -6,9 +6,9 @@ import { useToast } from '@/hooks/use-toast';
 import { ASSET_PLUS_CONFIG } from '@/lib/asset-plus-config';
 import { getAssetPlusToken } from '@/services/asset-plus-service';
 
-// Correctly declare the global function signature for TypeScript
-declare global {
-  const assetplusviewer: (
+// Korrekt typsignatur för den globala funktionen
+interface AssetPlusViewerFunc {
+  (
     baseUrl: string,
     apiKey: string,
     getAccessTokenCallback: () => Promise<string>,
@@ -23,7 +23,11 @@ declare global {
     verticalAngle: number | undefined,
     annotationTopOffset: number | undefined,
     annotationLeftOffset: number | undefined
-  ) => Promise<any>;
+  ): Promise<any>;
+}
+
+declare global {
+  var assetplusviewer: AssetPlusViewerFunc;
 }
 
 
