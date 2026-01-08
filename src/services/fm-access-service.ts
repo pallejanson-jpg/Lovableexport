@@ -96,16 +96,14 @@ const getVersionId = async (config: FmAccessConfig, token: string): Promise<stri
          throw new Error("FM Access API URL är inte konfigurerat.");
     }
 
-    // The version endpoint is NOT under the /v2 path.
-    const baseUrl = new URL(config.apiUrl);
-    const versionEndpoint = `${baseUrl.protocol}//${baseUrl.host}/system/versions/latest`;
+    const versionEndpoint = `${config.apiUrl}/systeminfo/json`;
     
     console.log(`Fetching Version ID for tenant ${tenantId} from endpoint:`, versionEndpoint);
     
     const response = await fetch(versionEndpoint, { 
         headers: { 
             'Authorization': `Bearer ${token}`,
-            'X-Hdc-Tenant-Id': tenantId, // Use tenantId as X-Hdc-Tenant-Id
+            'X-Hdc-Tenant-Id': tenantId,
             'Content-Type': 'application/json'
         },
         cache: 'no-store'
@@ -117,14 +115,15 @@ const getVersionId = async (config: FmAccessConfig, token: string): Promise<stri
     }
 
     const data = await response.json();
-    const versionId = data?.id;
+    const versionId = data?.defaultVersion?.defaultVersionId;
     
     if (!versionId) {
+        console.error("Kunde inte hitta defaultVersion.defaultVersionId i API-svaret:", data);
         throw new Error("Kunde inte extrahera ett giltigt systemversions-ID från API-svaret.");
     }
     
     versionCache[tenantId] = {
-        versionId: versionId,
+        versionId: String(versionId), // Ensure it's a string
         expiresAt: Date.now() + (5 * 60 * 1000) // Cache version ID for 5 minutes
     };
 

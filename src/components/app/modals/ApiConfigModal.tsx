@@ -78,7 +78,7 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
                 setTestSuccess(true);
                 toast({
                     title: "Anslutning lyckades!",
-                    description: "En giltig token för FM Access hämtades.",
+                    description: "En giltig token för FM Access hämtades och version kunde verifieras.",
                 });
             } else {
                  throw new Error("Test failed silently.");
@@ -87,7 +87,7 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
             toast({
                 variant: "destructive",
                 title: "Anslutning misslyckades",
-                description: error.message || "Kunde inte hämta token från FM Access.",
+                description: error.message || "Kunde inte ansluta till FM Access.",
             });
         } finally {
             setIsTesting(false);
@@ -227,5 +227,3 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
 };
 
 export default ApiConfigModal;
-
-    
