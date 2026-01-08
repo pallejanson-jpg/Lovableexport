@@ -1,17 +1,17 @@
 'use client';
 import React, { useState, useEffect, useMemo } from 'react';
-import { DoorClosed, X as XIcon, Loader2, Save, Pencil, Lock, Search, ArrowDown, ArrowUp, View } from 'lucide-react';
+import { DoorClosed, X as XIcon, Loader2, Save, Pencil, Search, ArrowDown, ArrowUp, Edit2 } from 'lucide-react';
 import { AppButton as Button } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { useToast } from '@/hooks/use-toast';
 import { fetchAssetPlusData, updateAssetPlus } from '@/services/asset-plus-service';
+import ObjectPropertyEditor from '../landing/ObjectPropertyEditor';
 
 const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:()=>void, facility:any}) => {
     const [allRooms, setAllRooms] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [editingRoom, setEditingRoom] = useState<any>(null);
-    const [viewingRoom, setViewingRoom] = useState<any>(null);
     const [filter, setFilter] = useState('');
     const [sort, setSort] = useState<{key: string, dir: 'asc' | 'desc'}>({key: 'designation', dir: 'asc'});
     const { toast } = useToast();
@@ -46,7 +46,6 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
             await updateAssetPlus(updatedRoom);
             setAllRooms(prev => prev.map(a => a.fmGuid === updatedRoom.fmGuid ? updatedRoom : a));
             setEditingRoom(null);
-            setViewingRoom(null);
             toast({ title: "Room Saved", description: `${updatedRoom.commonName || 'Room'} has been updated.` });
         } catch (e: any) {
              toast({ variant: "destructive", title: "Save Failed", description: e.message });
@@ -95,50 +94,8 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
 
     const closeAllModals = () => {
         setEditingRoom(null);
-        setViewingRoom(null);
         onClose();
     };
-
-    const openViewer = (room: any) => {
-        setViewingRoom(room);
-    };
-
-    const openEditorFromViewer = () => {
-        setEditingRoom(viewingRoom);
-        setViewingRoom(null);
-    };
-
-
-    const renderProperties = (obj: any, isEditing: boolean) => {
-        return (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {Object.entries(obj).sort(([keyA], [keyB]) => keyA.localeCompare(keyB)).map(([key, value]) => {
-                    const isReadOnly = key.toLowerCase().includes('guid') || ['id', 'objectType', 'children', 'type'].includes(key);
-                    if (typeof value === 'object' && value !== null) return null;
-
-                    return (
-                        <div key={key}>
-                            <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block truncate flex items-center gap-2">
-                                {key}
-                                {(isReadOnly || !isEditing) && <Lock size={10} />}
-                            </label>
-                            <input
-                                className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-orange-500 outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                                value={String(value ?? '')}
-                                readOnly={isReadOnly || !isEditing}
-                                onChange={e => {
-                                    if (isEditing && !isReadOnly) {
-                                        setEditingRoom((prev: any) => ({ ...prev, [key]: e.target.value }));
-                                    }
-                                }}
-                            />
-                        </div>
-                    );
-                })}
-            </div>
-        );
-    };
-
 
     return (
         <>
@@ -180,7 +137,7 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                                             <td className="p-3 font-medium text-white truncate">{getPropertyValue(room, 'designation')}</td>
                                             <td className="p-3 font-medium text-white truncate">{getPropertyValue(room, 'commonName')}</td>
                                             <td className="p-3 text-right">
-                                                <Button variant="ghost" className="h-7 w-7 p-0" onClick={() => openViewer(room)}><View size={16}/></Button>
+                                                <Button variant="ghost" className="h-7 w-7 p-0" onClick={() => setEditingRoom(room)}><Edit2 size={14}/></Button>
                                             </td>
                                         </tr>
                                     ))}
@@ -198,35 +155,16 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
                 </div>
             </div>
 
-            {/* Property Viewer Modal */}
-            {viewingRoom && (
-                 <div className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 w-full max-w-3xl rounded-2xl flex flex-col max-h-[85vh] shadow-2xl text-white">
-                         <div className="p-4 border-b border-zinc-800 flex justify-between items-center shrink-0">
-                            <h2 className="text-lg font-bold flex items-center gap-3"><View size={18} className="text-orange-500"/>Egenskaper för {getPropertyValue(viewingRoom, 'commonName')}</h2>
-                            <Button onClick={() => setViewingRoom(null)} variant="ghost" className="h-8 w-8 p-0"><XIcon size={20} /></Button>
-                        </div>
-                        <ScrollArea className="flex-1 p-6">
-                            {renderProperties(viewingRoom, false)}
-                        </ScrollArea>
-                        <div className="p-4 border-t border-zinc-800 flex justify-end gap-3 shrink-0">
-                            <Button onClick={() => setViewingRoom(null)} variant="ghost">Stäng</Button>
-                            <Button onClick={openEditorFromViewer} variant="primary" className="gap-2"><Pencil size={16}/>Redigera Utrymme</Button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
             {/* Property Editor Modal */}
             {editingRoom && (
                  <div className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 w-full max-w-3xl rounded-2xl flex flex-col max-h-[85vh] shadow-2xl text-white">
+                    <div className="bg-zinc-900 border border-zinc-800 w-full max-w-4xl rounded-2xl flex flex-col max-h-[85vh] shadow-2xl text-white">
                          <div className="p-4 border-b border-zinc-800 flex justify-between items-center shrink-0">
-                            <h2 className="text-lg font-bold flex items-center gap-3"><Pencil size={18} className="text-orange-500"/>Redigera Utrymme</h2>
+                            <h2 className="text-lg font-bold flex items-center gap-3"><Pencil size={18} className="text-orange-500"/>Redigera Utrymme: {getPropertyValue(editingRoom, 'commonName')}</h2>
                             <Button onClick={() => setEditingRoom(null)} variant="ghost" className="h-8 w-8 p-0"><XIcon size={20} /></Button>
                         </div>
                         <ScrollArea className="flex-1 p-6">
-                            {renderProperties(editingRoom, true)}
+                           <ObjectPropertyEditor object={editingRoom} setObject={setEditingRoom} />
                         </ScrollArea>
                         <div className="p-4 border-t border-zinc-800 flex justify-end gap-3 shrink-0">
                             <Button onClick={() => setEditingRoom(null)} variant="ghost">Avbryt</Button>
@@ -240,5 +178,3 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
 };
 
 export default SpaceListModal;
-
-    
