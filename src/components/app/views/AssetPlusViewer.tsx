@@ -7,7 +7,7 @@ import { ASSET_PLUS_CONFIG } from '@/lib/asset-plus-config';
 import { getAssetPlusToken } from '@/services/asset-plus-service';
 
 declare global {
-  function assetplusviewer(
+  var assetplusviewer: (
     baseUrl: string,
     apiKey: string,
     getAccessTokenCallback: () => Promise<string>,
@@ -22,7 +22,7 @@ declare global {
     verticalAngle?: number,
     annotationTopOffset?: number,
     annotationLeftOffset?: number
-  ): Promise<any>;
+  ) => Promise<any>;
 }
 
 
@@ -46,7 +46,7 @@ const AssetPlusViewer = React.forwardRef<AssetPlusViewerRef, AssetPlusViewerProp
         let isMounted = true;
 
         const initializeViewer = async () => {
-            if (typeof assetplusviewer === 'undefined') {
+            if (typeof window.assetplusviewer === 'undefined') {
                 setError('Asset+ viewer script not loaded.');
                 setLoading(false);
                 return;
@@ -60,7 +60,7 @@ const AssetPlusViewer = React.forwardRef<AssetPlusViewerRef, AssetPlusViewerProp
 
             try {
                 setLoading(true);
-                const viewer = await assetplusviewer(
+                const viewer = await window.assetplusviewer(
                     ASSET_PLUS_CONFIG.apiUrl,
                     ASSET_PLUS_CONFIG.subscriptionKey,
                     async () => getAssetPlusToken(), // Callback to get token
