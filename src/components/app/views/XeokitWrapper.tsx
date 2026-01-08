@@ -7,59 +7,74 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const viewerRef = useRef<Viewer | null>(null);
+    const xktLoaderRef = useRef<XKTLoaderPlugin | null>(null);
 
     useEffect(() => {
-        let viewer: Viewer | null = null;
-        let xktLoader: XKTLoaderPlugin | null = null;
-        let listener: any = null;
+        if (!canvasRef.current) {
+            return;
+        }
 
-        if (canvasRef.current) {
-            viewer = new Viewer({
+        // Initialize viewer only once
+        if (!viewerRef.current) {
+            viewerRef.current = new Viewer({
                 canvasId: "xeokit-canvas",
                 transparent: true,
             });
 
-            xktLoader = new XKTLoaderPlugin(viewer);
-
-            let firstModelLoaded = false;
-            listener = xktLoader.on("loaded", (model: any) => {
-                if (!firstModelLoaded) {
-                    viewer?.cameraFlight.flyTo(model);
-                    firstModelLoaded = true;
-                }
-            });
-
-            const loadModels = async (loader: XKTLoaderPlugin) => {
-                setLoading(true);
-                setError(null);
-
-                if (!models || models.length === 0) {
-                    setLoading(false);
-                    setError("No models were provided to the viewer.");
-                    return;
-                }
-
-                try {
-                    const modelPromises = models.map(model => loader.load(model));
-                    await Promise.all(modelPromises);
-                } catch (e: any) {
-                    console.error("Error loading XKT models:", e);
-                    setError(e.message || "An unknown error occurred while loading models.");
-                } finally {
-                    setLoading(false);
-                }
-            };
-
-            loadModels(xktLoader);
+            xktLoaderRef.current = new XKTLoaderPlugin(viewerRef.current);
         }
+
+        const viewer = viewerRef.current;
+        const xktLoader = xktLoaderRef.current;
+
+        if (!xktLoader) {
+            setError("XKT Loader could not be initialized.");
+            return;
+        }
+
+        let firstModelLoaded = false;
+        const listener = xktLoader.on("loaded", (model: any) => {
+            if (!firstModelLoaded) {
+                viewer.cameraFlight.flyTo(model);
+                firstModelLoaded = true;
+            }
+        });
+
+        const loadModels = async (loader: XKTLoaderPlugin) => {
+            setLoading(true);
+            setError(null);
+
+            if (!models || models.length === 0) {
+                setLoading(false);
+                setError("No models were provided to the viewer.");
+                return;
+            }
+
+            try {
+                const modelPromises = models.map(model => loader.load(model));
+                await Promise.all(modelPromises);
+            } catch (e: any) {
+                console.error("Error loading XKT models:", e);
+                setError(e.message || "An unknown error occurred while loading models.");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        loadModels(xktLoader);
 
         // Cleanup function
         return () => {
-            if (xktLoader && listener) {
+            if (xktLoader) {
                 xktLoader.off(listener);
             }
+            // We destroy the viewer when the component unmounts completely
             if (viewer) {
+                // Clear all models before destroying, might help with cleanup
+                viewer.scene.clear();
                 viewer.destroy();
+                viewerRef.current = null;
             }
         };
     }, [models]); // Rerun effect if models array changes
