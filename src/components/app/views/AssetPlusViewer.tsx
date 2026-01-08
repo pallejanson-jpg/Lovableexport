@@ -14,14 +14,14 @@ declare global {
     selectionChangedCallback: (items: any[], added: any[], removed: any[]) => void,
     selectedFmGuidsChangedCallback: (fmGuids: any[], added: any[], removed: any[]) => void,
     allModelsLoadedCallback: () => void,
-    isItemIdEditableCallback: (itemId: string) => Promise<boolean>,
+    isItemIdEditableCallback: ((itemId: string) => Promise<boolean>) | undefined,
     isFmGuidEditableCallback: (fmGuid: string) => Promise<boolean>,
     additionalDefaultPredicate: (model: any) => boolean,
     externalCustomObjectContextMenuItems: any[],
-    horizontalAngle: number,
-    verticalAngle: number,
-    annotationTopOffset: number,
-    annotationLeftOffset: number
+    horizontalAngle: number | undefined,
+    verticalAngle: number | undefined,
+    annotationTopOffset: number | undefined,
+    annotationLeftOffset: number | undefined
   ): Promise<any>; // Returns the viewer component
 }
 
