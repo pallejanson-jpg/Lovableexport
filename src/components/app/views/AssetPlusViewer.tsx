@@ -7,8 +7,8 @@ import { ASSET_PLUS_CONFIG } from '@/lib/asset-plus-config';
 import { getAssetPlusToken } from '@/services/asset-plus-service';
 
 // Korrekt typsignatur för den globala funktionen
-interface AssetPlusViewerFunc {
-  (
+declare global {
+  function assetplusviewer(
     baseUrl: string,
     apiKey: string,
     getAccessTokenCallback: () => Promise<string>,
@@ -24,10 +24,6 @@ interface AssetPlusViewerFunc {
     annotationTopOffset: number | undefined,
     annotationLeftOffset: number | undefined
   ): Promise<any>;
-}
-
-declare global {
-  var assetplusviewer: AssetPlusViewerFunc;
 }
 
 
