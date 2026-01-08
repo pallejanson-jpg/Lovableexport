@@ -141,7 +141,7 @@ const Header: React.FC<HeaderProps> = ({
                         <AppButton title="3D Viewer" onClick={() => handleMenuClick('xeokit_3d')} variant={activeApp === 'xeokit_3d' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Cuboid size={16} className="text-purple-500"/></AppButton>
                         
                         <div className="border-l border-zinc-700 mx-1"></div>
-                        <AppButton title="Asset+ Viewer" onClick={() => setIsAssetPlusViewerOpen(true)} variant='ghost' className="h-8 w-8 p-0 text-red-500 hover:bg-red-500/10 hover:text-red-500"><Cuboid size={16}/></AppButton>
+                        <AppButton title="Asset+ Viewer" onClick={() => setIsAssetPlusViewerOpen(true)} variant='ghost' className="h-8 w-8 p-0 text-yellow-500 hover:bg-yellow-500/10 hover:text-yellow-500"><Cuboid size={16}/></AppButton>
                     </div>
                 </div>
 
