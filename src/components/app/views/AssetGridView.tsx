@@ -57,8 +57,12 @@ const AssetGridView: React.FC<AssetGridViewProps> = ({ facility, onClose, onEdit
 
             try {
                 const fetchedObjects = await fetchAssetPlusData(apiFilter);
-                // Filter for objects that are actual assets (e.g., objectType 4, or specific categories)
-                const filteredAssets = fetchedObjects.filter(obj => obj.objectType === 4 || obj.category === 'Door');
+                // Filter out structural components like spaces, storeys, and buildings themselves.
+                const filteredAssets = fetchedObjects.filter(obj => 
+                    obj.category !== "Space" && 
+                    obj.category !== "Building Storey" && 
+                    obj.category !== "Building"
+                );
                 setAssets(filteredAssets);
             } catch (e: any) {
                 const errorMessage = "Kunde inte ladda tillgångar från Asset+.";
