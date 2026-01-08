@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { THEMES } from '@/lib/constants';
 import { AppContext } from '@/context/AppContext';
 import ObjectPropertyEditor from './ObjectPropertyEditor';
-import XeokitViewer from '../views/XeokitViewer';
+import AssetPlusViewer from '../views/AssetPlusViewer';
+
 
 const KpiCard = ({ title, value, icon: Icon, onClick }: { title: string, value: string | number, icon: React.ElementType, onClick?: () => void }) => {
     const { theme } = React.useContext(AppContext);
@@ -57,7 +58,7 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
                 {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={onOpenMap} className="!justify-start sm:!justify-center gap-2"><Globe size={14}/> Karta</AppButton>}
                 <AppButton variant="ghost" onClick={() => onShowDocs(facility)} className="!justify-start sm:!justify-center gap-2"><FileText size={14}/> Docs+</AppButton>
                 <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)} className="!justify-start sm:!justify-center gap-2"><Network size={14}/> Navigator</AppButton>
-                {isBuilding && <AppButton variant="ghost" onClick={onToggle3D} className="!justify-start sm!justify-center gap-2"><Cuboid size={14}/> 3D</AppButton>}
+                {isBuilding && <AppButton variant="ghost" onClick={onToggle3D} className="!justify-start sm:!justify-center gap-2"><Cuboid size={14}/> 3D</AppButton>}
                 {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={() => onOpen360(facility.siteId)} className="!justify-start sm:!justify-center gap-2"><View size={14}/> 360+</AppButton>}
             </div>
         </div>
@@ -76,7 +77,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     onCreateAsset:(facility:any)=>void,
     onShowDocs:(facility:any)=>void
 }) => {
-    const { theme, allData } = useContext(AppContext);
+    const { theme, allData, setActiveApp } = useContext(AppContext);
     const t = THEMES[theme];
     const [isEditing, setIsEditing] = useState(false);
     const [editableFacility, setEditableFacility] = useState(facility);
@@ -169,7 +170,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     };
     
     if (show3D) {
-        return <XeokitViewer onClose={() => setShow3D(false)} />;
+        return <AssetPlusViewer facility={facility} onClose={() => setShow3D(false)} />;
     }
 
     const title = editableFacility.commonName || editableFacility.name || 'Unnamed Object';

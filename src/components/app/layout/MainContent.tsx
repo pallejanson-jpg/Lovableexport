@@ -11,7 +11,7 @@ import InsightsDashboard from '../views/InsightsDashboard';
 import NavigatorView from '../views/NavigatorView';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
 import { AppContext } from '@/context/AppContext';
-import XeokitViewer from '../views/XeokitViewer';
+import AssetPlusViewer from '../views/AssetPlusViewer';
 import type { GroupedFacilities } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import AssetGridView from '../views/AssetGridView';
@@ -179,7 +179,8 @@ const MainContent: React.FC<MainContentProps> = ({
 
     const renderContent = () => {
         if (activeApp === 'assetplus_viewer') {
-            return <XeokitViewer onClose={() => setActiveApp('portfolio')} />;
+            const facilityForViewer = selectedFacility || (facilities.length > 0 ? facilities[0] : null);
+            return <AssetPlusViewer facility={facilityForViewer} onClose={() => setActiveApp('portfolio')} />;
         }
         if (showingAssetGridFor) {
             return (
@@ -192,9 +193,6 @@ const MainContent: React.FC<MainContentProps> = ({
         }
         if (activeApp === 'home' && !selectedFacility) return renderHomePage();
         if (activeApp === 'insights' && !selectedFacility) return <InsightsDashboard />;
-        if (activeApp === 'xeokit_3d' && !selectedFacility) {
-            return <XeokitViewer onClose={() => setActiveApp('portfolio')} />;
-        }
         
         if (selectedFacility) {
             return (

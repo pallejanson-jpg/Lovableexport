@@ -7,7 +7,7 @@ import TreeNode from '@/components/app/tree/TreeNode';
 import { AppContext } from '@/context/AppContext';
 import { THEMES } from '@/lib/constants';
 import { AppButton } from '../common/AppButton';
-import XeokitViewer from './XeokitViewer';
+import AssetPlusViewer from './AssetPlusViewer';
 import { fetchFmAccessDocuments } from '@/services/fm-access-service';
 
 interface NavigatorViewProps {
@@ -32,7 +32,7 @@ const NavigatorView = ({
     onClose
 }: NavigatorViewProps) => {
     const [forceOpen, setForceOpen] = useState<boolean | null>(null);
-    const [viewing3D, setViewing3D] = useState<boolean>(false);
+    const [viewing3DFor, setViewing3DFor] = useState<any>(null);
     const { toast } = useToast();
     const { theme, appConfigs } = useContext(AppContext);
     const t = THEMES[theme];
@@ -67,7 +67,7 @@ const NavigatorView = ({
                 break;
             case '3d':
                 if (node.category === 'Building') {
-                   setViewing3D(true);
+                   setViewing3DFor(node);
                 } else {
                      toast({ variant: 'destructive', title: "3D View Unavailable", description: "3D views are only available for buildings." });
                 }
@@ -111,8 +111,8 @@ const NavigatorView = ({
         setTimeout(() => setForceOpen(null), 100); // Reset after a short delay
     };
 
-    if (viewing3D) {
-        return <XeokitViewer onClose={() => setViewing3D(false)} />;
+    if (viewing3DFor) {
+        return <AssetPlusViewer facility={viewing3DFor} onClose={() => setViewing3DFor(null)} />;
     }
 
     const navigatorContent = (

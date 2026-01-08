@@ -13,7 +13,6 @@ import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { THEMES } from '@/lib/constants';
 import { AppContext } from '@/context/AppContext';
-import XeokitViewer from '../views/XeokitViewer';
 
 interface HeaderProps {
     activeApp: string;
@@ -137,7 +136,6 @@ const Header: React.FC<HeaderProps> = ({
                         <AppButton title="Portfolio" onClick={() => handleMenuClick('portfolio', 'grid')} variant={(activeApp === 'portfolio' && viewMode === 'grid') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><LayoutGrid size={16} className="text-green-500"/></AppButton>
                         <AppButton title="Map" onClick={() => handleMenuClick('portfolio', 'map')} variant={(activeApp === 'portfolio' && viewMode === 'map') ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Globe size={16} className="text-cyan-500"/></AppButton>
                         <AppButton title="Navigator" onClick={() => handleMenuClick('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Network size={16} className="text-blue-500"/></AppButton>
-                        <AppButton title="3D Viewer" onClick={() => handleMenuClick('xeokit_3d')} variant={activeApp === 'xeokit_3d' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Cuboid size={16} className="text-purple-500"/></AppButton>
                         
                         <div className="border-l border-zinc-700 mx-1"></div>
                         <AppButton title="Asset+ Viewer" onClick={() => setActiveApp('assetplus_viewer')} variant={activeApp === 'assetplus_viewer' ? 'primary' : 'ghost'} className="h-8 w-8 p-0 text-yellow-500 hover:bg-yellow-500/10 hover:text-yellow-500"><Cuboid size={16}/></AppButton>
