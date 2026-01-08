@@ -21,14 +21,18 @@ const queryAssetPlus = ai.defineTool(
     name: 'queryAssetPlus',
     description: 'Query the Asset+ API to retrieve data about facilities, buildings, spaces, and assets. Use this to answer any user questions about property data.',
     inputSchema: z.object({
-        filter: z.array(z.union([z.string(), z.array(z.any())])).describe("A filter array for the Asset+ API, e.g., [['category', '=', 'Building']]. The filter format is an array of arrays or strings."),
+        field: z.string().describe("The field to filter on, e.g., 'category' or 'commonName'."),
+        operator: z.string().describe("The comparison operator, almost always '='."),
+        value: z.string().describe("The value to filter for, e.g., 'Building' or a specific name."),
     }),
     outputSchema: z.array(z.any()),
   },
-  async (input) => {
-    console.log(`[Gunnar Tool] Querying Asset+ with filter:`, input.filter);
+  async ({ field, operator, value }) => {
+    // The AI provides simple strings, and we construct the complex array in code.
+    const filter = [[field, operator, value]];
+    console.log(`[Gunnar Tool] Querying Asset+ with constructed filter:`, filter);
     try {
-        return await fetchAssetPlusData(input.filter);
+        return await fetchAssetPlusData(filter);
     } catch (e: any) {
         return [{ error: "Failed to fetch data from Asset+.", details: e.message }];
     }
@@ -50,7 +54,7 @@ Your primary goal is to help users find data about facilities, buildings, and as
 
 **CRITICAL INSTRUCTIONS:**
 1.  **Use the Tool:** Your main function is to use the 'queryAssetPlus' tool to answer user questions about facilities, buildings, spaces, assets, areas, etc.
-2.  **Formulate Filters:** To use the tool, you must create a filter array based on the user's question. For example, to find all buildings, the filter is '[["category", "=", "Building"]]'. To find spaces in a specific building, you might use '[["buildingFmGuid", "=", "GUID_OF_BUILDING"], "and", ["objectType", "=", 3]]'.
+2.  **Formulate Tool Input:** To use the tool, you must determine the 'field', 'operator' (which is almost always '='), and 'value' from the user's question. For example, to find all buildings, your tool input should be: field='category', operator='=', value='Building'.
 3.  **Handle Tool Errors:** If the 'queryAssetPlus' tool returns an object with an 'error' key, you MUST inform the user that you couldn't retrieve the data and explain the error.
 4.  **Synthesize Final Answer:** Present the final list of data clearly to the user. Do not just output raw JSON. If no data is found after a successful query, state that clearly.
 5.  **Be Helpful, Not Silent:** If you cannot answer or an error occurs, explain the problem. Do not just refuse to answer or give no response.
