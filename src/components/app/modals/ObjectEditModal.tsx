@@ -25,30 +25,36 @@ const ObjectEditModal = ({ isOpen, onClose, object, onSave }: {isOpen:boolean, o
     }, [initialData, localData]);
 
     const handleSave = () => {
-        // Construct payload with only non-readonly fields
         const payload: any = {
             fmGuid: localData.fmGuid, // Always include fmGuid
         };
 
         Object.keys(localData).forEach(key => {
             const value = localData[key];
-            const isComplexProperty = typeof value === 'object' && value !== null && 'name' in value;
+            
+            // Skip undefined/null values, except for specific known keys if needed
+            if (value === null || value === undefined) return;
+            
+            // Skip children array, image, etc.
+            if (key === 'children' || key === 'image' || key === 'coordinates') return;
+
+            const isComplexProperty = typeof value === 'object' && 'name' in value && 'value' in value;
 
             if (isComplexProperty) {
                  if (!value.readOnly) {
                     payload[key] = value;
                 }
-            } else {
-                // For simple properties, infer read-only status by key name convention
-                const isSimpleReadOnly = key.toLowerCase().includes('guid') || ['id', 'objecttype', 'children', 'type', 'image', 'coordinates'].includes(key.toLowerCase());
+            } else if (typeof value !== 'object') { // Only include simple types (string, number, boolean)
+                const isSimpleReadOnly = key.toLowerCase().includes('guid') || ['id', 'objecttype'].includes(key.toLowerCase());
                  if (!isSimpleReadOnly) {
                     payload[key] = value;
                 }
             }
+            // This logic correctly ignores other object types like 'coordinates'
         });
 
         onSave(payload);
-        onClose(); // The parent will likely close the modal, but good practice.
+        onClose();
     };
 
     const handleCancel = () => {
@@ -106,4 +112,3 @@ const ObjectEditModal = ({ isOpen, onClose, object, onSave }: {isOpen:boolean, o
 };
 
 export default ObjectEditModal;
-
