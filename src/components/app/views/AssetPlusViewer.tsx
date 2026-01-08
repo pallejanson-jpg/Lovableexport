@@ -1,13 +1,14 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Loader2, AlertTriangle, Cuboid, List } from 'lucide-react';
+import { X, Loader2, AlertTriangle } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { useToast } from '@/hooks/use-toast';
 import { ASSET_PLUS_CONFIG } from '@/lib/asset-plus-config';
 import { getAssetPlusToken } from '@/services/asset-plus-service';
 
+// Correctly declare the global function signature for TypeScript
 declare global {
-  function assetplusviewer(
+  const assetplusviewer: (
     baseUrl: string,
     apiKey: string,
     getAccessTokenCallback: () => Promise<string>,
@@ -22,7 +23,7 @@ declare global {
     verticalAngle: number | undefined,
     annotationTopOffset: number | undefined,
     annotationLeftOffset: number | undefined
-  ): Promise<any>;
+  ) => Promise<any>;
 }
 
 
@@ -44,10 +45,9 @@ const AssetPlusViewer = React.forwardRef<AssetPlusViewerRef, AssetPlusViewerProp
 
     useEffect(() => {
         let isMounted = true;
-        let viewer: any = null;
 
         const initializeViewer = async () => {
-            if (typeof window.assetplusviewer === 'undefined') {
+            if (typeof assetplusviewer === 'undefined') {
                 setError('Asset+ viewer script not loaded.');
                 setLoading(false);
                 return;
@@ -61,7 +61,7 @@ const AssetPlusViewer = React.forwardRef<AssetPlusViewerRef, AssetPlusViewerProp
 
             try {
                 setLoading(true);
-                viewer = await assetplusviewer(
+                const viewer = await assetplusviewer(
                     ASSET_PLUS_CONFIG.apiUrl,
                     ASSET_PLUS_CONFIG.subscriptionKey,
                     async () => getAssetPlusToken(), // Callback to get token
@@ -101,6 +101,8 @@ const AssetPlusViewer = React.forwardRef<AssetPlusViewerRef, AssetPlusViewerProp
 
         return () => {
             isMounted = false;
+            // The official viewer might have its own cleanup logic, 
+            // but for React, we should clear the container to prevent memory leaks.
             if (viewerRef.current) {
                 const container = document.getElementById('AssetPlusViewer');
                 if (container) container.innerHTML = '';
