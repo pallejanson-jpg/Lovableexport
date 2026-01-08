@@ -20,12 +20,12 @@ const getFmAccessConfig = (): FmAccessConfig => {
         }
     }
     return {
-        tokenUrl: process.env.NEXT_PUBLIC_FMACCESS_TOKEN_URL || '',
-        apiUrl: process.env.NEXT_PUBLIC_FMACCESS_API_URL || '',
-        clientId: process.env.NEXT_PUBLIC_FMACCESS_CLIENT_ID || '',
-        username: process.env.NEXT_PUBLIC_FMACCESS_USERNAME || '',
-        password: process.env.NEXT_PUBLIC_FMACCESS_PASSWORD || '',
-        tenantId: process.env.NEXT_PUBLIC_FMACCESS_TENANT_ID || '',
+        tokenUrl: process.env.NEXT_PUBLIC_FMACCESS_TOKEN_URL || 'https://auth.bim.cloud/auth/realms/swg_demo/protocol/openid-connect/token',
+        apiUrl: process.env.NEXT_PUBLIC_FMACCESS_API_URL || 'https://swg-demo.bim.cloud/api/v2',
+        clientId: process.env.NEXT_PUBLIC_FMACCESS_CLIENT_ID || 'HDCAgent Basic',
+        username: process.env.NEXT_PUBLIC_FMACCESS_USERNAME || 'paljanson@swg.com',
+        password: process.env.NEXT_PUBLIC_FMACCESS_PASSWORD || 'Huggej2050!',
+        tenantId: process.env.NEXT_PUBLIC_FMACCESS_TENANT_ID || '39',
         versionId: process.env.NEXT_PUBLIC_FMACCESS_VERSION_ID || '397' // Added versionId
     };
 };
@@ -34,6 +34,7 @@ const getSystemInfoUrl = (apiUrl: string): string => {
     if (!apiUrl) return '';
     try {
         const url = new URL(apiUrl);
+        // Correctly go up one level from /api/v2 to /api and then append systeminfo/json
         const basePath = url.pathname.substring(0, url.pathname.lastIndexOf('/'));
         url.pathname = `${basePath}/systeminfo/json`;
         return url.href;
@@ -87,10 +88,10 @@ const getAuthToken = async (config: FmAccessConfig): Promise<string> => {
 };
 
 const getVersionId = async (config: FmAccessConfig, token: string): Promise<string> => {
+    // This is now hardcoded to use the value from the config modal
     if (!config.versionId) {
         throw new Error("FM Access Version ID är inte konfigurerat.");
     }
-    // Directly return the configured versionId
     return config.versionId;
 };
 
