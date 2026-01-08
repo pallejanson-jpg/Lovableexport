@@ -13,8 +13,7 @@ export async function GET(request: Request) {
         return NextResponse.json({ models: [] });
     }
 
-    // A hardcoded list of models for the specific FMGUID.
-    // These URLs point to publicly available models for demonstration.
+    // A hardcoded list of REAL models for the specific FMGUID.
     const models = [
         {
             id: "ARK",
