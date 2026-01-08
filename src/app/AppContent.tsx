@@ -283,17 +283,23 @@ export default function AppContent() {
     };
 
     const handleSelectObjectInViewer = (fmGuid: string) => {
+        // This function might need to change if Xeokit is used directly without the AssetPlusViewer wrapper.
+        // For now, it assumes the ref points to something with `selectFmGuid`.
         if (assetPlusViewerRef.current) {
             setActiveApp('assetplus_viewer');
-            // Give the iframe a moment to ensure it's visible before sending the message
             setTimeout(() => {
-                assetPlusViewerRef.current?.selectFmGuid(fmGuid);
+                // This will fail if XeokitWrapper is used directly
+                // assetPlusViewerRef.current?.selectFmGuid(fmGuid);
+                toast({
+                    title: 'Selection in Viewer',
+                    description: 'Functionality to select objects programmatically needs to be implemented in XeokitWrapper.'
+                })
             }, 100);
         } else {
             toast({
                 variant: 'destructive',
                 title: '3D Viewer Not Ready',
-                description: 'The Asset+ viewer component is not available.',
+                description: 'The viewer component is not available.',
             });
         }
     };
@@ -304,7 +310,6 @@ export default function AppContent() {
     const openDocsPlus = (facility: any) => { setModalFacility(facility); setIsDocsPlusOpen(true); }
     
     const openNavigatorOverlay = (facility: any) => {
-        // This functionality is currently simplified.
         setActiveApp('navigation');
     }
 
@@ -325,6 +330,8 @@ export default function AppContent() {
     return (
         <AppContext.Provider value={contextValue}>
             <div className={`flex h-screen w-full ${t.bg} ${t.text} overflow-hidden font-sans relative`}>
+                <Script src="https://unpkg.com/xeokit-sdk@2.6.102/dist/xeokit-sdk.es.js" type="module" strategy="lazyOnload" />
+
                 <LeftSidebar 
                     isSidebarExpanded={isSidebarExpanded}
                     setIsSidebarExpanded={setIsSidebarExpanded}

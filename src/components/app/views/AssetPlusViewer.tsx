@@ -1,111 +1,98 @@
 'use client';
-import React, { useContext, useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
-import { AlertTriangle, X } from 'lucide-react';
+import React, { useState, useEffect, useContext } from 'react';
+import { AlertTriangle, X, Loader2 } from 'lucide-react';
 import { AppContext } from '@/context/AppContext';
 import { AppButton } from '../common/AppButton';
+import dynamic from 'next/dynamic';
 import { useToast } from '@/hooks/use-toast';
 
+const XeokitWrapper = dynamic(() => import('./XeokitWrapper'), {
+    ssr: false,
+    loading: () => (
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-white gap-3">
+            <Loader2 className="animate-spin" size={32} />
+            Laddar viewer-komponent...
+        </div>
+    ),
+});
+
 interface AssetPlusViewerProps {
-    facility: any;
-    onClose?: () => void;
+    facility: { fmGuid: string };
+    onClose: () => void;
 }
 
-export interface AssetPlusViewerRef {
-    selectFmGuid: (fmGuid: string) => void;
-}
-
-const AssetPlusViewer = forwardRef<AssetPlusViewerRef, AssetPlusViewerProps>(({ facility, onClose }, ref) => {
-    const { appConfigs } = useContext(AppContext);
+const AssetPlusViewer: React.FC<AssetPlusViewerProps> = ({ facility, onClose }) => {
+    const [models, setModels] = useState<{id: string, src: string}[] | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
     const { toast } = useToast();
-    const iframeRef = useRef<HTMLIFrameElement>(null);
-
-    const assetPlusConfig = appConfigs['asset_plus'];
-    const baseUrl = assetPlusConfig?.url;
-
-    // Expose the selectFmGuid function via the ref
-    useImperativeHandle(ref, () => ({
-        selectFmGuid(fmGuid: string) {
-            if (iframeRef.current?.contentWindow) {
-                iframeRef.current.contentWindow.postMessage({
-                    type: 'SELECT_FMGUID',
-                    payload: fmGuid,
-                }, '*');
-                 toast({
-                    title: "Selecting Object",
-                    description: `Requesting viewer to select FMGUID: ${fmGuid}`,
-                });
-            }
-        },
-    }));
 
     useEffect(() => {
-        const handleIframeMessage = (event: MessageEvent) => {
-            // Optional: Handle messages back from the iframe if needed in the future
-            if (event.data.type === 'VIEWER_READY') {
-                console.log("React Host: Received confirmation that viewer script is ready.");
-                // You could automatically select an initial object here if needed
-                 if (facility?.fmGuid) {
-                    if (iframeRef.current?.contentWindow) {
-                        iframeRef.current.contentWindow.postMessage({
-                            type: 'SELECT_FMGUID',
-                            payload: facility.fmGuid,
-                        }, '*');
-                    }
+        const fetchModels = async () => {
+            if (!facility || !facility.fmGuid) {
+                setError("Facility FMGUID is missing.");
+                setLoading(false);
+                return;
+            }
+
+            setLoading(true);
+            setError(null);
+            
+            try {
+                toast({ title: 'Hämtar modeller...', description: `Anropar API för fmguid: ${facility.fmGuid}` });
+                const response = await fetch(`/api/assetplus/models?fmguid=${facility.fmGuid}`);
+                
+                if (!response.ok) {
+                    throw new Error(`Failed to fetch models: ${response.statusText}`);
                 }
+
+                const data = await response.json();
+
+                if (!data.models || data.models.length === 0) {
+                     toast({ variant: "destructive", title: 'Inga modeller hittades', description: `API returnerade inga modeller för fmguid: ${facility.fmGuid}` });
+                } else {
+                     toast({ title: 'Modeller hämtade!', description: `Laddar ${data.models.length} modeller...` });
+                }
+                
+                setModels(data.models);
+
+            } catch (e: any) {
+                setError(e.message || "An unknown error occurred.");
+                toast({ variant: "destructive", title: 'Fel vid hämtning av modeller', description: e.message });
+            } finally {
+                setLoading(false);
             }
         };
 
-        window.addEventListener('message', handleIframeMessage);
-        return () => {
-            window.removeEventListener('message', handleIframeMessage);
-        };
-    }, [facility]);
-
-    if (!baseUrl) {
-        return (
-            <div className="w-full h-full flex flex-col items-center justify-center text-red-500 bg-red-900/20 p-4">
-                <AlertTriangle size={48} />
-                <h2 className="mt-4 text-xl font-bold">Asset+ URL är inte konfigurerad</h2>
-                <p className="mt-2 text-center">Vänligen ange en giltig URL för Asset+ i applikationsinställningarna.</p>
-                {onClose && <AppButton onClick={onClose} variant="primary" className="mt-6">Stäng</AppButton>}
-            </div>
-        );
-    }
-    
-    if (!facility?.fmGuid) {
-         return (
-            <div className="w-full h-full flex flex-col items-center justify-center text-yellow-500 bg-yellow-900/20 p-4">
-                <AlertTriangle size={48} />
-                <h2 className="mt-4 text-xl font-bold">Inget objekt valt eller ID saknas</h2>
-                <p className="mt-2 text-center">Välj en byggnad med ett giltigt 'fmGuid' för att ladda viewern.</p>
-                {onClose && <AppButton onClick={onClose} variant="primary" className="mt-6">Stäng</AppButton>}
-            </div>
-        );
-    }
-
-    // Construct the URL without any specific object, as we will send it via postMessage
-    const viewerUrl = `${baseUrl.replace(/\/+$/, '')}/#/data-grid-3d/`;
+        fetchModels();
+    }, [facility, toast]);
 
     return (
         <div className="relative w-full h-full bg-zinc-900">
-            <iframe
-                ref={iframeRef}
-                src={viewerUrl}
-                className="w-full h-full border-0"
-                title="Asset+ Viewer"
-                sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
-            />
-            {onClose && (
-                <div className="absolute top-2 right-2 z-10">
-                    <AppButton onClick={onClose} variant="ghost" className="h-10 w-10 p-2 text-white bg-black/40 hover:bg-white/20 rounded-full">
-                        <X size={24} />
-                    </AppButton>
+            {loading && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-white gap-3">
+                    <Loader2 className="animate-spin" size={32} />
+                    Hämtar modellinformation...
                 </div>
             )}
+            {error && !loading &&(
+                <div className="w-full h-full flex flex-col items-center justify-center text-red-500 bg-red-900/20 p-4">
+                    <AlertTriangle size={48} />
+                    <h2 className="mt-4 text-xl font-bold">Kunde inte ladda 3D-vy</h2>
+                    <p className="mt-2 text-center">{error}</p>
+                    <AppButton onClick={onClose} variant="primary" className="mt-6">Stäng</AppButton>
+                </div>
+            )}
+            {!loading && !error && models && (
+                <XeokitWrapper models={models} />
+            )}
+             <div className="absolute top-2 right-2 z-10">
+                <AppButton onClick={onClose} variant="ghost" className="h-10 w-10 p-2 text-white bg-black/40 hover:bg-white/20 rounded-full">
+                    <X size={24} />
+                </AppButton>
+            </div>
         </div>
     );
-});
-
-AssetPlusViewer.displayName = 'AssetPlusViewer';
+};
 
 export default AssetPlusViewer;

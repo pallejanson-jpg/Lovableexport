@@ -1,5 +1,5 @@
 'use client';
-import React, { useContext, useMemo } from 'react';
+import React, { useContext, useMemo, useRef } from 'react';
 import { Loader2, UserX, LogIn, Sparkles, Database, FileQuestion, Server, Globe } from 'lucide-react';
 import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
@@ -173,8 +173,8 @@ const MainContent: React.FC<MainContentProps> = ({
     }
 
     const renderContent = () => {
-        if (activeApp === 'assetplus_viewer') {
-            return <AssetPlusViewer ref={assetPlusViewerRef} facility={selectedFacility} onClose={() => setActiveApp('portfolio')} />;
+        if (activeApp === 'assetplus_viewer' && selectedFacility) {
+            return <AssetPlusViewer facility={selectedFacility} onClose={() => setActiveApp('portfolio')} />;
         }
         if (showingAssetGridFor) {
             return (

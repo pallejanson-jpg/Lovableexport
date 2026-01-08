@@ -77,7 +77,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     onCreateAsset:(facility:any)=>void,
     onShowDocs:(facility:any)=>void
 }) => {
-    const { theme, allData, setActiveApp, setViewMode } = useContext(AppContext);
+    const { theme, allData, setActiveApp } = useContext(AppContext);
     const t = THEMES[theme];
     const [isEditing, setIsEditing] = useState(false);
     const [editableFacility, setEditableFacility] = useState(facility);
@@ -170,7 +170,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 
     const handleToggle3D = (facility: any) => {
         if (facility) {
-            setViewMode('assetplus_viewer');
+            setActiveApp('assetplus_viewer');
         }
     };
     
@@ -294,10 +294,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                             onShowAssets={onShowAssets}
                             onShowRooms={onShowRooms}
                             onOpen360={onOpen360}
-                            onToggle3D={() => {
-                                setActiveApp('assetplus_viewer');
-                                // The selectedFacility is already set to the current facility
-                            }}
+                            onToggle3D={handleToggle3D}
                             onShowDocs={onShowDocs}
                         />
                     )}
