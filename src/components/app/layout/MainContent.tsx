@@ -1,7 +1,7 @@
 'use client';
 import React, { useContext, useMemo } from 'react';
 import { Loader2, UserX, LogIn, Sparkles, Database, FileQuestion, Server, Globe } from 'lucide-react';
-import { useUser } from '@/firebase';
+import { useUser } } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '../common/ScrollArea';
@@ -15,6 +15,7 @@ import XeokitViewer from '../views/XeokitViewer';
 import type { GroupedFacilities } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import AssetGridView from '../views/AssetGridView';
+import AssetPlusViewer from '../common/AssetPlusViewer';
 
 interface MainContentProps {
     activeApp: string;
@@ -178,6 +179,9 @@ const MainContent: React.FC<MainContentProps> = ({
     }
 
     const renderContent = () => {
+        if (activeApp === 'assetplus_viewer') {
+            return <AssetPlusViewer onClose={() => setActiveApp('portfolio')} />;
+        }
         if (showingAssetGridFor) {
             return (
                 <AssetGridView 
@@ -190,7 +194,7 @@ const MainContent: React.FC<MainContentProps> = ({
         if (activeApp === 'home' && !selectedFacility) return renderHomePage();
         if (activeApp === 'insights' && !selectedFacility) return <InsightsDashboard />;
         if (activeApp === 'xeokit_3d' && !selectedFacility) {
-            return <XeokitViewer onClose={() => setActiveApp('portfolio')} />;
+            return <XeokitViewer />;
         }
         
         if (selectedFacility) {

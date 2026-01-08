@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { THEMES } from '@/lib/constants';
 import { AppContext } from '@/context/AppContext';
-import AssetPlusViewer from '@/components/app/common/AssetPlusViewer'; // Import the new viewer
+import XeokitViewer from '@/components/app/views/XeokitViewer';
 
 interface HeaderProps {
     activeApp: string;
@@ -45,14 +45,13 @@ const Header: React.FC<HeaderProps> = ({
     setEditingObject
 }) => {
     const { theme, toggleRightSidebar } = useContext(AppContext);
-    const { user } = useUser();
+    const { user } } from useUser();
     const router = useRouter();
     const { toast } = useToast();
     const [globalSearch, setGlobalSearch] = useState('');
     const [searchResults, setSearchResults] = useState<any[]>([]);
     const [isSearchFocused, setIsSearchFocused] = useState(false);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
-    const [isAssetPlusViewerOpen, setIsAssetPlusViewerOpen] = useState(false);
     const searchRef = useRef<HTMLDivElement>(null);
     const userMenuRef = useRef<HTMLDivElement>(null);
     const t = THEMES[theme];
@@ -141,7 +140,7 @@ const Header: React.FC<HeaderProps> = ({
                         <AppButton title="3D Viewer" onClick={() => handleMenuClick('xeokit_3d')} variant={activeApp === 'xeokit_3d' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Cuboid size={16} className="text-purple-500"/></AppButton>
                         
                         <div className="border-l border-zinc-700 mx-1"></div>
-                        <AppButton title="Asset+ Viewer" onClick={() => setIsAssetPlusViewerOpen(true)} variant='ghost' className="h-8 w-8 p-0 text-yellow-500 hover:bg-yellow-500/10 hover:text-yellow-500"><Cuboid size={16}/></AppButton>
+                        <AppButton title="Asset+ Viewer" onClick={() => setActiveApp('assetplus_viewer')} variant={activeApp === 'assetplus_viewer' ? 'primary' : 'ghost'} className="h-8 w-8 p-0 text-yellow-500 hover:bg-yellow-500/10 hover:text-yellow-500"><Cuboid size={16}/></AppButton>
                     </div>
                 </div>
 
@@ -234,7 +233,6 @@ const Header: React.FC<HeaderProps> = ({
                     </div>
                 </div>
             </header>
-            {isAssetPlusViewerOpen && <AssetPlusViewer onClose={() => setIsAssetPlusViewerOpen(false)} />}
         </>
     );
 }

@@ -2,16 +2,16 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Asset+ Viewer Host</title>
     <style>
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: transparent; }
-        canvas { width: 100%; height: 100%; display: block; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #2a2a32; }
+        #viewer-container { width: 100%; height: 100%; }
     </style>
 </head>
 <body>
-    <canvas id="asset-plus-canvas"></canvas>
-    <!-- The viewer logic is now a module that handles its own dependencies -->
-    <script type="module" src="/assetplusviewer.js"></script>
+    <div id="viewer-container"></div>
+
+    <!-- The actual viewer script that will be initialized -->
+    <script src="/vendor/assetplusviewer.js"></script>
 </body>
 </html>

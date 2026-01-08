@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, AlertTriangle, Info, Download, CheckCircle } from 'lucide-react';
+import { Loader2, AlertTriangle, Info, Download, CheckCircle, X } from 'lucide-react';
 import { AppButton } from '@/components/app/common/AppButton'; 
 
 interface AssetModel {
@@ -10,7 +10,7 @@ interface AssetModel {
     src: string;
 }
 
-const XeokitWrapper = () => {
+const XeokitWrapper = ({onClose}: {onClose?: ()=>void}) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const viewerRef = useRef<any>(null);
     const [status, setStatus] = useState('loading');
@@ -136,6 +136,15 @@ const XeokitWrapper = () => {
 
     return (
         <div className="relative w-full h-full">
+            {onClose && (
+                <AppButton 
+                    onClick={onClose}
+                    variant="ghost"
+                    className="absolute top-4 right-4 z-20 h-10 w-10 p-0 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full text-white"
+                >
+                    <X size={20} />
+                </AppButton>
+            )}
             <canvas id="xeokit-canvas" ref={canvasRef} className={`w-full h-full absolute top-0 left-0 transition-opacity duration-500 ${isOverlayVisible ? 'opacity-30' : 'opacity-100'}`}></canvas>
             {isOverlayVisible && (
                 <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-zinc-900/80 backdrop-blur-sm text-white gap-4 p-4 text-center">
