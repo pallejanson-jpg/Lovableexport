@@ -17,17 +17,18 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen, expa
     forceOpen: boolean | null,
     expandedNodeId?: string | null
 }) => {
-    const [isOpen, setIsOpen] = useState(false);
+    const [isOpen, setIsOpen] = useState(level === 0); // Default open first level
     const { theme } = useContext(AppContext);
     const t = THEMES[theme];
 
     useEffect(() => {
         if (forceOpen !== null) {
             setIsOpen(forceOpen);
-        } else if (expandedNodeId === node.fmGuid && level === 0) {
+        } else if (expandedNodeId && expandedNodeId === node.fmGuid && level === 0) {
             setIsOpen(true);
         }
     }, [forceOpen, expandedNodeId, node.fmGuid, level]);
+
 
     const getIcon = (objectType: number, category: string) => {
         if (category === 'Building') return Building2;

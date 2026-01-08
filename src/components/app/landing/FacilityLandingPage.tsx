@@ -40,7 +40,7 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
     onShowAssets:(facility:any)=>void,
     onShowRooms:(facility:any)=>void,
     onOpen360:(siteId?: string)=>void,
-    onToggle3D: () => void;
+    onToggle3D: (facility: any) => void;
     onShowDocs: (facility: any) => void;
 }) => {
     const { theme } = React.useContext(AppContext);
@@ -58,7 +58,7 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
                 {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={onOpenMap} className="!justify-start sm:!justify-center gap-2"><Globe size={14}/> Karta</AppButton>}
                 <AppButton variant="ghost" onClick={() => onShowDocs(facility)} className="!justify-start sm:!justify-center gap-2"><FileText size={14}/> Docs+</AppButton>
                 <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)} className="!justify-start sm:!justify-center gap-2"><Network size={14}/> Navigator</AppButton>
-                {isBuilding && <AppButton variant="ghost" onClick={onToggle3D} className="!justify-start sm:!justify-center gap-2"><Cuboid size={14}/> 3D</AppButton>}
+                {isBuilding && <AppButton variant="ghost" onClick={() => onToggle3D(facility)} className="!justify-start sm:!justify-center gap-2"><Cuboid size={14}/> 3D</AppButton>}
                 {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={() => onOpen360(facility.siteId)} className="!justify-start sm:!justify-center gap-2"><View size={14}/> 360+</AppButton>}
             </div>
         </div>
@@ -77,7 +77,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     onCreateAsset:(facility:any)=>void,
     onShowDocs:(facility:any)=>void
 }) => {
-    const { theme, allData, setActiveApp } = useContext(AppContext);
+    const { theme, allData, setActiveApp, setViewMode } = useContext(AppContext);
     const t = THEMES[theme];
     const [isEditing, setIsEditing] = useState(false);
     const [editableFacility, setEditableFacility] = useState(facility);
@@ -168,11 +168,9 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
         }
     };
 
-    const handleToggle3D = () => {
-        if (facility.buildingBimObjectId) {
-            setActiveApp('assetplus_viewer');
-        } else {
-            // Optionally, show a toast message if the ID is missing
+    const handleToggle3D = (facility: any) => {
+        if (facility) {
+            setViewMode('assetplus_viewer');
         }
     };
     
@@ -296,7 +294,10 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                             onShowAssets={onShowAssets}
                             onShowRooms={onShowRooms}
                             onOpen360={onOpen360}
-                            onToggle3D={handleToggle3D}
+                            onToggle3D={() => {
+                                setActiveApp('assetplus_viewer');
+                                // The selectedFacility is already set to the current facility
+                            }}
                             onShowDocs={onShowDocs}
                         />
                     )}

@@ -32,9 +32,8 @@ const NavigatorView = ({
     onClose
 }: NavigatorViewProps) => {
     const [forceOpen, setForceOpen] = useState<boolean | null>(null);
-    const [viewing3DFor, setViewing3DFor] = useState<any>(null);
     const { toast } = useToast();
-    const { theme, appConfigs } = useContext(AppContext);
+    const { theme, appConfigs, setActiveApp, setViewMode } = useContext(AppContext);
     const t = THEMES[theme];
 
     const handleActionClick = async (action: string, node: any) => {
@@ -66,11 +65,9 @@ const NavigatorView = ({
                 }
                 break;
             case '3d':
-                if (node.category === 'Building') {
-                   setViewing3DFor(node);
-                } else {
-                     toast({ variant: 'destructive', title: "3D View Unavailable", description: "3D views are only available for buildings." });
-                }
+                // This is now handled by the parent component logic
+                onNodeClick(node); // Select the node
+                setActiveApp('assetplus_viewer'); // Switch to the viewer
                 break;
             case '360':
                 const siteId = node.siteId;
@@ -110,10 +107,6 @@ const NavigatorView = ({
         setForceOpen(open);
         setTimeout(() => setForceOpen(null), 100); // Reset after a short delay
     };
-
-    if (viewing3DFor) {
-        return <AssetPlusViewer facility={viewing3DFor} onClose={() => setViewing3DFor(null)} />;
-    }
 
     const navigatorContent = (
          <div className="flex flex-col h-full">

@@ -63,6 +63,13 @@ const Header: React.FC<HeaderProps> = ({
             setViewMode(mode);
         }
     };
+    
+    const handleAssetPlusViewerClick = () => {
+        // Hardcoded FMGUID for the yellow button
+        const hardcodedFacility = { fmGuid: 'a8fe5835-e293-4ba3-92c6-c7e36f675f23' };
+        setSelectedFacility(hardcodedFacility);
+        setActiveApp('assetplus_viewer');
+    };
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -138,7 +145,7 @@ const Header: React.FC<HeaderProps> = ({
                         <AppButton title="Navigator" onClick={() => handleMenuClick('navigation')} variant={activeApp === 'navigation' ? 'primary' : 'ghost'} className="h-8 w-8 p-0"><Network size={16} className="text-blue-500"/></AppButton>
                         
                         <div className="border-l border-zinc-700 mx-1"></div>
-                        <AppButton title="Asset+ Viewer" onClick={() => setActiveApp('assetplus_viewer')} variant={activeApp === 'assetplus_viewer' ? 'primary' : 'ghost'} className="h-8 w-8 p-0 text-yellow-500 hover:bg-yellow-500/10 hover:text-yellow-500"><Cuboid size={16}/></AppButton>
+                        <AppButton title="Asset+ Viewer" onClick={handleAssetPlusViewerClick} variant={activeApp === 'assetplus_viewer' ? 'primary' : 'ghost'} className="h-8 w-8 p-0 text-yellow-500 hover:bg-yellow-500/10 hover:text-yellow-500"><Cuboid size={16}/></AppButton>
                     </div>
                 </div>
 
