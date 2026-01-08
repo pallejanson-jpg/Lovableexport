@@ -3,40 +3,47 @@ import React, { useRef, useEffect, useState } from 'react';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { Viewer, XKTLoaderPlugin } from "@xeokit/xeokit-sdk";
 
+// --- SINGLETON PATTERN ---
+// By declaring the viewer and loader instances outside the component,
+// we ensure they are created only ONCE for the entire application lifecycle.
+// This is the key to preventing race conditions on component re-mount/unmount.
+let viewer: Viewer | null = null;
+let xktLoader: XKTLoaderPlugin | null = null;
+// --- END SINGLETON PATTERN ---
+
 const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const viewerRef = useRef<Viewer | null>(null);
-    const xktLoaderRef = useRef<XKTLoaderPlugin | null>(null);
 
     useEffect(() => {
         if (!canvasRef.current) {
             return;
         }
 
-        // Initialize viewer only once
-        if (!viewerRef.current) {
-            viewerRef.current = new Viewer({
+        const canvas = canvasRef.current;
+
+        // --- INITIALIZATION ---
+        // Initialize the viewer and loader only if they don't already exist.
+        if (!viewer) {
+            viewer = new Viewer({
                 canvasId: "xeokit-canvas",
                 transparent: true,
             });
-
-            xktLoaderRef.current = new XKTLoaderPlugin(viewerRef.current);
+            xktLoader = new XKTLoaderPlugin(viewer);
         }
+        // --- END INITIALIZATION ---
 
-        const viewer = viewerRef.current;
-        const xktLoader = xktLoaderRef.current;
-
-        if (!xktLoader) {
-            setError("XKT Loader could not be initialized.");
+        if (!xktLoader || !viewer) {
+            setError("Viewer or loader could not be initialized.");
+            setLoading(false);
             return;
         }
 
         let firstModelLoaded = false;
         const listener = xktLoader.on("loaded", (model: any) => {
             if (!firstModelLoaded) {
-                viewer.cameraFlight.flyTo(model);
+                viewer?.cameraFlight.flyTo(model);
                 firstModelLoaded = true;
             }
         });
@@ -44,6 +51,9 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
         const loadModels = async (loader: XKTLoaderPlugin) => {
             setLoading(true);
             setError(null);
+            
+            // Clear previous models before loading new ones
+            viewer?.scene.clear();
 
             if (!models || models.length === 0) {
                 setLoading(false);
@@ -64,20 +74,17 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
 
         loadModels(xktLoader);
 
-        // Cleanup function
+        // --- CLEANUP ---
+        // The cleanup function now ONLY clears the models and detaches the listener.
+        // It DOES NOT destroy the viewer instance, which prevents the race condition.
         return () => {
             if (xktLoader) {
                 xktLoader.off(listener);
             }
-            // We destroy the viewer when the component unmounts completely
-            if (viewer) {
-                // Clear all models before destroying, might help with cleanup
-                viewer.scene.clear();
-                viewer.destroy();
-                viewerRef.current = null;
-            }
+            // Optional: If you want to clear models when the component unmounts
+            // viewer?.scene.clear();
         };
-    }, [models]); // Rerun effect if models array changes
+    }, [models]); // Rerun effect ONLY if the list of models changes.
 
     return (
         <div className="w-full h-full relative bg-zinc-800">
