@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useCallback, useContext } from 'react';
-import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers, Save, FileText, UploadCloud, DoorOpen } from 'lucide-react';
+import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers, Save, FileText, UploadCloud, DoorOpen, Zap } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { Button } from '@/components/ui/button';
@@ -104,7 +104,8 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
         area: facility.area || facility.Area?.value || 'N/A',
         atemp: '21 450',
         loa: '24 800',
-        bia: '29 300'
+        bia: '29 300',
+        energyPerSqm: '85',
     };
 
     const handleSave = () => {
@@ -145,8 +146,8 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     }
 
     const title = facility.name || facility.commonName || 'Unnamed Object';
-    const subTitle = isBuilding ? (facility.address || facility.category || 'No Category') : (facility.category || 'No Category');
-    const heroImage = imagePreview || facility.image || (isBuilding ? 'https://images.unsplash.com/photo-1515263487990-61b07816b324?q=80&w=1600' : 'https://images.unsplash.com/photo-1611048264355-27a69db69042?q=80&w=1600');
+    const subTitle = isBuilding ? (facility.address || facility.category || 'No Category') : (facility.designation || facility.category || 'No Category');
+    const heroImage = imagePreview || facility.image || (isSpace ? 'https://images.unsplash.com/photo-1611048264355-27a69db69042?q=80&w=1600' : 'https://images.unsplash.com/photo-1515263487990-61b07816b324?q=80&w=1600');
 
 
     return (
@@ -231,7 +232,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                                      {isBuilding && <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />}
                                      {(isBuilding || isStorey) && <KpiCard title="Rum" value={kpis.rooms} icon={DoorOpen} />}
-                                     {isSpace && <KpiCard title="Dörrar" value={kpis.doors} icon={DoorClosed} />}
+                                     {isSpace && <KpiCard title="Energy per sqm" value={`${kpis.energyPerSqm} kWh/m²`} icon={Zap} />}
                                      <KpiCard title="Area (NTA)" value={`${kpis.area} m²`} icon={LayoutGrid} />
                                      <KpiCard title="Area (Atemp)" value={`${kpis.atemp} m²`} icon={LayoutGrid} />
                                      <KpiCard title="Area (LOA)" value={`${kpis.loa} m²`} icon={LayoutGrid} />
