@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useMemo, useContext } from 'react';
-import { Loader2, DoorOpen, Search, ArrowDown, ArrowUp, X, Table, Maximize2 } from 'lucide-react';
+import { Loader2, DoorOpen, Search, ArrowDown, ArrowUp, X, Table, Maximize2, BarChart2, Box, Cuboid } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { fetchAssetPlusData } from '@/services/asset-plus-service';
@@ -158,14 +158,14 @@ const SpaceGridView: React.FC<SpaceGridViewProps> = ({ facility, onClose, onEdit
                                 <tr className="border-b border-zinc-800">
                                     <SortableHeader tKey="levelCommonName" label="Våning" className="w-[15%]" />
                                     <SortableHeader tKey="designation" label="Beteckning" className="w-[20%]" />
-                                    <SortableHeader tKey="commonName" label="Namn" className="w-[40%]" />
+                                    <SortableHeader tKey="commonName" label="Namn" className="w-[30%]" />
                                     <SortableHeader tKey="area" label="Area" className="w-[15%]" />
-                                    <th className="p-3 w-16"></th>
+                                    <th className="p-3 w-[140px]"></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {sortedAndFilteredSpaces.map(space => (
-                                    <tr key={space.fmGuid || space._id} className="hover:bg-zinc-800/50 border-b border-zinc-800">
+                                    <tr key={space.fmGuid || space._id} className="hover:bg-zinc-800/50 border-b border-zinc-800 group">
                                         <td className="p-3 text-zinc-400 truncate">{getPropertyValue(space, 'levelCommonName')}</td>
                                         <td className="p-3 font-medium text-white truncate">{getPropertyValue(space, 'designation')}</td>
                                         <td className="p-3 text-zinc-400 truncate">{getPropertyValue(space, 'commonName')}</td>
@@ -176,9 +176,12 @@ const SpaceGridView: React.FC<SpaceGridViewProps> = ({ facility, onClose, onEdit
                                             })()}
                                         </td>
                                         <td className="p-3 text-center">
-                                            <AppButton variant="ghost" onClick={() => onEditObject(space)} className="h-7 w-7 p-0" title="Show Properties">
-                                                <Table size={14} />
-                                            </AppButton>
+                                            <div className="flex items-center justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <AppButton variant="ghost" onClick={() => toast({title: "Not implemented"})} className="h-7 w-7 p-0 text-cyan-400" title="Insights"><BarChart2 size={14} /></AppButton>
+                                                <AppButton variant="ghost" onClick={() => toast({title: "Not implemented"})} className="h-7 w-7 p-0 text-sky-400" title="Show 2D"><Box size={14} /></AppButton>
+                                                <AppButton variant="ghost" onClick={() => toast({title: "Not implemented"})} className="h-7 w-7 p-0 text-fuchsia-400" title="Show 3D"><Cuboid size={14} /></AppButton>
+                                                <AppButton variant="ghost" onClick={() => onEditObject(space)} className="h-7 w-7 p-0" title="Show Properties"><Table size={14} /></AppButton>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}
