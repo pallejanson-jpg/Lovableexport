@@ -79,7 +79,7 @@ const getAuthToken = async (config: FmAccessConfig): Promise<string> => {
 
 
 /**
- * Fetches the latest HDC Version ID from the /system/versions/latest endpoint.
+ * Fetches the latest HDC Version ID from the /systeminfo/json endpoint.
  * Caches the version ID per tenant.
  */
 const getVersionId = async (config: FmAccessConfig, token: string): Promise<string> => {
