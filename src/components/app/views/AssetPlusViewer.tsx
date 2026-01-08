@@ -6,24 +6,23 @@ import { useToast } from '@/hooks/use-toast';
 import { ASSET_PLUS_CONFIG } from '@/lib/asset-plus-config';
 import { getAssetPlusToken } from '@/services/asset-plus-service';
 
-// Korrekt typsignatur för den globala funktionen
 declare global {
-    var assetplusviewer: (
-      baseUrl: string,
-      apiKey: string,
-      getAccessTokenCallback: () => Promise<string>,
-      selectionChangedCallback: (items: any[], added: any[], removed: any[]) => void,
-      selectedFmGuidsChangedCallback: (fmGuids: any[], added: any[], removed: any[]) => void,
-      allModelsLoadedCallback: () => void,
-      isItemIdEditableCallback?: (itemId: string) => Promise<boolean>,
-      isFmGuidEditableCallback?: (fmGuid: string) => Promise<boolean>,
-      additionalDefaultPredicate?: (model: any) => boolean,
-      externalCustomObjectContextMenuItems?: any[],
-      horizontalAngle?: number,
-      verticalAngle?: number,
-      annotationTopOffset?: number,
-      annotationLeftOffset?: number
-    ) => Promise<any>;
+  function assetplusviewer(
+    baseUrl: string,
+    apiKey: string,
+    getAccessTokenCallback: () => Promise<string>,
+    selectionChangedCallback: (items: any[], added: any[], removed: any[]) => void,
+    selectedFmGuidsChangedCallback: (fmGuids: any[], added: any[], removed: any[]) => void,
+    allModelsLoadedCallback: () => void,
+    isItemIdEditableCallback?: (itemId: string) => Promise<boolean>,
+    isFmGuidEditableCallback?: (fmGuid: string) => Promise<boolean>,
+    additionalDefaultPredicate?: (model: any) => boolean,
+    externalCustomObjectContextMenuItems?: any[],
+    horizontalAngle?: number,
+    verticalAngle?: number,
+    annotationTopOffset?: number,
+    annotationLeftOffset?: number
+  ): Promise<any>;
 }
 
 
@@ -132,7 +131,7 @@ const AssetPlusViewer = React.forwardRef<AssetPlusViewerRef, AssetPlusViewerProp
                     <p className="mt-2 text-center">{error}</p>
                 </div>
             )}
-             <div id="AssetPlusViewer" style={{ width: '100%', height: '100%', display: 'flex', flex: '1 0 auto', backgroundImage: 'radial-gradient(90% 100% at center top, rgb(236, 236, 236), rgb(42, 42, 50));' }}>
+             <div id="AssetPlusViewer" style={{ width: '100%', height: '100%', display: 'flex', flex: '1 0 auto', backgroundImage: 'radial-gradient(90% 100% at center top, rgb(236, 236, 236), rgb(42, 42, 50))' }}>
                 {loading && !error && (
                      <div className="absolute inset-0 z-10 flex flex-col items-center justify-center text-white bg-black/30 gap-3">
                         <Loader2 className="animate-spin" size={32} />
