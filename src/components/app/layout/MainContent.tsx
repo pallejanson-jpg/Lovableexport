@@ -1,7 +1,7 @@
 'use client';
 import React, { useContext, useMemo } from 'react';
 import { Loader2, UserX, LogIn, Sparkles, Database, FileQuestion, Server, Globe } from 'lucide-react';
-import { useUser } } from '@/firebase';
+import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '../common/ScrollArea';
@@ -194,7 +194,7 @@ const MainContent: React.FC<MainContentProps> = ({
         if (activeApp === 'home' && !selectedFacility) return renderHomePage();
         if (activeApp === 'insights' && !selectedFacility) return <InsightsDashboard />;
         if (activeApp === 'xeokit_3d' && !selectedFacility) {
-            return <XeokitViewer />;
+            return <XeokitViewer onClose={() => setActiveApp('portfolio')} />;
         }
         
         if (selectedFacility) {
@@ -268,7 +268,7 @@ const MainContent: React.FC<MainContentProps> = ({
                     onNodeClick={handleNavigatorNodeClick}
                     onShowMatrix={(node) => setEditingObject(node)}
                     onShowDrawing={(url) => setDrawingViewerUrl(url)}
-                    expandedNodeId={expandedNavigatorNode}
+                    expandedNodeId={expandedNodeId}
                 />
             );
         }
@@ -302,7 +302,7 @@ const MainContent: React.FC<MainContentProps> = ({
                     onNodeClick={handleNavigatorNodeClick}
                     onShowMatrix={(node) => setEditingObject(node)}
                     onShowDrawing={(url) => setDrawingViewerUrl(url)}
-                    expandedNodeId={expandedNavigatorNode}
+                    expandedNodeId={expandedNodeId}
                 />
             )}
         </div>

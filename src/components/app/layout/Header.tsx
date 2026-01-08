@@ -45,7 +45,7 @@ const Header: React.FC<HeaderProps> = ({
     setEditingObject
 }) => {
     const { theme, toggleRightSidebar } = useContext(AppContext);
-    const { user } } from useUser();
+    const { user } = useUser();
     const router = useRouter();
     const { toast } = useToast();
     const [globalSearch, setGlobalSearch] = useState('');
@@ -235,6 +235,6 @@ const Header: React.FC<HeaderProps> = ({
             </header>
         </>
     );
-}
+};
 
 export default Header;

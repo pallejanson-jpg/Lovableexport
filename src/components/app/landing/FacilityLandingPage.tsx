@@ -10,7 +10,7 @@ import ObjectPropertyEditor from './ObjectPropertyEditor';
 import XeokitViewer from '../common/XeokitWrapper';
 
 const KpiCard = ({ title, value, icon: Icon, onClick }: { title: string, value: string | number, icon: React.ElementType, onClick?: () => void }) => {
-    const { theme } } = React.useContext(AppContext);
+    const { theme } = React.useContext(AppContext);
     const t = THEMES[theme];
     const Wrapper = onClick ? 'button' : 'div';
     const wrapperProps = onClick ? { onClick } : {};
@@ -42,7 +42,7 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
     onToggle3D: () => void;
     onShowDocs: (facility: any) => void;
 }) => {
-    const { theme } } = React.useContext(AppContext);
+    const { theme } = React.useContext(AppContext);
     const t = THEMES[theme];
     const isBuilding = facility.category === 'Building';
     const isStorey = facility.category === 'Building Storey';
