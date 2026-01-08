@@ -134,8 +134,6 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
             reader.onloadend = () => {
                 const result = reader.result as string;
                 setImagePreview(result);
-                // We'll save this as a data URL for now. 
-                // A real implementation would upload this and get back a URL.
                 handlePropertyChange('image', result);
             };
             reader.readAsDataURL(file);
@@ -152,57 +150,64 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 
 
     return (
-         <div className={`absolute inset-0 z-40 ${t.bg} flex flex-col animate-in fade-in duration-300`}>
-            <header className="relative w-full shrink-0 p-4 sm:p-6 md:p-8 flex justify-between items-start gap-8">
-                <div className="flex-1 min-w-0">
-                    <h1 className={`text-2xl md:text-4xl font-bold ${t.text} truncate`}>{title}</h1>
-                    <div className={`flex items-center gap-2 text-sm ${t.textSec} mt-1`}>
-                        <MapPin size={14} className="text-blue-400"/> 
-                        <span className="truncate">{subTitle}</span>
-                    </div>
-                </div>
-                 <div className="relative h-40 md:h-64 lg:h-80 w-1/2 max-w-xl rounded-2xl overflow-hidden border-2 border-zinc-700/50 shadow-lg">
-                    <img src={heroImage} className="w-full h-full object-cover" alt="Object hero" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
-                </div>
-                <AppButton onClick={onClose} variant="ghost" className={`absolute top-4 right-4 h-10 w-10 p-0 z-50 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full text-white`}><XIcon size={20} /></AppButton>
-            </header>
+        <div className={`absolute inset-0 z-40 ${t.bg} flex flex-col animate-in fade-in duration-300 overflow-hidden`}>
+            {/* Background Image */}
+            <div className="absolute inset-0 h-1/2">
+                <img src={heroImage} className="w-full h-full object-cover" alt="Object hero" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/20" />
+                <div className="absolute inset-0 bg-gradient-to-b from-transparent to-zinc-950" />
+            </div>
 
-            <ScrollArea className="flex-1">
-                <div className="max-w-5xl mx-auto p-4 sm:p-6 md:p-8 pt-2 md:pt-0 pb-24">
-                     <div className="space-y-6">
-                        <div className={`${t.card} w-full border ${t.border} rounded-xl p-4 sm:p-6`}>
+            {/* Close Button */}
+            <AppButton onClick={onClose} variant="ghost" className={`absolute top-4 right-4 h-10 w-10 p-0 z-50 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full text-white`}><XIcon size={20} /></AppButton>
+            
+            {/* Scrollable Content */}
+            <ScrollArea className="flex-1 z-10 pt-24 md:pt-32">
+                 <div className="max-w-5xl mx-auto p-4 sm:p-6 md:p-8 pb-24">
+                    {/* Header inside scroll area */}
+                    <header className="relative w-full shrink-0 flex items-start gap-8 text-white">
+                        <div className="flex-1 min-w-0">
+                            <h1 className={`text-2xl md:text-4xl font-bold truncate`}>{title}</h1>
+                            <div className={`flex items-center gap-2 text-sm text-zinc-300 mt-1`}>
+                                <MapPin size={14} className="text-blue-400"/> 
+                                <span className="truncate">{subTitle}</span>
+                            </div>
+                        </div>
+                    </header>
+
+                    <div className="space-y-6 mt-8">
+                        <div className="bg-zinc-900 w-full border border-zinc-700 rounded-xl p-4 sm:p-6">
                             <div className="flex justify-between items-center mb-4">
-                                <h3 className={`text-base font-bold flex items-center gap-2 ${t.text}`}><Info size={16} className="text-blue-500"/> {isEditing ? "Redigera Grundinformation" : "Grundinformation"}</h3>
+                                <h3 className={`text-base font-bold flex items-center gap-2 text-white`}><Info size={16} className="text-blue-500"/> {isEditing ? "Redigera Grundinformation" : "Grundinformation"}</h3>
                                 {!isEditing && <AppButton variant="ghost" onClick={() => setIsEditing(true)}><Edit3 size={14}/></AppButton>}
                             </div>
                             <div className="space-y-4 text-xs">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6">
                                     <div>
-                                        <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Namn</label>
+                                        <label className={`text-[10px] uppercase font-bold text-zinc-400`}>Namn</label>
                                         {isEditing ? (
                                             <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.commonName || editableFacility.name || ''} onChange={e => handlePropertyChange('commonName', e.target.value)} />
-                                        ) : <p className={`font-medium ${t.text} truncate`}>{title}</p>}
+                                        ) : <p className={`font-medium text-white truncate`}>{title}</p>}
                                     </div>
                                     <div>
-                                        <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>{isBuilding ? 'Adress' : 'Beteckning'}</label>
+                                        <label className={`text-[10px] uppercase font-bold text-zinc-400`}>{isBuilding ? 'Adress' : 'Beteckning'}</label>
                                          {isEditing ? (
                                             <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.designation || editableFacility.address || ''} onChange={e => handlePropertyChange(isBuilding ? 'address' : 'designation', e.target.value)} />
-                                        ) : <p className={`font-medium ${t.text} truncate`}>{facility.designation || (isBuilding ? facility.address : '-')}</p>}
+                                        ) : <p className={`font-medium text-white truncate`}>{facility.designation || (isBuilding ? facility.address : '-')}</p>}
                                     </div>
                                      <div>
-                                        <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Kategori</label>
-                                        <p className={`font-medium ${t.text} truncate`}>{facility.category || '-'}</p>
+                                        <label className={`text-[10px] uppercase font-bold text-zinc-400`}>Kategori</label>
+                                        <p className={`font-medium text-white truncate`}>{facility.category || '-'}</p>
                                     </div>
                                 </div>
                                 {isEditing && (
                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-zinc-800 mt-4">
                                         <div>
-                                            <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Site ID (för 360+)</label>
+                                            <label className={`text-[10px] uppercase font-bold text-zinc-400`}>Site ID (för 360+)</label>
                                             <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.siteId || ''} onChange={e => handlePropertyChange('siteId', e.target.value)} placeholder="t.ex. 12345" />
                                         </div>
                                         <div className="space-y-1">
-                                            <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Bild</label>
+                                            <label className={`text-[10px] uppercase font-bold text-zinc-400`}>Bild</label>
                                             <div className="aspect-video bg-zinc-950 border-2 border-dashed border-zinc-800 rounded-md flex flex-col items-center justify-center text-zinc-600 relative overflow-hidden">
                                                 {imagePreview ? (
                                                      <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
