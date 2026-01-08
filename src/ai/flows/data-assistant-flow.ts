@@ -46,7 +46,12 @@ const gunnarFlow = ai.defineFlow(
     inputSchema: AskGunnarInputSchema,
     outputSchema: AskGunnarOutputSchema,
   },
-  async (input) => {
+  async ({ history }) => {
+    // Map the role 'gunnar' to 'model' for the generative AI.
+    const messages = history.map((msg) => ({
+      role: msg.role === 'gunnar' ? 'model' : msg.role,
+      content: [{ text: msg.content }],
+    }));
 
     const llmResponse = await ai.generate({
       prompt: `You are Gunnar, a helpful and precise AI assistant for a real estate management application.
@@ -58,11 +63,11 @@ Your primary goal is to help users find data about facilities, buildings, and as
 3.  **Handle Tool Errors:** If the 'queryAssetPlus' tool returns an object with an 'error' key, you MUST inform the user that you couldn't retrieve the data and explain the error.
 4.  **Synthesize Final Answer:** Present the final list of data clearly to the user. Do not just output raw JSON. If no data is found after a successful query, state that clearly.
 5.  **Be Helpful, Not Silent:** If you cannot answer or an error occurs, explain the problem. Do not just refuse to answer or give no response.
-
-User Question: "${input.question}"
+6.  **Conversational Context:** Use the entire conversation history provided to understand follow-up questions, such as requests to sort, filter, or get more details about a previous result.
       `,
       model: 'googleai/gemini-2.5-flash',
       tools: [queryAssetPlus],
+      history: messages.slice(0, -1), // Send all but the last message as history
     });
     
     const finalAnswer = llmResponse.text;

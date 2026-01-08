@@ -7,9 +7,15 @@ import { askDoris } from '@/ai/flows/doris-assistant-flow';
 import type { AskGunnarInput } from '@/ai/schema/data-assistant-schema';
 import type { AskDorisInput } from '@/ai/schema/doris-assistant-schema';
 
+type Message = {
+    role: 'user' | 'gunnar' | 'doris' | 'ilean' | 'system';
+    content: string;
+};
+
+
 const AiAssistantModal = ({ isOpen, onClose, initialAssistant, allData }: {isOpen: boolean, onClose: ()=>void, initialAssistant: string | null, allData: any[]}) => {
     const [assistantType, setAssistantType] = useState<string | null>(null);
-    const [messages, setMessages] = useState<any[]>([]);
+    const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -22,7 +28,8 @@ const AiAssistantModal = ({ isOpen, onClose, initialAssistant, allData }: {isOpe
         if (isOpen) {
             setAssistantType(initialAssistant);
             if (initialAssistant) {
-                setMessages([{role: initialAssistant, content: `Hello! I am ${initialAssistant.charAt(0).toUpperCase() + initialAssistant.slice(1)}. How can I help you today?`}]);
+                const initialMessage = `Hello! I am ${initialAssistant.charAt(0).toUpperCase() + initialAssistant.slice(1)}. How can I help you today?`;
+                setMessages([{role: initialAssistant as Message['role'], content: initialMessage}]);
             }
         }
     }, [isOpen, initialAssistant]);
@@ -32,14 +39,20 @@ const AiAssistantModal = ({ isOpen, onClose, initialAssistant, allData }: {isOpe
     const handleSendMessage = async () => {
         if (!input.trim() || isLoading) return;
 
-        const userMessage = { role: 'user', content: input };
-        setMessages(prev => [...prev, userMessage]);
+        const userMessage: Message = { role: 'user', content: input };
+        const newHistory = [...messages, userMessage];
+        
+        setMessages(newHistory);
         setInput('');
         setIsLoading(true);
 
         try {
             if (assistantType === 'gunnar') {
-                const aiResponse = await askGunnar({ question: input });
+                const gunnarHistory = newHistory.map(m => ({
+                    role: (m.role === 'user' || m.role === 'gunnar' || m.role === 'system') ? m.role : 'user', // Ensure role is valid for schema
+                    content: m.content
+                }));
+                const aiResponse = await askGunnar({ history: gunnarHistory });
                 setMessages(prev => [...prev, { role: 'gunnar', content: aiResponse.answer }]);
             } else if (assistantType === 'doris') {
                 const aiResponse = await askDoris({ question: input });
@@ -62,7 +75,7 @@ const AiAssistantModal = ({ isOpen, onClose, initialAssistant, allData }: {isOpe
     
     const selectAssistant = (type: string) => {
         setAssistantType(type);
-        setMessages([{role: type, content: `Hello! I am ${type.charAt(0).toUpperCase() + type.slice(1)}. How can I help you today?`}]);
+        setMessages([{role: type as Message['role'], content: `Hello! I am ${type.charAt(0).toUpperCase() + type.slice(1)}. How can I help you today?`}]);
     };
 
     if (!isOpen) return null;

@@ -1,7 +1,12 @@
 import { z } from 'zod';
 
+const MessageSchema = z.object({
+  role: z.enum(['user', 'gunnar', 'system']),
+  content: z.string(),
+});
+
 export const AskGunnarInputSchema = z.object({
-  question: z.string().describe("The user's question about the application's facility data."),
+  history: z.array(MessageSchema).describe("The entire conversation history between the user and the assistant."),
 });
 export type AskGunnarInput = z.infer<typeof AskGunnarInputSchema>;
 
