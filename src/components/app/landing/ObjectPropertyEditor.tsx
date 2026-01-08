@@ -3,14 +3,16 @@ import React, { useState, useMemo } from 'react';
 import { Lock, MapPin, Search } from 'lucide-react';
 import CesiumViewer from '@/components/app/map/CesiumViewer';
 
-const ObjectPropertyEditor = ({ object, setObject }: { object: any, setObject: (data: any) => void }) => {
+const ObjectPropertyEditor = ({ object, setObject, isEditing }: { object: any, setObject: (data: any) => void, isEditing: boolean }) => {
     const [searchTerm, setSearchTerm] = useState('');
 
     const handleLocationPick = (newCoords: { lat: number; lng: number }) => {
+        if (!isEditing) return;
         setObject((prev: any) => ({ ...prev, coordinates: newCoords }));
     };
 
     const handleInputChange = (key: string, value: string) => {
+        if (!isEditing) return;
         setObject((prev: any) => ({ ...prev, [key]: value }));
     };
     
@@ -49,13 +51,14 @@ const ObjectPropertyEditor = ({ object, setObject }: { object: any, setObject: (
                 
                 <div className="space-y-4">
                     {filteredProperties.length > 0 ? filteredProperties.map(([key, value]) => {
-                        const isReadOnly = key.toLowerCase().includes('guid') || ['id', 'objectType', 'buildingBimObjectId'].includes(key);
+                        const isGuid = key.toLowerCase().includes('guid') || ['id', 'objectType'].includes(key);
+                        const isReadOnly = isGuid || !isEditing;
                         
                         return (
                             <div key={key}>
                                 <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block truncate flex items-center gap-2">
                                     {key}
-                                    {isReadOnly && <Lock size={10}/>}
+                                    {isGuid && <Lock size={10}/>}
                                 </label>
                                 <input 
                                     className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed" 
@@ -79,16 +82,18 @@ const ObjectPropertyEditor = ({ object, setObject }: { object: any, setObject: (
                         <div>
                             <label className="text-[10px] uppercase font-bold text-zinc-500">Latitude</label>
                             <input 
-                                className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm" 
+                                className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm read-only:opacity-50 read-only:cursor-not-allowed" 
                                 value={object.coordinates?.lat || ''} 
+                                readOnly={!isEditing}
                                 onChange={(e) => handleLocationPick({ ...(object.coordinates || {}), lat: parseFloat(e.target.value) })}
                             />
                         </div>
                         <div>
                             <label className="text-[10px] uppercase font-bold text-zinc-500">Longitude</label>
                             <input 
-                                className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm" 
+                                className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm read-only:opacity-50 read-only:cursor-not-allowed" 
                                 value={object.coordinates?.lng || ''} 
+                                readOnly={!isEditing}
                                 onChange={(e) => handleLocationPick({ ...(object.coordinates || {}), lng: parseFloat(e.target.value) })}
                             />
                         </div>
@@ -97,7 +102,7 @@ const ObjectPropertyEditor = ({ object, setObject }: { object: any, setObject: (
                         <CesiumViewer 
                             facilities={object ? [object] : []}
                             onLocationPick={handleLocationPick}
-                            enablePicker={true}
+                            enablePicker={isEditing}
                             initialCoordinates={object.coordinates}
                         />
                      </div>
