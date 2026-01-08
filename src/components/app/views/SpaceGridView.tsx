@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useMemo, useContext } from 'react';
-import { Loader2, DoorOpen, Search, ArrowDown, ArrowUp, X, Table } from 'lucide-react';
+import { Loader2, DoorOpen, Search, ArrowDown, ArrowUp, X, Table, Maximize2 } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { fetchAssetPlusData } from '@/services/asset-plus-service';
@@ -75,7 +75,17 @@ const SpaceGridView: React.FC<SpaceGridViewProps> = ({ facility, onClose, onEdit
         setSort(prev => ({ key, dir: prev.key === key && prev.dir === 'asc' ? 'desc' : 'asc' }));
     };
     
-    const getPropertyValue = (item: any, prop: string) => item[prop] ?? '-';
+    const getPropertyValue = (item: any, prop: string): any => {
+        if (prop === 'area') {
+            const areaProp = Object.values(item).find((p: any) => p && p.name === 'Area');
+            if (areaProp && (areaProp as any).value) return (areaProp as any).value;
+            const btaProp = Object.values(item).find((p: any) => p && p.name === 'BTA');
+            if (btaProp && (btaProp as any).value) return (btaProp as any).value;
+            return 0; // Return 0 for consistent sorting
+        }
+        return item[prop] ?? '-';
+    };
+
 
     const sortedAndFilteredSpaces = useMemo(() => {
         return spaces
@@ -89,15 +99,15 @@ const SpaceGridView: React.FC<SpaceGridViewProps> = ({ facility, onClose, onEdit
             .sort((a, b) => {
                 const valA = getPropertyValue(a, sort.key);
                 const valB = getPropertyValue(b, sort.key);
-                // Attempt numeric sort for designation if possible
-                if (sort.key === 'designation') {
-                    const numA = parseInt(String(valA).replace(/\\D/g, ''), 10);
-                    const numB = parseInt(String(valB).replace(/\\D/g, ''), 10);
+                
+                if (sort.key === 'area' || (sort.key === 'designation' && !isNaN(parseFloat(valA)) && !isNaN(parseFloat(valB)))) {
+                    const numA = parseFloat(valA);
+                    const numB = parseFloat(valB);
                     if (!isNaN(numA) && !isNaN(numB)) {
                          return sort.dir === 'asc' ? numA - numB : numB - numA;
                     }
                 }
-                // Fallback to string locale compare
+                
                 return String(valA).localeCompare(String(valB), undefined, {numeric: true}) * (sort.dir === 'asc' ? 1 : -1);
             });
     }, [spaces, filter, sort]);
@@ -146,18 +156,25 @@ const SpaceGridView: React.FC<SpaceGridViewProps> = ({ facility, onClose, onEdit
                         <table className="w-full text-left text-sm table-fixed">
                             <thead className="sticky top-0 bg-zinc-900/80 backdrop-blur-sm z-10">
                                 <tr className="border-b border-zinc-800">
-                                    <SortableHeader tKey="designation" label="Beteckning" className="w-[25%]" />
+                                    <SortableHeader tKey="levelCommonName" label="Våning" className="w-[15%]" />
+                                    <SortableHeader tKey="designation" label="Beteckning" className="w-[20%]" />
                                     <SortableHeader tKey="commonName" label="Namn" className="w-[40%]" />
-                                    <SortableHeader tKey="category" label="Kategori" className="w-[20%]" />
+                                    <SortableHeader tKey="area" label="Area" className="w-[15%]" />
                                     <th className="p-3 w-16"></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {sortedAndFilteredSpaces.map(space => (
                                     <tr key={space.fmGuid || space._id} className="hover:bg-zinc-800/50 border-b border-zinc-800">
+                                        <td className="p-3 text-zinc-400 truncate">{getPropertyValue(space, 'levelCommonName')}</td>
                                         <td className="p-3 font-medium text-white truncate">{getPropertyValue(space, 'designation')}</td>
                                         <td className="p-3 text-zinc-400 truncate">{getPropertyValue(space, 'commonName')}</td>
-                                        <td className="p-3 text-zinc-400 truncate">{getPropertyValue(space, 'category')}</td>
+                                        <td className="p-3 text-zinc-400 truncate font-mono text-xs">
+                                            {(() => {
+                                                const area = getPropertyValue(space, 'area');
+                                                return typeof area === 'number' && area > 0 ? `${area.toFixed(2)} m²` : '-';
+                                            })()}
+                                        </td>
                                         <td className="p-3 text-center">
                                             <AppButton variant="ghost" onClick={() => onEditObject(space)} className="h-7 w-7 p-0" title="Show Properties">
                                                 <Table size={14} />

@@ -19,7 +19,7 @@ const AssetGridView: React.FC<AssetGridViewProps> = ({ facility, onClose, onEdit
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [filter, setFilter] = useState('');
-    const [sort, setSort] = useState<{ key: string, dir: 'asc' | 'desc' }>({ key: 'commonName', dir: 'asc' });
+    const [sort, setSort] = useState<{ key: string, dir: 'asc' | 'desc' }>({ key: 'levelCommonName', dir: 'asc' });
 
     const { toast } = useToast();
     const { theme } = useContext(AppContext);
@@ -94,9 +94,7 @@ const AssetGridView: React.FC<AssetGridViewProps> = ({ facility, onClose, onEdit
             .sort((a, b) => {
                 const valA = getPropertyValue(a, sort.key);
                 const valB = getPropertyValue(b, sort.key);
-                if (valA < valB) return sort.dir === 'asc' ? -1 : 1;
-                if (valA > valB) return sort.dir === 'asc' ? 1 : -1;
-                return 0;
+                return String(valA).localeCompare(String(valB), undefined, {numeric: true}) * (sort.dir === 'asc' ? 1 : -1);
             });
     }, [assets, filter, sort]);
 
@@ -144,10 +142,10 @@ const AssetGridView: React.FC<AssetGridViewProps> = ({ facility, onClose, onEdit
                         <table className="w-full text-left text-sm table-fixed">
                             <thead className="sticky top-0 bg-zinc-900/80 backdrop-blur-sm z-10">
                                 <tr className="border-b border-zinc-800">
+                                    <SortableHeader tKey="levelCommonName" label="Våning" className="w-[15%]" />
                                     <SortableHeader tKey="commonName" label="Namn" className="w-[25%]" />
                                     <SortableHeader tKey="designation" label="Beteckning" className="w-[20%]" />
                                     <SortableHeader tKey="category" label="Kategori" className="w-[15%]" />
-                                    <SortableHeader tKey="levelCommonName" label="Våning" className="w-[15%]" />
                                     <SortableHeader tKey="roomName" label="Rum" className="w-[15%]" />
                                     <th className="p-3 w-16"></th>
                                 </tr>
@@ -155,10 +153,10 @@ const AssetGridView: React.FC<AssetGridViewProps> = ({ facility, onClose, onEdit
                             <tbody>
                                 {sortedAndFilteredAssets.map(asset => (
                                     <tr key={asset.fmGuid || asset._id} className="hover:bg-zinc-800/50 border-b border-zinc-800">
+                                        <td className="p-3 text-zinc-400 truncate">{getPropertyValue(asset, 'levelCommonName')}</td>
                                         <td className="p-3 font-medium text-white truncate">{getPropertyValue(asset, 'commonName')}</td>
                                         <td className="p-3 text-zinc-400 truncate">{getPropertyValue(asset, 'designation')}</td>
                                         <td className="p-3 text-zinc-400 truncate">{getPropertyValue(asset, 'category')}</td>
-                                        <td className="p-3 text-zinc-400 truncate">{getPropertyValue(asset, 'levelCommonName')}</td>
                                         <td className="p-3 text-zinc-400 truncate">{getPropertyValue(asset, 'roomName')}</td>
                                         <td className="p-3 text-center">
                                             <AppButton variant="ghost" onClick={() => onEditObject(asset)} className="h-7 w-7 p-0" title="Show Properties">
