@@ -203,7 +203,7 @@ export async function fetchFmAccessDocuments(fmGuid: string): Promise<any[]> {
 
 
 /**
- * Tests the connection to FM Access by trying to fetch a token.
+ * Tests the connection to FM Access by trying to fetch a token and then a version ID.
  * @param configOverride - Optional config to use for the test instead of the default.
  * @returns {Promise<boolean>} True if successful, otherwise throws an error.
  */
@@ -214,7 +214,7 @@ export async function testFmAccessConnection(configOverride?: FmAccessConfig): P
     
     try {
         const token = await getAuthToken(config);
-        // Additionally test if we can get a versionId
+        // Additionally test if we can get a versionId, which validates the token and tenant ID.
         if (token) {
             await getVersionId(config, token);
         }
@@ -224,3 +224,5 @@ export async function testFmAccessConnection(configOverride?: FmAccessConfig): P
         throw error;
     }
 }
+
+    
