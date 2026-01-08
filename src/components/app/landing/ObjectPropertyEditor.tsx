@@ -1,9 +1,10 @@
 'use client';
-import React from 'react';
-import { Lock, MapPin } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Lock, MapPin, Search } from 'lucide-react';
 import CesiumViewer from '@/components/app/map/CesiumViewer';
 
 const ObjectPropertyEditor = ({ object, setObject }: { object: any, setObject: (data: any) => void }) => {
+    const [searchTerm, setSearchTerm] = useState('');
 
     const handleLocationPick = (newCoords: { lat: number; lng: number }) => {
         setObject((prev: any) => ({ ...prev, coordinates: newCoords }));
@@ -15,35 +16,59 @@ const ObjectPropertyEditor = ({ object, setObject }: { object: any, setObject: (
     
     const isSpace = object.category === 'Space';
 
-    const editableProperties = Object.entries(object).filter(([key, value]) => {
-        // Only show properties that are not complex objects (except null)
-        return typeof value !== 'object' || value === null;
-    }).sort(([keyA], [keyB]) => keyA.localeCompare(keyB));
+    const filteredProperties = useMemo(() => {
+        const allProperties = Object.entries(object).filter(([key, value]) => {
+            return typeof value !== 'object' || value === null;
+        }).sort(([keyA], [keyB]) => keyA.localeCompare(keyB));
+
+        if (!searchTerm) {
+            return allProperties;
+        }
+
+        const lowercasedFilter = searchTerm.toLowerCase();
+        return allProperties.filter(([key, value]) => {
+            const valueString = value === null || value === undefined ? '' : String(value);
+            return key.toLowerCase().includes(lowercasedFilter) || valueString.toLowerCase().includes(lowercasedFilter);
+        });
+    }, [object, searchTerm]);
+
 
     return (
         <div className="flex flex-col md:flex-row min-h-0 gap-6">
             {/* Properties List */}
-            <div className={`w-full ${isSpace ? '' : 'md:w-2/3'} space-y-4`}>
-                {editableProperties.length > 0 ? editableProperties.map(([key, value]) => {
-                    const isReadOnly = key.toLowerCase().includes('guid') || ['id', 'objectType', 'buildingBimObjectId'].includes(key);
-                    
-                    return (
-                        <div key={key}>
-                            <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block truncate flex items-center gap-2">
-                                {key}
-                                {isReadOnly && <Lock size={10}/>}
-                            </label>
-                            <input 
-                                className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed" 
-                                value={value === null || value === undefined ? '' : String(value)}
-                                readOnly={isReadOnly}
-                                onChange={e => !isReadOnly && handleInputChange(key, e.target.value)}
-                            />
-                        </div>
-                    );
-                }) : (
-                    <div className="text-sm text-zinc-500 text-center py-10">Inga detaljerade egenskaper från Asset+ att visa.</div>
-                )}
+            <div className={`w-full ${isSpace ? '' : 'md:w-2/3'} flex flex-col gap-4`}>
+                 <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={16}/>
+                    <input 
+                        className="w-full bg-zinc-950 border border-zinc-800 rounded-lg pl-10 pr-4 py-2 text-sm focus:border-blue-500 outline-none transition-colors"
+                        placeholder="Sök egenskap eller värde..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+                
+                <div className="space-y-4">
+                    {filteredProperties.length > 0 ? filteredProperties.map(([key, value]) => {
+                        const isReadOnly = key.toLowerCase().includes('guid') || ['id', 'objectType', 'buildingBimObjectId'].includes(key);
+                        
+                        return (
+                            <div key={key}>
+                                <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block truncate flex items-center gap-2">
+                                    {key}
+                                    {isReadOnly && <Lock size={10}/>}
+                                </label>
+                                <input 
+                                    className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed" 
+                                    value={value === null || value === undefined ? '' : String(value)}
+                                    readOnly={isReadOnly}
+                                    onChange={e => !isReadOnly && handleInputChange(key, e.target.value)}
+                                />
+                            </div>
+                        );
+                    }) : (
+                        <div className="text-sm text-zinc-500 text-center py-10">Inga egenskaper matchade din sökning.</div>
+                    )}
+                </div>
             </div>
             
             {/* Map and Coordinates - Only show if not a space */}
