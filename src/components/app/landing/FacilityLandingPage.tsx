@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useCallback, useContext } from 'react';
+import React, { useState, useCallback, useContext, useMemo } from 'react';
 import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers, Save, FileText, UploadCloud, DoorOpen, Zap } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
@@ -81,27 +81,32 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     const isStorey = facility.category === 'Building Storey';
     const isSpace = facility.category === 'Space';
 
-    // Calculate number of rooms for the current storey
-    const storeyRooms = React.useMemo(() => {
-        if (!allData || !isStorey) {
-            return 0;
+    const childSpaces = useMemo(() => {
+        if (!allData || (!isBuilding && !isStorey)) {
+            return [];
         }
-        return allData.filter(item => item.category === 'Space' && item.levelFmGuid === facility.fmGuid).length;
-    }, [allData, facility, isStorey]);
-    
-    // Calculate number of doors for the current space
-    const spaceDoors = React.useMemo(() => {
-        if (!allData || !isSpace) {
-            return 0;
+        return allData.filter(item => 
+            item.category === 'Space' &&
+            (isBuilding ? item.buildingFmGuid === facility.fmGuid : item.levelFmGuid === facility.fmGuid)
+        );
+    }, [allData, facility, isBuilding, isStorey]);
+
+    const totalArea = useMemo(() => {
+        if (isSpace) {
+            return facility.Area?.value || facility.area || 0;
         }
-        return allData.filter(item => item.category === 'Door' && item.inRoomFmGuid === facility.fmGuid).length;
-    }, [allData, facility, isSpace]);
+        const areaSum = childSpaces.reduce((sum, space) => {
+            const areaValue = space.Area?.value;
+            return sum + (typeof areaValue === 'number' ? areaValue : 0);
+        }, 0);
+        return areaSum;
+    }, [facility, childSpaces, isSpace]);
+
     
     const kpis = {
         floors: facility.numberOfLevels || 'N/A',
-        rooms: isBuilding ? (facility.numberOfSpaces || 0) : (isStorey ? storeyRooms : 0),
-        doors: isSpace ? spaceDoors : 0,
-        area: facility.area || (facility.Area && facility.Area.value) || (facility.BTA && facility.BTA.value) || 'N/A',
+        rooms: childSpaces.length || 0,
+        area: totalArea,
         atemp: '21 450',
         loa: '24 800',
         bia: '29 300',
@@ -194,7 +199,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                                         <label className={`text-[10px] uppercase font-bold text-zinc-400`}>{isBuilding ? 'Adress' : 'Beteckning'}</label>
                                          {isEditing ? (
                                             <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.designation || editableFacility.address || ''} onChange={e => handlePropertyChange(isBuilding ? 'address' : 'designation', e.target.value)} />
-                                        ) : <p className={`font-medium text-white truncate`}>{facility.designation || (isBuilding ? facility.address : '-')}</p>}
+                                        ) : <p className={`font-medium text-white truncate`}>{editableFacility.designation || (isBuilding ? editableFacility.address : '-')}</p>}
                                     </div>
                                      <div>
                                         <label className={`text-[10px] uppercase font-bold text-zinc-400`}>Kategori</label>
@@ -233,7 +238,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                                      {isBuilding && <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />}
                                      {(isBuilding || isStorey) && <KpiCard title="Rum" value={kpis.rooms} icon={DoorOpen} />}
                                      {isSpace && <KpiCard title="Energy per sqm" value={`${kpis.energyPerSqm} kWh/m²`} icon={Zap} />}
-                                     <KpiCard title="Area (NTA)" value={`${kpis.area} m²`} icon={LayoutGrid} />
+                                     <KpiCard title="Area (NTA)" value={`${kpis.area.toFixed(2)} m²`} icon={LayoutGrid} />
                                      <KpiCard title="Area (Atemp)" value={`${kpis.atemp} m²`} icon={LayoutGrid} />
                                      <KpiCard title="Area (LOA)" value={`${kpis.loa} m²`} icon={LayoutGrid} />
                                      <KpiCard title="Area (BIA)" value={`${kpis.bia} m²`} icon={LayoutGrid} />
@@ -276,3 +281,5 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 };
 
 export default FacilityLandingPage;
+
+    
