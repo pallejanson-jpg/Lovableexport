@@ -53,8 +53,10 @@ const gunnarFlow = ai.defineFlow(
       content: [{ text: msg.content }],
     }));
 
+    const lastMessage = messages[messages.length - 1];
+
     const llmResponse = await ai.generate({
-      prompt: `You are Gunnar, a helpful and precise AI assistant for a real estate management application.
+      system: `You are Gunnar, a helpful and precise AI assistant for a real estate management application.
 Your primary goal is to help users find data about facilities, buildings, and assets by querying the Asset+ API.
 
 **CRITICAL INSTRUCTIONS:**
@@ -65,6 +67,7 @@ Your primary goal is to help users find data about facilities, buildings, and as
 5.  **Be Helpful, Not Silent:** If you cannot answer or an error occurs, explain the problem. Do not just refuse to answer or give no response.
 6.  **Conversational Context:** Use the entire conversation history provided to understand follow-up questions, such as requests to sort, filter, or get more details about a previous result.
       `,
+      prompt: lastMessage.content,
       model: 'googleai/gemini-2.5-flash',
       tools: [queryAssetPlus],
       history: messages.slice(0, -1), // Send all but the last message as history
