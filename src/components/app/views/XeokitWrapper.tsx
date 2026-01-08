@@ -43,8 +43,8 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
 
         let firstModelLoaded = false;
         const listener = xktLoader.on("loaded", (model: any) => {
-            if (!firstModelLoaded) {
-                viewer?.cameraFlight.flyTo(model);
+            if (!firstModelLoaded && viewer) {
+                viewer.cameraFlight.flyTo(model);
                 firstModelLoaded = true;
             }
         });
@@ -54,7 +54,9 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
             setError(null);
             
             // Clear previous models before loading new ones
-            viewer?.scene.clear();
+            if (viewer) {
+                viewer.scene.clear();
+            }
 
             if (!models || models.length === 0) {
                 setLoading(false);
@@ -63,10 +65,8 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
             }
 
             try {
-                // IMPORTANT FIX: Use .map() to extract just the 'src' URL from each model object.
-                // The loader expects an array of strings (URLs), not an array of objects.
-                const modelSrcs = models.map(model => model.src);
-                const modelPromises = modelSrcs.map(src => loader.load(src));
+                // The loader expects an array of objects, where each object has an 'id' and 'src'.
+                const modelPromises = models.map(model => loader.load({ id: model.id, src: model.src }));
                 await Promise.all(modelPromises);
 
             } catch (e: any) {
@@ -80,7 +80,7 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
         loadModels(xktLoader);
 
         // --- CLEANUP ---
-        // The cleanup function now ONLY clears the models and detaches the listener.
+        // The cleanup function now ONLY detaches the listener.
         // It DOES NOT destroy the viewer instance, which prevents the race condition.
         return () => {
             if (xktLoader) {
@@ -95,7 +95,7 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
             {loading && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900/50 text-white gap-2">
                     <Loader2 className="animate-spin" size={32} />
-                    <span>Laddar modeller...</span>
+                    <span>Laddar 3D-modeller...</span>
                 </div>
             )}
             {error && (

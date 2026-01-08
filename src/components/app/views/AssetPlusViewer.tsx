@@ -22,7 +22,7 @@ interface AssetPlusViewerProps {
 }
 
 const AssetPlusViewer: React.FC<AssetPlusViewerProps> = ({ facility, onClose }) => {
-    const [models, setModels] = useState<{id: string, src: string}[] | null>(null);
+    const [models, setModels] = useState<{id: string, name: string, src: string}[] | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const { toast } = useToast();
@@ -39,7 +39,6 @@ const AssetPlusViewer: React.FC<AssetPlusViewerProps> = ({ facility, onClose }) 
             setError(null);
             
             try {
-                toast({ title: 'Hämtar modeller...', description: `Anropar API för fmguid: ${facility.fmGuid}` });
                 const response = await fetch(`/api/assetplus/models?fmguid=${facility.fmGuid}`);
                 
                 if (!response.ok) {
@@ -51,7 +50,11 @@ const AssetPlusViewer: React.FC<AssetPlusViewerProps> = ({ facility, onClose }) 
                 if (!data.models || data.models.length === 0) {
                      toast({ variant: "destructive", title: 'Inga modeller hittades', description: `API returnerade inga modeller för fmguid: ${facility.fmGuid}` });
                 } else {
-                     toast({ title: 'Modeller hämtade!', description: `Laddar ${data.models.length} modeller...` });
+                     const modelNames = data.models.map((m: any) => m.id).join(', ');
+                     toast({ 
+                         title: `Laddar ${data.models.length} modeller...`, 
+                         description: `Modeller: ${modelNames}` 
+                     });
                 }
                 
                 setModels(data.models);
