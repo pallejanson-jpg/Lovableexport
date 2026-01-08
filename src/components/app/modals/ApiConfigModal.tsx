@@ -27,8 +27,8 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
     useEffect(() => {
         if (isOpen) {
             setTestSuccess(false);
-            // In a real app, you would fetch these configs securely
-            // For now, we use placeholders or environment variables
+            const savedFmAccessConfig = localStorage.getItem('fmAccessConfig');
+
             setAssetPlusConfig({
                 tokenUrl: process.env.NEXT_PUBLIC_ASSETPLUS_TOKEN_URL || 'https://auth.bim.cloud/auth/realms/swg_demo/protocol/openid-connect/token',
                 apiUrl: process.env.NEXT_PUBLIC_ASSETPLUS_API_URL || 'https://api-dev.assetplus.zone',
@@ -39,20 +39,25 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
             });
             setIvionConfig({ apiUrl: 'https://api.ivion.io/v1', apiKey: 'SECRET_IVION_KEY', username: 'ivion-user', password: 'ivion-password' });
             setSenslincConfig({ apiUrl: 'https://api.senslinc.com', userKey: 'SECRET_SENSLINC_KEY', username: 'senslinc-user', password: 'senslinc-password' });
-            setFmAccessConfig({
-                tokenUrl: process.env.NEXT_PUBLIC_FMACCESS_TOKEN_URL || 'https://auth.bim.cloud/auth/realms/swg_demo/protocol/openid-connect/token',
-                apiUrl: process.env.NEXT_PUBLIC_FMACCESS_API_URL || 'https://api-dev.fma.zone/v2',
-                clientId: process.env.NEXT_PUBLIC_FMACCESS_CLIENT_ID || 'HDCAgent Basic',
-                username: process.env.NEXT_PUBLIC_FMACCESS_USERNAME || 'paljanson@swg.com',
-                password: process.env.NEXT_PUBLIC_FMACCESS_PASSWORD || 'Huggej2050!',
-                tenantId: process.env.NEXT_PUBLIC_FMACCESS_TENANT_ID || '39'
-            });
+            
+            if (savedFmAccessConfig) {
+                 setFmAccessConfig(JSON.parse(savedFmAccessConfig));
+            } else {
+                 setFmAccessConfig({
+                    tokenUrl: process.env.NEXT_PUBLIC_FMACCESS_TOKEN_URL || 'https://auth.bim.cloud/auth/realms/swg_demo/protocol/openid-connect/token',
+                    apiUrl: process.env.NEXT_PUBLIC_FMACCESS_API_URL || 'https://api-dev.fma.zone/v2',
+                    clientId: process.env.NEXT_PUBLIC_FMACCESS_CLIENT_ID || 'HDCAgent Basic',
+                    username: process.env.NEXT_PUBLIC_FMACCESS_USERNAME || 'paljanson@swg.com',
+                    password: process.env.NEXT_PUBLIC_FMACCESS_PASSWORD || 'Huggej2050!',
+                    tenantId: process.env.NEXT_PUBLIC_FMACCESS_TENANT_ID || '39'
+                });
+            }
         }
     }, [isOpen]);
 
     const handleSave = () => {
         console.log("Simulating save of API configs:", { assetPlusConfig, ivionConfig, senslincConfig, fmAccessConfig });
-        // In a real app, you would securely save these. Here we might use localStorage for demo purposes.
+        // In a real app, you would securely save these. Here we use localStorage for demo purposes.
         localStorage.setItem('assetPlusConfig', JSON.stringify(assetPlusConfig));
         localStorage.setItem('fmAccessConfig', JSON.stringify(fmAccessConfig));
 
@@ -86,7 +91,7 @@ const ApiConfigModal = ({ isOpen, onClose }: {isOpen: boolean, onClose: ()=>void
             });
         } finally {
             setIsTesting(false);
-            setTimeout(() => setTestSuccess(false), 2000); // Reset button color after 2s
+            setTimeout(() => setTestSuccess(false), 3000); // Reset button color after 3s
         }
     };
 

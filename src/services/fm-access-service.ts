@@ -210,6 +210,7 @@ export async function fetchFmAccessDocuments(fmGuid: string): Promise<any[]> {
 export async function testFmAccessConnection(configOverride?: FmAccessConfig): Promise<boolean> {
     // Invalidate cache to ensure a fresh login attempt
     tokenCache = { accessToken: '', expiresAt: 0 };
+    versionCache = {}; // Also clear version cache
     const config = configOverride || getFmAccessConfig();
     
     try {
@@ -224,5 +225,3 @@ export async function testFmAccessConnection(configOverride?: FmAccessConfig): P
         throw error;
     }
 }
-
-    
