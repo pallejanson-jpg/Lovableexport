@@ -181,14 +181,14 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                                     <div>
                                         <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Namn</label>
                                         {isEditing ? (
-                                            <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.name} onChange={e => handlePropertyChange('name', e.target.value)} />
+                                            <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.commonName || editableFacility.name || ''} onChange={e => handlePropertyChange('commonName', e.target.value)} />
                                         ) : <p className={`font-medium ${t.text} truncate`}>{title}</p>}
                                     </div>
                                     <div>
                                         <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>{isBuilding ? 'Adress' : 'Beteckning'}</label>
                                          {isEditing ? (
-                                            <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.address} onChange={e => handlePropertyChange('address', e.target.value)} />
-                                        ) : <p className={`font-medium ${t.text} truncate`}>{isBuilding ? facility.address : facility.designation || '-'}</p>}
+                                            <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.designation || editableFacility.address || ''} onChange={e => handlePropertyChange(isBuilding ? 'address' : 'designation', e.target.value)} />
+                                        ) : <p className={`font-medium ${t.text} truncate`}>{facility.designation || (isBuilding ? facility.address : '-')}</p>}
                                     </div>
                                      <div>
                                         <label className={`text-[10px] uppercase font-bold ${t.textSec}`}>Kategori</label>
