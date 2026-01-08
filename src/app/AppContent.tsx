@@ -117,19 +117,15 @@ export default function AppContent() {
         const buildings = items.filter(item => item.category === 'Building');
         const storeys = items.filter(item => item.category === 'Building Storey');
         const spaces = items.filter(item => item.category === 'Space');
-        const assets = items.filter(item => item.objectType === 4); // All assets, including doors
 
         const spaceMap = new Map();
         spaces.forEach(space => {
-            const spaceDoors = assets.filter(asset => asset.category === 'Door' && asset.inRoomFmGuid === space.fmGuid);
-            spaceMap.set(space.fmGuid, { ...space, children: spaceDoors });
+            spaceMap.set(space.fmGuid, { ...space, children: [] });
         });
         
         const storeyMap = new Map();
         storeys.forEach(storey => {
-            // Assets that belong to a storey but are not in a room (e.g. corridor assets)
-            const storeyAssets = assets.filter(asset => asset.levelFmGuid === storey.fmGuid && !asset.inRoomFmGuid);
-            storeyMap.set(storey.fmGuid, { ...storey, children: storeyAssets });
+            storeyMap.set(storey.fmGuid, { ...storey, children: [] });
         });
 
         spaceMap.forEach(space => {
@@ -176,8 +172,7 @@ export default function AppContent() {
             const allObjects = await fetchAssetPlusData([
                 ["category", "=", "Building"], "or", 
                 ["category", "=", "Building Storey"], "or",
-                ["category", "=", "Space"], "or",
-                ["objectType", "=", 4] // Doors and other assets
+                ["category", "=", "Space"]
             ]);
             setAllData(allObjects); // Keep all data available for global search etc.
 
@@ -371,5 +366,3 @@ export default function AppContent() {
         </AppContext.Provider>
     );
 }
-
-    
