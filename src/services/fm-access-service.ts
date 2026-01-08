@@ -100,6 +100,10 @@ const getAuthToken = async (config: FmAccessConfig): Promise<string> => {
  * Caches the version ID per tenant.
  */
 const getVersionId = async (config: FmAccessConfig, token: string): Promise<string> => {
+    // Hardcoded for testing as per user request
+    return '397';
+
+    /*
     const tenantId = config.tenantId;
     if (!tenantId) {
         throw new Error("FM Access Tenant ID (Domänkod) är inte konfigurerat.");
@@ -144,6 +148,7 @@ const getVersionId = async (config: FmAccessConfig, token: string): Promise<stri
     };
 
     return versionCache[tenantId].versionId;
+    */
 }
 
 
