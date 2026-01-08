@@ -194,11 +194,16 @@ const Header: React.FC<HeaderProps> = ({
                                     {searchResults.map((item, index) => (
                                         <li 
                                             key={item.fmGuid || index} 
-                                            className={`px-4 py-3 ${t.hover} cursor-pointer border-b ${t.border} last:border-b-0`}
+                                            className={`flex justify-between items-center px-4 py-3 ${t.hover} cursor-pointer border-b ${t.border} last:border-b-0`}
                                             onClick={() => handleSearchResultClick(item)}
                                         >
-                                            <p className={`font-medium text-sm ${t.text}`}>{item.commonName || item.name}</p>
-                                            <p className={`text-xs ${t.textSec}`}>{buildItemPath(item)}</p>
+                                            <div className="flex-1 min-w-0">
+                                                <p className={`font-medium text-sm ${t.text} truncate`}>{item.commonName || item.name}</p>
+                                                <p className={`text-xs ${t.textSec} truncate`}>{buildItemPath(item)}</p>
+                                            </div>
+                                            <span className={`ml-4 text-xs font-mono px-2 py-1 rounded-full ${isLight ? 'bg-zinc-200' : 'bg-zinc-700'} ${t.textSec} shrink-0`}>
+                                                {item.category}
+                                            </span>
                                         </li>
                                     ))}
                                 </ul>
