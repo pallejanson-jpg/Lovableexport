@@ -70,9 +70,9 @@ const dorisFlow = ai.defineFlow(
     outputSchema: AskDorisOutputSchema,
   },
   async (input) => {
-
-    const llmResponse = await ai.generate({
-      system: `You are Doris, a helpful and precise AI assistant for a real estate management application.
+    try {
+        const llmResponse = await ai.generate({
+          system: `You are Doris, a helpful and precise AI assistant for a real estate management application.
 Your primary goal is to help users find documents related to facilities like buildings and spaces.
 
 **CRITICAL INSTRUCTIONS:**
@@ -86,13 +86,24 @@ Your primary goal is to help users find documents related to facilities like bui
 6.  **Synthesize Final Answer:** Present the final list of documents clearly to the user. Do not just output raw JSON. If no documents are found after a successful query, state that clearly.
 7.  **Be Helpful, Not Silent:** If you cannot answer or an error occurs, explain the problem. Do not just refuse to answer or give no response.
       `,
-      prompt: input.question,
-      model: 'googleai/gemini-2.5-flash',
-      tools: [queryFmAccess, findFmGuidByName]
-    });
+          prompt: input.question,
+          model: 'googleai/gemini-2.5-flash',
+          tools: [queryFmAccess, findFmGuidByName]
+        });
 
-    return {
-      answer: llmResponse.text,
-    };
+        return {
+          answer: llmResponse.text,
+        };
+    } catch (e: any) {
+        console.error("[Doris Flow Error]", e);
+        if (e.message && (e.message.includes('429') || e.message.includes('Too Many Requests'))) {
+            return {
+                answer: "Jag hanterar många förfrågningar just nu. Vänligen försök igen om en liten stund."
+            }
+        }
+         return {
+            answer: "Tyvärr, jag stötte på ett oväntat fel och kan inte svara just nu.",
+        };
+    }
   }
 );
