@@ -72,7 +72,7 @@ const ObjectEditModal = ({ isOpen, onClose, object, onSave }: {isOpen:boolean, o
                     </h2>
                     <div className="flex items-center gap-2">
                          {!isEditing && (
-                            <Button onClick={() => setIsEditing(true)} variant="ghost" title="Redigera">
+                            <Button onClick={() => setIsEditing(true)} variant="ghost" title="Show Properties">
                                 <Edit3 size={18} />
                             </Button>
                         )}
@@ -107,4 +107,3 @@ const ObjectEditModal = ({ isOpen, onClose, object, onSave }: {isOpen:boolean, o
 
 export default ObjectEditModal;
 
-    
