@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { THEMES } from '@/lib/constants';
 import { AppContext } from '@/context/AppContext';
 import ObjectPropertyEditor from './ObjectPropertyEditor';
-import XeokitViewer from '../common/XeokitWrapper';
+import XeokitViewer from '../views/XeokitViewer';
 
 const KpiCard = ({ title, value, icon: Icon, onClick }: { title: string, value: string | number, icon: React.ElementType, onClick?: () => void }) => {
     const { theme } = React.useContext(AppContext);

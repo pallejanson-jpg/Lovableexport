@@ -1,190 +1,141 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, AlertTriangle, Info, Download, CheckCircle, X } from 'lucide-react';
-import { AppButton } from '@/components/app/common/AppButton'; 
+import { Loader2, AlertTriangle, CheckCircle, X as XIcon, Upload } from 'lucide-react';
+import { AppButton } from '@/components/app/common/AppButton';
 
-interface AssetModel {
-    id: string;
-    name: string;
-    src: string;
-}
+import { ASSET_PLUS_CONFIG } from '@/lib/asset-plus-config';
+import { getAssetPlusToken } from '@/services/asset-plus-service';
 
-const XeokitWrapper = ({onClose}: {onClose?: ()=>void}) => {
-    const canvasRef = useRef<HTMLCanvasElement>(null);
-    const viewerRef = useRef<any>(null);
+const XeokitWrapper = ({ onClose }: { onClose?: () => void }) => {
+    const iframeRef = useRef<HTMLIFrameElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
     const [status, setStatus] = useState('loading');
-    const [statusMessage, setStatusMessage] = useState('Initierar 3D-motor...');
+    const [statusMessage, setStatusMessage] = useState('Laddar isolerad värdmiljö...');
     const [log, setLog] = useState<string[]>([]);
-    const [modelsToLoad, setModelsToLoad] = useState<AssetModel[]>([]);
-    const [isOverlayVisible, setIsOverlayVisible] = useState(true);
 
     const addLog = (message: string) => {
-        setLog(prev => [...prev, message]);
+        // Use a timeout to ensure state updates are batched and don't cause race conditions
+        setTimeout(() => setLog(prev => [...prev, message]), 0);
+    };
+
+    const handleFileUploadClick = () => {
+        fileInputRef.current?.click();
+    };
+
+    const handleFileSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        addLog(`REACT: Lokal fil vald: ${file.name}`);
+        // This functionality is currently not implemented in the mock viewer,
+        // but the UI hook is here for future implementation.
+        log(`REACT: (Simulerad) Skickar ${file.name} till iframe...`);
     };
 
     useEffect(() => {
-        const FMGUID = 'a8fe5835-e293-4ba3-92c6-c7e36f675f23'; // Using a valid FMGUID with known models
+        // This is the FMGUID for "Akerselva Atrium", which we know has models in the mock viewer.
+        const FMGUID = 'a8fe5835-e293-4ba3-92c6-c7e36f675f23'; 
 
-        const initViewer = async () => {
-            addLog('Initierar 3D-motor via Next.js...');
-            try {
-                const { Viewer, XKTLoaderPlugin } = await import('@xeokit/xeokit-sdk');
-                addLog('3D-motor har laddats.');
-
-                if (!canvasRef.current) throw new Error('Canvas-elementet är inte tillgängligt.');
-
-                const viewer = new Viewer({ canvasElement: canvasRef.current, transparent: true });
-                viewerRef.current = viewer;
-                
-                viewer.camera.eye = [-3.933, 2.855, -27.013];
-                viewer.camera.look = [4.400, 0.000, -0.000];
-                viewer.camera.up = [0.466, 0.844, 0.252];
-
-                setStatusMessage('Hämtar modeller från Asset+...');
-                addLog(`Anropar Asset+ API för byggnad: ${FMGUID}`);
-                
-                // IMPORTANT: Fetching REAL data from the Asset+ API now
-                const response = await fetch(`/api/assetplus/models?fmguid=${FMGUID}`);
-                 if (!response.ok) {
-                    throw new Error(`Kunde inte hämta modeller från API: ${response.statusText}`);
-                }
-                
-                const data = await response.json();
-                const fetchedModels = data.models;
-
-                if (!fetchedModels || fetchedModels.length === 0) {
-                     addLog('Inga specifika modeller returnerades för FMGUID. Laddar standardmodell istället.');
-                    const defaultModel = {
-                        id: "defaultModel",
-                        name: "Standard Duplex Model",
-                        src: "/models/xkt/duplex/duplex.xkt" 
-                    };
-                    setModelsToLoad([defaultModel]);
-                    setStatusMessage('Laddar standardmodell...');
-                    loadModels([defaultModel], viewer);
-                } else {
-                    setModelsToLoad(fetchedModels);
-                    addLog(`Hämtade ${fetchedModels.length} modeller.`);
-                    setStatusMessage(`Laddar ${fetchedModels.length} modeller...`);
-                    loadModels(fetchedModels, viewer);
-                }
-
-            } catch (error) {
-                console.error(error);
-                const errorMessage = error instanceof Error ? error.message : String(error);
-                addLog(`Kritiskt fel: ${errorMessage}`);
-                setStatus('error');
-                setStatusMessage('Ett allvarligt fel uppstod.');
-            }
-        };
-
-        const loadModels = (models: AssetModel[], viewer: any) => {
-            const xktLoader = new (require('@xeokit/xeokit-sdk').XKTLoaderPlugin)(viewer);
-            let loadedCount = 0;
-            let hasError = false;
-
-            if (models.length === 0) {
-                setStatus('ready');
-                setStatusMessage('Inga modeller att ladda.');
+        const handleMessage = async (event: MessageEvent) => {
+            // Ensure the message is from our iframe
+            if (event.source !== iframeRef.current?.contentWindow) {
                 return;
             }
 
-            models.forEach((modelData: AssetModel) => {
-                addLog(`Startar laddning av: ${modelData.name}`);
-                const model = xktLoader.load({ id: modelData.id, src: modelData.src, edges: true });
+            const { type, message, status: newStatus } = event.data;
 
-                model.on("loaded", () => {
-                    loadedCount++;
-                    addLog(`Modell '${modelData.name}' har laddats.`);
-                    if (loadedCount === models.length) {
-                        if (!hasError) {
-                            addLog('Alla modeller har laddats!');
-                            setStatus('ready');
-                            setStatusMessage('Modeller laddade');
-                        } else {
-                            addLog('Vissa modeller kunde inte laddas.');
-                            setStatus('error');
-                            setStatusMessage('Ett fel uppstod vid laddning.');
+            if (type === 'log') {
+                addLog(message);
+            } else if (type === 'status') {
+                if(newStatus) setStatus(newStatus);
+                if(message) setStatusMessage(message);
+
+                if (newStatus === 'script_ready') {
+                    addLog("REACT: Mottagen bekräftelse att viewer-skriptet är redo.");
+                    addLog("REACT: Hämtar konfiguration och autentiseringstoken...");
+
+                    try {
+                        addLog("REACT: Försöker hämta JWT token från servern...");
+                        const token = await getAssetPlusToken();
+                         if (!token) {
+                            throw new Error("Hämtad token är ogiltig eller tom.");
                         }
-                    }
-                });
+                        addLog("REACT: Giltig JWT token har hämtats!");
+                        
+                        addLog("REACT: Token och konfiguration redo. Skickar 'INIT_AND_LOAD' till Iframe.");
+                        iframeRef.current?.contentWindow?.postMessage({
+                            command: 'INIT_AND_LOAD',
+                            fmguid: FMGUID,
+                            authToken: token,
+                            baseUrl: ASSET_PLUS_CONFIG.apiUrl,
+                            apiKey: ASSET_PLUS_CONFIG.subscriptionKey
+                        }, '*');
 
-                model.on("error", (e: any) => {
-                    hasError = true;
-                    loadedCount++;
-                    addLog(`Fel vid laddning av '${modelData.name}': ${e.message || JSON.stringify(e)}`);
-                    if (loadedCount === models.length) {
-                        addLog('Vissa modeller kunde inte laddas.');
+                    } catch(error) {
+                        const errorMessage = error instanceof Error ? error.message : String(error);
+                        addLog(`REACT: KRITISKT FEL vid token-hämtning: ${errorMessage}`);
                         setStatus('error');
-                        setStatusMessage('Ett fel uppstod vid laddning.');
+                        setStatusMessage('Kunde inte hämta autentiseringstoken.');
                     }
-                });
-            });
-        };
-
-        initViewer();
-
-        return () => {
-            if (viewerRef.current) {
-                addLog('Rensar viewer-instansen.');
-                viewerRef.current.destroy();
-                viewerRef.current = null;
+                }
             }
         };
-    }, []);
+
+        window.addEventListener('message', handleMessage);
+
+        return () => {
+            window.removeEventListener('message', handleMessage);
+        };
+    }, []); // Empty dependency array ensures this runs only once
 
     return (
-        <div className="relative w-full h-full">
-            {onClose && (
-                <AppButton 
-                    onClick={onClose}
-                    variant="ghost"
-                    className="absolute top-4 right-4 z-20 h-10 w-10 p-0 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full text-white"
-                >
-                    <X size={20} />
-                </AppButton>
-            )}
-            <canvas id="xeokit-canvas" ref={canvasRef} className={`w-full h-full absolute top-0 left-0 transition-opacity duration-500 ${isOverlayVisible ? 'opacity-30' : 'opacity-100'}`}></canvas>
-            {isOverlayVisible && (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-zinc-900/80 backdrop-blur-sm text-white gap-4 p-4 text-center">
-                    <div className="bg-black/50 rounded-2xl p-6 max-w-lg w-full flex flex-col items-center gap-4 shadow-lg">
-                        {status === 'loading' && <Loader2 className="animate-spin text-blue-400" size={32} />}
-                        {status === 'error' && <AlertTriangle size={40} className="text-red-500" />}
-                        {status === 'ready' && <CheckCircle size={40} className="text-green-500" />}
-                        
-                        <p className={`font-bold text-xl ${status === 'error' ? 'text-red-400' : 'text-white'}`}>
-                            {statusMessage}
-                        </p>
-                        
-                        <div className="bg-zinc-900/70 rounded-lg p-4 w-full text-left text-xs font-mono space-y-2 max-h-60 overflow-y-auto scrollbar-thin border border-zinc-700">
-                            <p className="text-zinc-400 border-b border-zinc-700 pb-1 mb-2 font-sans font-bold flex items-center gap-2">
-                                <Info size={14} /> Laddningslogg:
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 md:p-16">
+            <div className="relative w-full h-full flex flex-col bg-gray-900 rounded-lg shadow-2xl overflow-hidden dx-viewport">
+                <iframe 
+                    ref={iframeRef}
+                    src="/assetplus_host.html"
+                    className="w-full h-full border-0 flex-grow"
+                    title="Asset+ Viewer Host"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
+                ></iframe>
+
+                {onClose && (
+                    <div className="absolute top-2 right-2 z-10">
+                        <AppButton onClick={onClose} variant="ghost" className="h-10 w-10 p-2 text-white bg-black/40 hover:bg-white/20 rounded-full"><XIcon size={24}/></AppButton>
+                    </div>
+                )}
+
+                <input type="file" ref={fileInputRef} onChange={handleFileSelected} accept=".xkt" style={{ display: 'none' }} />
+
+                <div className="absolute bottom-4 left-4 max-w-2xl w-full bg-black/60 backdrop-blur-md rounded-xl shadow-2xl text-white font-mono text-xs p-4 border border-white/10 z-10">
+                    <div className="flex items-center gap-4 mb-3 pb-3 border-b border-white/20">
+                        {status === 'loading' && <Loader2 className="animate-spin text-blue-400" size={24} />}
+                        {status === 'error' && <AlertTriangle size={24} className="text-red-500" />}
+                        {status === 'ready' && <CheckCircle size={24} className="text-green-500" />}
+                        <div className="flex flex-col flex-grow min-w-0">
+                            <p className={`font-sans text-sm font-bold ${status === 'error' ? 'text-red-400' : 'text-white'} truncate`}>
+                                {statusMessage}
                             </p>
-                            {log.map((entry, index) => (
-                                <p key={index} className="text-zinc-300 whitespace-pre-wrap">- {entry}</p>
-                            ))}
+                            {status === 'error' && (
+                                <p className="font-sans text-xs text-gray-400 mt-1">Modellen kunde inte laddas. Kontrollera loggen och försök ladda en lokal .xkt-fil.</p>
+                            )}
                         </div>
-
-                        {modelsToLoad.length > 0 && (
-                             <div className="bg-zinc-900/70 rounded-lg p-4 w-full text-left text-xs font-mono space-y-2 border border-zinc-700">
-                                <p className="text-zinc-400 border-b border-zinc-700 pb-1 mb-2 font-sans font-bold flex items-center gap-2">
-                                    <Download size={14} /> Modeller att ladda:
-                                </p>
-                                {modelsToLoad.map((model, index) => (
-                                    <p key={index} className="text-zinc-300"> - {model.name} ({model.id})</p>
-                                ))}
-                            </div>
-                        )}
-
-                        {status !== 'loading' && (
-                            <AppButton onClick={() => setIsOverlayVisible(false)} variant="primary" className="mt-4">
-                                Gå till Viewer
+                         {status === 'error' && (
+                             <AppButton onClick={handleFileUploadClick} variant="primary" className="flex-shrink-0">
+                                <Upload size={16} className="mr-2" />
+                                Ladda .xkt...
                             </AppButton>
                         )}
                     </div>
+                    
+                    <div className="space-y-1 h-32 overflow-y-auto scrollbar-thin mt-2" style={{ scrollbarColor: 'rgba(255,255,255,0.2) transparent' }}>
+                        {log.map((entry, index) => (
+                            <p key={index} className="whitespace-pre-wrap text-white/80 leading-relaxed break-words">- {entry}</p>
+                        ))}
+                    </div>
                 </div>
-            )}
+            </div>
         </div>
     );
 };

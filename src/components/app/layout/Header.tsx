@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { THEMES } from '@/lib/constants';
 import { AppContext } from '@/context/AppContext';
-import XeokitViewer from '@/components/app/views/XeokitViewer';
+import XeokitViewer from '../views/XeokitViewer';
 
 interface HeaderProps {
     activeApp: string;

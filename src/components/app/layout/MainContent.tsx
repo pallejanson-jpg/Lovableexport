@@ -15,7 +15,6 @@ import XeokitViewer from '../views/XeokitViewer';
 import type { GroupedFacilities } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import AssetGridView from '../views/AssetGridView';
-import AssetPlusViewer from '../common/AssetPlusViewer';
 
 interface MainContentProps {
     activeApp: string;
@@ -180,7 +179,7 @@ const MainContent: React.FC<MainContentProps> = ({
 
     const renderContent = () => {
         if (activeApp === 'assetplus_viewer') {
-            return <AssetPlusViewer onClose={() => setActiveApp('portfolio')} />;
+            return <XeokitViewer onClose={() => setActiveApp('portfolio')} />;
         }
         if (showingAssetGridFor) {
             return (
