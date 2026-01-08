@@ -27,17 +27,39 @@ const AssetGridView: React.FC<AssetGridViewProps> = ({ facility, onClose, onEdit
 
     useEffect(() => {
         const loadAssets = async () => {
-            if (!facility?.buildingBimObjectId) {
-                setError('Building BIM Object ID is missing.');
+            if (!facility?.fmGuid) {
+                setError('Facility FM GUID is missing.');
                 setLoading(false);
                 return;
             }
 
             setLoading(true);
             setError(null);
+            
+            let apiFilter: any[];
+            const facilityCategory = facility.category;
+
+            switch (facilityCategory) {
+                case 'Building':
+                    apiFilter = [["buildingFmGuid", "=", facility.fmGuid]];
+                    break;
+                case 'Building Storey':
+                    apiFilter = [["levelFmGuid", "=", facility.fmGuid]];
+                    break;
+                case 'Space':
+                    apiFilter = [["inRoomFmGuid", "=", facility.fmGuid]];
+                    break;
+                default:
+                    setError(`Cannot fetch assets for category: ${facilityCategory}`);
+                    setLoading(false);
+                    return;
+            }
+
             try {
-                const fetchedAssets = await fetchAssetPlusData([["parentBimObjectId", "=", facility.buildingBimObjectId]]);
-                setAssets(fetchedAssets);
+                const fetchedObjects = await fetchAssetPlusData(apiFilter);
+                // Filter for objects that are actual assets (e.g., objectType 4, or specific categories)
+                const filteredAssets = fetchedObjects.filter(obj => obj.objectType === 4 || obj.category === 'Door');
+                setAssets(filteredAssets);
             } catch (e: any) {
                 const errorMessage = "Kunde inte ladda tillgångar från Asset+.";
                 setError(errorMessage);
@@ -86,13 +108,17 @@ const AssetGridView: React.FC<AssetGridViewProps> = ({ facility, onClose, onEdit
             </div>
         </th>
     );
+    
+    const titleText = `Tillgångar för ${facility?.name || 'objekt'}`;
+    const subTitleText = `Visar tillgångar för ${facility.category}: ${facility.fmGuid}`;
+
 
     return (
         <div className={`absolute inset-0 z-40 ${t.bg} flex flex-col animate-in fade-in duration-300`}>
             <header className="p-4 sm:p-6 md:p-8 flex justify-between items-center shrink-0 border-b border-zinc-800">
                 <div>
-                    <h2 className="text-xl md:text-2xl font-bold flex items-center gap-3"><Package className="text-blue-500" /> Tillgångar för {facility?.name}</h2>
-                    <p className="text-zinc-400 text-sm mt-1">Visar alla objekt med Building BIM Object ID: {facility?.buildingBimObjectId}</p>
+                    <h2 className="text-xl md:text-2xl font-bold flex items-center gap-3"><Package className="text-blue-500" /> {titleText}</h2>
+                    <p className="text-zinc-500 text-xs font-mono mt-1">{subTitleText}</p>
                 </div>
                  <div className="flex items-center gap-2">
                     <div className="relative">
@@ -145,7 +171,7 @@ const AssetGridView: React.FC<AssetGridViewProps> = ({ facility, onClose, onEdit
                         </table>
                     </div>
                 ) : (
-                    <div className="flex items-center justify-center h-96 text-zinc-500">Inga tillgångar hittades för denna byggnad.</div>
+                    <div className="flex items-center justify-center h-96 text-zinc-500">Inga tillgångar hittades för detta objekt.</div>
                 )}
             </ScrollArea>
         </div>
