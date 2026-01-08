@@ -101,7 +101,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
         floors: facility.numberOfLevels || 'N/A',
         rooms: isBuilding ? (facility.numberOfSpaces || 0) : (isStorey ? storeyRooms : 0),
         doors: isSpace ? spaceDoors : 0,
-        area: facility.area || facility.Area?.value || 'N/A',
+        area: facility.area || (facility.Area && facility.Area.value) || (facility.BTA && facility.BTA.value) || 'N/A',
         atemp: '21 450',
         loa: '24 800',
         bia: '29 300',
