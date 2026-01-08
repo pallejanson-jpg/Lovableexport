@@ -90,12 +90,17 @@ const Header: React.FC<HeaderProps> = ({
         setGlobalSearch(term);
         if (term.length > 1) {
             const lowerTerm = term.toLowerCase();
-            const results = allData.filter(item => 
-                (item.commonName || '').toLowerCase().includes(lowerTerm) ||
-                (item.designation || '').toLowerCase().includes(lowerTerm) ||
-                (item.category || '').toLowerCase().includes(lowerTerm) ||
-                (item.name || '').toLowerCase().includes(lowerTerm)
-            );
+            const structuralCategories = ["Building", "Building Storey", "Space"];
+            const results = allData.filter(item => {
+                // Ignore structural items in search to only find assets
+                if (structuralCategories.includes(item.category)) {
+                    return false;
+                }
+                return (item.commonName || '').toLowerCase().includes(lowerTerm) ||
+                       (item.designation || '').toLowerCase().includes(lowerTerm) ||
+                       (item.category || '').toLowerCase().includes(lowerTerm) ||
+                       (item.name || '').toLowerCase().includes(lowerTerm)
+            });
             setSearchResults(results.slice(0, 15));
         } else {
             setSearchResults([]);
@@ -141,10 +146,10 @@ const Header: React.FC<HeaderProps> = ({
 
         const pathParts: string[] = [];
 
-        if (item.category === 'Space' || item.category === 'Door' || item.objectType === 4) {
+        if (item.category === 'Space' || item.category === 'Door' || item.objectType === 4 || item.category) {
             const building = allData.find(b => b.fmGuid === item.buildingFmGuid && b.category === 'Building');
             const storey = allData.find(s => s.fmGuid === item.levelFmGuid && s.category === 'Building Storey');
-            const space = (item.category === 'Door' || item.objectType === 4) ? allData.find(sp => sp.fmGuid === item.inRoomFmGuid && sp.category === 'Space') : null;
+            const space = (item.category === 'Door' || item.objectType === 4 || item.category) ? allData.find(sp => sp.fmGuid === item.inRoomFmGuid && sp.category === 'Space') : null;
 
             if (building) pathParts.push(building.commonName || building.name);
             if (storey) pathParts.push(storey.commonName || storey.name);
