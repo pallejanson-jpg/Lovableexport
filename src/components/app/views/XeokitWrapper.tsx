@@ -5,61 +5,64 @@ import { Viewer, XKTLoaderPlugin } from "@xeokit/xeokit-sdk";
 
 const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const viewerRef = useRef<Viewer | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        if (!canvasRef.current) return;
+        let viewer: Viewer | null = null;
+        let xktLoader: XKTLoaderPlugin | null = null;
+        let listener: any = null;
 
-        const viewer = new Viewer({
-            canvasId: "xeokit-canvas",
-            transparent: true,
-        });
-        viewerRef.current = viewer;
+        if (canvasRef.current) {
+            viewer = new Viewer({
+                canvasId: "xeokit-canvas",
+                transparent: true,
+            });
 
-        const xktLoader = new XKTLoaderPlugin(viewer);
+            xktLoader = new XKTLoaderPlugin(viewer);
 
-        let firstModelLoaded = false;
-        const listener = xktLoader.on("loaded", (model) => {
-            if (!firstModelLoaded) {
-                viewer.cameraFlight.flyTo(model);
-                firstModelLoaded = true;
-            }
-        });
+            let firstModelLoaded = false;
+            listener = xktLoader.on("loaded", (model: any) => {
+                if (!firstModelLoaded) {
+                    viewer?.cameraFlight.flyTo(model);
+                    firstModelLoaded = true;
+                }
+            });
 
-        const loadModels = async () => {
-            setLoading(true);
-            setError(null);
+            const loadModels = async (loader: XKTLoaderPlugin) => {
+                setLoading(true);
+                setError(null);
 
-            if (!models || models.length === 0) {
-                setLoading(false);
-                setError("No models were provided to the viewer.");
-                return;
-            }
+                if (!models || models.length === 0) {
+                    setLoading(false);
+                    setError("No models were provided to the viewer.");
+                    return;
+                }
 
-            try {
-                const modelPromises = models.map(model => xktLoader.load(model));
-                await Promise.all(modelPromises);
+                try {
+                    const modelPromises = models.map(model => loader.load(model));
+                    await Promise.all(modelPromises);
+                } catch (e: any) {
+                    console.error("Error loading XKT models:", e);
+                    setError(e.message || "An unknown error occurred while loading models.");
+                } finally {
+                    setLoading(false);
+                }
+            };
 
-            } catch (e: any) {
-                console.error("Error loading XKT models:", e);
-                setError(e.message || "An unknown error occurred while loading models.");
-            } finally {
-                setLoading(false);
-            }
-        };
+            loadModels(xktLoader);
+        }
 
-        loadModels();
-
+        // Cleanup function
         return () => {
-            if (viewerRef.current) {
+            if (xktLoader && listener) {
                 xktLoader.off(listener);
-                viewerRef.current.destroy();
-                viewerRef.current = null;
+            }
+            if (viewer) {
+                viewer.destroy();
             }
         };
-    }, [models]);
+    }, [models]); // Rerun effect if models array changes
 
     return (
         <div className="w-full h-full relative bg-zinc-800">
