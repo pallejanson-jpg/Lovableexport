@@ -81,7 +81,6 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     const t = THEMES[theme];
     const [isEditing, setIsEditing] = useState(false);
     const [editableFacility, setEditableFacility] = useState(facility);
-    const [show3D, setShow3D] = useState(false);
     const [imagePreview, setImagePreview] = useState<string | null>(facility?.image || null);
 
 
@@ -168,11 +167,15 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
             reader.readAsDataURL(file);
         }
     };
-    
-    if (show3D) {
-        return <AssetPlusViewer facility={facility} onClose={() => setShow3D(false)} />;
-    }
 
+    const handleToggle3D = () => {
+        if (facility.buildingBimObjectId) {
+            setActiveApp('assetplus_viewer');
+        } else {
+            // Optionally, show a toast message if the ID is missing
+        }
+    };
+    
     const title = editableFacility.commonName || editableFacility.name || 'Unnamed Object';
     const subTitle = editableFacility.designation || (isBuilding ? editableFacility.address : 'No Designation') || facility.category || 'No Category';
     const heroImage = imagePreview || facility.image || (isSpace ? 'https://images.unsplash.com/photo-1611048264355-27a69db69042?q=80&w=1600' : 'https://images.unsplash.com/photo-1515263487990-61b07816b324?q=80&w=1600');
@@ -293,7 +296,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                             onShowAssets={onShowAssets}
                             onShowRooms={onShowRooms}
                             onOpen360={onOpen360}
-                            onToggle3D={() => setShow3D(true)}
+                            onToggle3D={handleToggle3D}
                             onShowDocs={onShowDocs}
                         />
                     )}
