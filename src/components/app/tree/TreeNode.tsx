@@ -16,7 +16,7 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: {
     onActionClick: (action: string, node: any) => void,
     forceOpen: boolean | null
 }) => {
-    const [isOpen, setIsOpen] = useState(level === 0); // Default open first level
+    const [isOpen, setIsOpen] = useState(false); // Set to false to be collapsed by default
     const { theme } = useContext(AppContext);
     const t = THEMES[theme];
 

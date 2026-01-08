@@ -30,6 +30,10 @@ const AssetPlusViewer = forwardRef<AssetPlusViewerRef, AssetPlusViewerProps>(({ 
                     type: 'SELECT_FMGUID',
                     payload: fmGuid,
                 }, '*');
+                 toast({
+                    title: "Selecting Object",
+                    description: `Requesting viewer to select FMGUID: ${fmGuid}`,
+                });
             }
         },
     }));
@@ -40,6 +44,14 @@ const AssetPlusViewer = forwardRef<AssetPlusViewerRef, AssetPlusViewerProps>(({ 
             if (event.data.type === 'VIEWER_READY') {
                 console.log("React Host: Received confirmation that viewer script is ready.");
                 // You could automatically select an initial object here if needed
+                 if (facility?.fmGuid) {
+                    if (iframeRef.current?.contentWindow) {
+                        iframeRef.current.contentWindow.postMessage({
+                            type: 'SELECT_FMGUID',
+                            payload: facility.fmGuid,
+                        }, '*');
+                    }
+                }
             }
         };
 
@@ -47,7 +59,7 @@ const AssetPlusViewer = forwardRef<AssetPlusViewerRef, AssetPlusViewerProps>(({ 
         return () => {
             window.removeEventListener('message', handleIframeMessage);
         };
-    }, []);
+    }, [facility]);
 
     if (!baseUrl) {
         return (
@@ -60,18 +72,19 @@ const AssetPlusViewer = forwardRef<AssetPlusViewerRef, AssetPlusViewerProps>(({ 
         );
     }
     
-    if (!facility?.buildingBimObjectId) {
+    if (!facility?.fmGuid) {
          return (
             <div className="w-full h-full flex flex-col items-center justify-center text-yellow-500 bg-yellow-900/20 p-4">
                 <AlertTriangle size={48} />
                 <h2 className="mt-4 text-xl font-bold">Inget objekt valt eller ID saknas</h2>
-                <p className="mt-2 text-center">Välj en byggnad med ett giltigt 'buildingBimObjectId' för att ladda viewern.</p>
+                <p className="mt-2 text-center">Välj en byggnad med ett giltigt 'fmGuid' för att ladda viewern.</p>
                 {onClose && <AppButton onClick={onClose} variant="primary" className="mt-6">Stäng</AppButton>}
             </div>
         );
     }
 
-    const viewerUrl = `${baseUrl.replace(/\/+$/, '')}/#/data-grid-3d/?buildingBimObjectId=${facility.buildingBimObjectId}`;
+    // Construct the URL without any specific object, as we will send it via postMessage
+    const viewerUrl = `${baseUrl.replace(/\/+$/, '')}/#/data-grid-3d/`;
 
     return (
         <div className="relative w-full h-full bg-zinc-900">

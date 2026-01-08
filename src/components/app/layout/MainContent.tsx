@@ -174,8 +174,7 @@ const MainContent: React.FC<MainContentProps> = ({
 
     const renderContent = () => {
         if (activeApp === 'assetplus_viewer') {
-            const facilityForViewer = selectedFacility || (facilities.length > 0 ? facilities[0] : null);
-            return <AssetPlusViewer ref={assetPlusViewerRef} facility={facilityForViewer} onClose={() => setActiveApp('portfolio')} />;
+            return <AssetPlusViewer ref={assetPlusViewerRef} facility={selectedFacility} onClose={() => setActiveApp('portfolio')} />;
         }
         if (showingAssetGridFor) {
             return (
