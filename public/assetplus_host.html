@@ -5,127 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Asset+ Viewer Host</title>
     <style>
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #1a1a1a; }
-        canvas { width: 100%; height: 100%; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: transparent; }
+        canvas { width: 100%; height: 100%; display: block; }
     </style>
-    <!-- CRITICAL: Load the xeokit SDK first -->
-    <script src="https://cdn.jsdelivr.net/npm/@xeokit/xeokit-sdk/dist/xeokit-sdk.es.js"></script>
 </head>
 <body>
     <canvas id="asset-plus-canvas"></canvas>
-    <script>
-        // --- Communication and Viewer Logic ---
-        (function() {
-            const canvasElement = document.getElementById('asset-plus-canvas');
-            let viewer;
-
-            const log = (message) => {
-                window.parent.postMessage({ type: 'log', message: `IFRAME: ${message}` }, '*');
-            };
-
-            const setStatus = (status, message) => {
-                 window.parent.postMessage({ type: 'status', status, message }, '*');
-            };
-
-            const initViewer = (apiKey) => {
-                log("Initierar viewer med API nyckel.");
-                try {
-                    if (typeof xeokit === 'undefined') {
-                        throw new Error("xeokit is not defined");
-                    }
-                    viewer = new xeokit.Viewer({
-                        canvasElement: canvasElement,
-                        transparent: true,
-                        backgroundColor: [0.1, 0.1, 0.1]
-                    });
-
-                    viewer.camera.eye = [-3.93, 2.85, -27.01];
-                    viewer.camera.look = [4.4, 0.0, -0.0];
-                    viewer.camera.up = [0.46, 0.84, 0.25];
-                    log("Viewer-instans skapad.");
-
-                } catch(e) {
-                     log(`Kritiskt fel: ${e.message}`);
-                     setStatus('error', 'Kunde inte initiera 3D-motorn.');
-                }
-            };
-            
-            const loadModel = (model) => {
-                if (!viewer) {
-                    log("Kan inte ladda modell, viewer är inte initierad.");
-                    return;
-                }
-                log(`Laddar modell: ${model.name} från ${model.src}`);
-                const xktLoader = new xeokit.XKTLoaderPlugin(viewer);
-                const sceneModel = xktLoader.load({
-                    id: model.id,
-                    src: model.src,
-                    edges: true
-                });
-
-                sceneModel.on("loaded", () => {
-                    log(`Modell '${model.name}' har laddats.`);
-                });
-                sceneModel.on("error", (e) => {
-                    log(`Fel vid laddning av modell '${model.name}': ${e}`);
-                    setStatus('error', `Fel vid laddning av ${model.name}.`);
-                });
-            };
-
-            const fetchAndLoadModels = async (fmguid, token, baseUrl, apiKey) => {
-                log(`Hämtar modell-lista för FMGUID: ${fmguid}`);
-                try {
-                    // In a real app, this would use the passed token, baseUrl etc.
-                    // For this demo, we use a local Next.js API route.
-                    const response = await fetch(`/api/assetplus/models?fmguid=${fmguid}`);
-
-                    if (!response.ok) {
-                        throw new Error(`Server svarade med ${response.status}`);
-                    }
-                    const data = await response.json();
-
-                    if (!data.models || data.models.length === 0) {
-                        setStatus('error', 'Inga modeller hittades för denna byggnad.');
-                        log('API returnerade inga modeller.');
-                        return;
-                    }
-
-                    log(`Hittade ${data.models.length} modeller att ladda.`);
-                    data.models.forEach(loadModel);
-                    setStatus('ready', `${data.models.length} modeller laddas...`);
-
-                } catch (e) {
-                     log(`Fel vid hämtning av modeller: ${e.message}`);
-                     setStatus('error', 'Kunde inte hämta modell-lista.');
-                }
-            };
-
-
-            window.addEventListener('message', (event) => {
-                const { command, fmguid, authToken, baseUrl, apiKey, url } = event.data;
-                log(`Mottog '${command}' från React-värd.`);
-
-                if (command === 'INIT_AND_LOAD') {
-                    initViewer(apiKey);
-                    if (viewer) {
-                        fetchAndLoadModels(fmguid, authToken, baseUrl, apiKey);
-                    }
-                } else if (command === 'LOAD_LOCAL_XKT') {
-                    if (viewer) {
-                        loadModel({ id: 'local_model', name: 'Lokal fil', src: url });
-                        setStatus('ready', 'Lokal modell laddas...');
-                    } else {
-                        log("Kan inte ladda lokal modell, viewer är inte redo.");
-                        setStatus('error', 'Viewern är inte redo för att ladda en lokal fil.');
-                    }
-                }
-            });
-
-            // Let the parent window know the script is ready to receive commands
-            log("Viewer-skriptet är initierat och redo.");
-            setStatus('script_ready', 'Väntar på konfiguration från applikationen...');
-
-        })();
-    </script>
+    <!-- The viewer logic is now a module that handles its own dependencies -->
+    <script type="module" src="/assetplusviewer.js"></script>
 </body>
 </html>
