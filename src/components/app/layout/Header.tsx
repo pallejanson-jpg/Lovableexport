@@ -101,12 +101,10 @@ const Header: React.FC<HeaderProps> = ({
         setIsSearchFocused(false);
 
         // A 'facility' is a building or a storey we want to show a landing page for.
-        if (item.category === 'Building' || item.category === 'Building Storey') {
-            // Find the enriched facility object if it exists in the main facilities list
-            const facilityDetails = facilities.find(f => f.fmGuid === item.fmGuid) || item;
-            setSelectedFacility(facilityDetails);
+        if (item.category === 'Building' || item.category === 'Building Storey' || item.category === 'Space') {
+            setSelectedFacility(item);
         } else {
-            // For any other object type (Space, Door, Asset), open the generic object editor.
+            // For any other object type (Door, Asset), open the generic object editor.
             setEditingObject(item);
         }
     };

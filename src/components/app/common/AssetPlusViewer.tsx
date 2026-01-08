@@ -5,6 +5,7 @@ import { Loader2, AlertTriangle, CheckCircle, X as XIcon, Upload } from 'lucide-
 import { AppButton } from '@/components/app/common/AppButton';
 
 import { ASSET_PLUS_CONFIG } from '@/lib/asset-plus-config';
+import { getAssetPlusToken } from '@/services/asset-plus-service';
 
 const AssetPlusViewer = ({ onClose }: { onClose: () => void }) => {
     const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -14,6 +15,7 @@ const AssetPlusViewer = ({ onClose }: { onClose: () => void }) => {
     const [log, setLog] = useState<string[]>([]);
 
     const addLog = (message: string) => {
+        // Use a timeout to ensure state updates are batched and don't cause race conditions
         setTimeout(() => setLog(prev => [...prev, message]), 0);
     };
 
@@ -29,11 +31,12 @@ const AssetPlusViewer = ({ onClose }: { onClose: () => void }) => {
         const fileUrl = URL.createObjectURL(file);
         iframeRef.current?.contentWindow?.postMessage({ command: 'LOAD_LOCAL_XKT', url: fileUrl }, '*');
 
+        // Reset file input to allow selecting the same file again
         event.target.value = '';
     };
 
     useEffect(() => {
-        const FMGUID = 'cc27795e-f6b6-4ee3-841b-3e5634f69b54';
+        const FMGUID = 'a8fe5835-e293-4ba3-92c6-c7e36f675f23'; // Hardcoded FMGUID for "Akerselva Atrium" for demo purposes.
 
         const handleMessage = async (event: MessageEvent) => {
             const { type, message, status: newStatus } = event.data;
@@ -44,47 +47,18 @@ const AssetPlusViewer = ({ onClose }: { onClose: () => void }) => {
                 if(newStatus) setStatus(newStatus);
                 if(message) setStatusMessage(message);
 
-                // KORREKT LOGIK: Vänta på den explicita signalen 'script_ready'
                 if (newStatus === 'script_ready') {
                     addLog("REACT: Mottagen bekräftelse att viewer-skriptet är redo.");
                     addLog("REACT: Hämtar konfiguration och autentiseringstoken...");
 
-                    const getAuthToken = async (): Promise<string | null> => {
-                        try {
-                            addLog("REACT: Försöker hämta JWT token från servern...");
-                            const params = new URLSearchParams();
-                            params.append('grant_type', 'password');
-                            params.append('client_id', ASSET_PLUS_CONFIG.clientId);
-                            params.append('username', ASSET_PLUS_CONFIG.username);
-                            params.append('password', ASSET_PLUS_CONFIG.password);
-
-                            const response = await fetch(ASSET_PLUS_CONFIG.tokenUrl, {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/x-www-form-urlencoded'
-                                },
-                                body: params
-                            });
-
-                            if (!response.ok) {
-                                throw new Error(`Token-servern svarade med status ${response.status}`);
-                            }
-
-                            const data = await response.json();
-                            addLog("REACT: Giltig JWT token har hämtats!");
-                            return data.access_token;
-                        } catch (error) {
-                            const errorMessage = error instanceof Error ? error.message : String(error);
-                            addLog(`REACT: KRITISKT FEL vid token-hämtning: ${errorMessage}`);
-                            setStatus('error');
-                            setStatusMessage('Kunde inte hämta autentiseringstoken.');
-                            return null;
+                    try {
+                        addLog("REACT: Försöker hämta JWT token från servern...");
+                        const token = await getAssetPlusToken();
+                         if (!token) {
+                            throw new Error("Hämtad token är ogiltig eller tom.");
                         }
-                    };
-                    
-                    const token = await getAuthToken();
-
-                    if (token) {
+                        addLog("REACT: Giltig JWT token har hämtats!");
+                        
                         addLog("REACT: Token och konfiguration redo. Skickar 'INIT_AND_LOAD' till Iframe.");
                         iframeRef.current?.contentWindow?.postMessage({
                             command: 'INIT_AND_LOAD',
@@ -93,8 +67,12 @@ const AssetPlusViewer = ({ onClose }: { onClose: () => void }) => {
                             baseUrl: ASSET_PLUS_CONFIG.apiUrl,
                             apiKey: ASSET_PLUS_CONFIG.subscriptionKey
                         }, '*');
-                    } else {
-                         // Felhantering sker redan inuti getAuthToken
+
+                    } catch(error) {
+                        const errorMessage = error instanceof Error ? error.message : String(error);
+                        addLog(`REACT: KRITISKT FEL vid token-hämtning: ${errorMessage}`);
+                        setStatus('error');
+                        setStatusMessage('Kunde inte hämta autentiseringstoken.');
                     }
                 }
             }
@@ -105,7 +83,7 @@ const AssetPlusViewer = ({ onClose }: { onClose: () => void }) => {
         return () => {
             window.removeEventListener('message', handleMessage);
         };
-    }, []);
+    }, []); // Empty dependency array ensures this runs only once
 
     return (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 md:p-16">

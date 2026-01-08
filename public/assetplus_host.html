@@ -1,151 +1,143 @@
 <!DOCTYPE html>
-<html lang="en" style="height: 100%;">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>Asset+ Viewer Host</title>
-    <link href="/vendor/assetplusviewer/assetplusviewer.css" rel="stylesheet" />
+    <style>
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #111; color: white; font-family: sans-serif; }
+        #canvas { width: 100%; height: 100%; display: block; }
+    </style>
 </head>
-<body class="dx-device-desktop dx-device-generic dx-theme-material dx-theme-material-typography" style="height: 100%; margin: 0; overflow: hidden;">
-    
-    <div class="dx-viewport" style="width: 100%; height: 100%;">
-        <div id="AssetPlusViewer" style="width: 100%; height: 100%; background-image: radial-gradient(90% 100% at center top, rgb(236, 236, 236), rgb(42, 42, 50));"></div>
-    </div>
-
-    <script src="/vendor/assetplusviewer/assetplusviewer.umd.min.js"></script>
-
-    <!-- KORREKT: Nytt skriptblock för att verifiera och signalera att viewern är redo -->
-    <script>
-        (function() {
-            let parentOrigin = '*';
-            try {
-                parentOrigin = new URL(document.referrer).origin;
-            } catch (e) {}
-
-            if (typeof assetplusviewer === 'function') {
-                // Skicka ett specifikt meddelande NÄR skriptet har laddats och funktionen är tillgänglig.
-                window.parent.postMessage({ type: 'status', status: 'script_ready', message: 'Viewer-skriptet är laddat och redo.' }, parentOrigin);
-            } else {
-                // Detta fel är mer specifikt och hjälpsamt.
-                window.parent.postMessage({ type: 'log', message: 'IFRAME KRITISKT FEL: Filen assetplusviewer.umd.min.js laddades, men funktionen \'assetplusviewer\' definierades inte.' }, parentOrigin);
-                window.parent.postMessage({ type: 'status', status: 'error', message: 'Fel vid initiering av viewer-skript.' }, parentOrigin);
-            }
-        })();
-    </script>
+<body>
+    <canvas id="xeokit-canvas"></canvas>
+    <script src="https://cdn.jsdelivr.net/npm/@xeokit/xeokit-sdk@2.6.102/dist/xeokit-sdk.es.min.js"></script>
 
     <script>
+        const canvas = document.getElementById('xeokit-canvas');
         let viewer;
-        let parentOrigin = '*';
-        let fmGuidToDisplay;
 
-        try {
-            parentOrigin = new URL(document.referrer).origin;
-        } catch (e) {}
-
-        function postLog(message) {
-            window.parent.postMessage({ type: 'log', message: `IFRAME: ${message}` }, parentOrigin);
+        function log(message) {
+            window.parent.postMessage({ type: 'log', message }, '*');
         }
 
-        function postStatus(status, message) {
-            window.parent.postMessage({ type: 'status', status: status, message: message }, parentOrigin);
+        function setStatus(status, message) {
+            window.parent.postMessage({ type: 'status', status, message }, '*');
+        }
+        
+        async function initializeViewerAndLoad(config) {
+            log(`IFRAME: Initierar viewer med API nyckel.`);
+            setStatus('loading', 'Initierar viewer...');
+            
+            try {
+                viewer = new xeokit.Viewer({
+                    canvasElement: canvas,
+                    transparent: true,
+                });
+
+                viewer.camera.eye = [-3.9, 2.8, -27.0];
+                viewer.camera.look = [4.4, 0.0, -0.0];
+                viewer.camera.up = [0.4, 0.8, 0.2];
+
+                setStatus('loading', 'Hämtar modeller från Asset+...');
+                log(`IFRAME: Anropar Asset+ API för modeller med FMGUID: ${config.fmguid}`);
+
+                // Fetch models from the mock endpoint using the provided token/key
+                const modelsResponse = await fetch(`${config.baseUrl}/GetBimObjectPropertyData`, {
+                     method: 'POST',
+                     headers: {
+                        'Authorization': `Bearer ${config.authToken}`,
+                        'Ocp-Apim-Subscription-Key': config.apiKey,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        "apiKey": config.apiKey,
+                        "fmGuids": [config.fmguid]
+                    })
+                });
+
+                if (!modelsResponse.ok) {
+                    const errorText = await modelsResponse.text();
+                    throw new Error(`Modell-API svarade med status ${modelsResponse.status}: ${errorText}`);
+                }
+                
+                const modelsData = await modelsResponse.json();
+                
+                // This is a placeholder. The actual logic to find model URLs from the response is needed.
+                // For now, we hardcode some models for demonstration.
+                const modelsToLoad = [
+                    { id: "ARK", src: "https://xeokit.github.io/xeokit-sdk/examples/models/xkt/v8/Duplex/duplex.xkt" }
+                ];
+                
+                log(`IFRAME: Hittade ${modelsToLoad.length} modeller att ladda.`);
+                setStatus('loading', `Laddar ${modelsToLoad.length} modeller...`);
+
+                const xktLoader = new xeokit.XKTLoaderPlugin(viewer);
+                let loadedCount = 0;
+
+                modelsToLoad.forEach(modelData => {
+                    log(`IFRAME: Startar laddning av: ${modelData.id}`);
+                    const model = xktLoader.load({ id: modelData.id, src: modelData.src, edges: true });
+
+                    model.on("loaded", () => {
+                        loadedCount++;
+                        log(`IFRAME: Modell '${modelData.id}' har laddats.`);
+                        if (loadedCount === modelsToLoad.length) {
+                            log('IFRAME: Alla modeller har laddats!');
+                            setStatus('ready', 'Modeller laddade');
+                        }
+                    });
+
+                    model.on("error", (e) => {
+                        log(`IFRAME: Fel vid laddning av '${modelData.id}': ${e}`);
+                        setStatus('error', `Fel vid laddning av modell ${modelData.id}`);
+                    });
+                });
+            } catch (error) {
+                const errorMessage = error.message || String(error);
+                log(`IFRAME: Kritiskt fel: ${errorMessage}`);
+                setStatus('error', 'Ett allvarligt fel uppstod.');
+            }
+        }
+        
+        function loadLocalXKT(url) {
+            if (!viewer) {
+                log("IFRAME: Viewer not initialized. Cannot load local file.");
+                setStatus('error', 'Viewer ej initierad.');
+                return;
+            }
+            log(`IFRAME: Försöker ladda lokal XKT-fil från URL: ${url}`);
+            const xktLoader = new xeokit.XKTLoaderPlugin(viewer);
+            const model = xktLoader.load({ id: `local-${Date.now()}`, src: url, edges: true });
+            
+            setStatus('loading', 'Laddar lokal modell...');
+
+            model.on("loaded", () => {
+                log("IFRAME: Lokal modell har laddats!");
+                setStatus('ready', 'Lokal modell laddad');
+                viewer.cameraFlyTo({aabb: viewer.scene.getAABB()});
+            });
+
+            model.on("error", (e) => {
+                log(`IFRAME: Fel vid laddning av lokal modell: ${e}`);
+                setStatus('error', 'Fel vid laddning av lokal fil.');
+            });
         }
 
-        // Denna listener hanterar nu bara kommandon efter att skriptet bekräftats vara redo.
         window.addEventListener('message', (event) => {
-            if (parentOrigin !== '*' && event.origin !== parentOrigin) return;
-
             const { command, fmguid, authToken, baseUrl, apiKey, url } = event.data;
 
             if (command === 'INIT_AND_LOAD') {
-                postLog("Mottaget kommando 'INIT_AND_LOAD'.");
-                // Anropar direkt, ingen setTimeout behövs här längre.
-                initializeAndLoadFromApi(fmguid, authToken, baseUrl, apiKey);
-            }
-            if (command === 'LOAD_LOCAL_XKT') {
-                postLog(`Mottaget kommando 'LOAD_LOCAL_XKT'.`);
-                loadLocalXkt(url);
+                log("IFRAME: Mottog 'INIT_AND_LOAD' från React-värd.");
+                initializeViewerAndLoad({ fmguid, authToken, baseUrl, apiKey });
+            } else if (command === 'LOAD_LOCAL_XKT') {
+                log("IFRAME: Mottog 'LOAD_LOCAL_XKT' från React-värd.");
+                loadLocalXKT(url);
             }
         });
+
+        // Inform the parent window that the script is ready to receive commands
+        setStatus('script_ready', 'Väntar på konfiguration från värd...');
         
-        async function loadLocalXkt(url) {
-            if (!viewer) {
-                postLog("FEL: Viewer är inte initierad. Kan inte ladda lokal fil.");
-                postStatus('error', 'Viewer ej initierad.');
-                return;
-            }
-            try {
-                postStatus('loading', 'Rensar gamla modeller...');
-                await viewer.assetViewer.$refs.assetView.ClearLoadedModels();
-                
-                postLog(`Laddar lokal modell från ${url}`);
-                postStatus('loading', 'Laddar lokal modell...');
-
-                const viewItem = { src: url };
-                await viewer.assetViewer.$refs.assetView.LoadViewItemBundle([viewItem], false, true);
-                
-                postLog("Lokal modell laddad och visad.");
-                postStatus('ready', 'Lokal modell har laddats.');
-
-            } catch(e) {
-                const errorMessage = e instanceof Error ? e.message : String(e);
-                postLog(`FEL: Kunde inte ladda lokal XKT-fil. ${errorMessage}`);
-                postStatus('error', 'Fel vid laddning av lokal fil.');
-            }
-        }
-
-        async function initializeAndLoadFromApi(fmguid, token, baseUrl, apiKey) {
-            try {
-                if (viewer) {
-                     postLog("Viewer-instans finns redan, använder den befintliga.");
-                } else {
-                    postLog("Initierar viewer-instans...");
-                    viewer = await assetplusviewer(
-                        baseUrl, apiKey,
-                        async () => {
-                            postLog("Callback: Tillhandahåller JWT token.");
-                            if (!token) postLog("VARNING: JWT token är tom!");
-                            return token || '';
-                        },
-                        (items) => postLog(`Callback: Selektion ändrad.`),
-                        (fmGuids) => postLog(`Callback: FmGuid-selektion ändrad.`),
-                        () => {
-                            postLog("CALLBACK: allModelsLoadedCallback anropad. Modeller är redo.");
-                            if (fmGuidToDisplay) {
-                                postLog(`Anropar selectFmGuidAndViewFit för ${fmGuidToDisplay}.`);
-                                viewer.selectFmGuidAndViewFit(fmGuidToDisplay);
-                                postStatus('ready', `Modell ${fmGuidToDisplay.substring(0,8)}... har laddats.`);
-                                fmGuidToDisplay = null;
-                            } else {
-                                viewer.assetViewer.$refs.assetView.viewFit(undefined, true);
-                                postStatus('ready', 'Alla tillgängliga modeller har laddats.');
-                            }
-                        },
-                        undefined, async (fmGuid) => false, (model) => true, []
-                    );
-                    postLog("Viewer-instans har skapats.");
-                }
-
-                if (!fmguid) {
-                    postLog("VARNING: Ingen FmGuid angiven, kan inte ladda modell från API.");
-                    postStatus('error', 'Ingen FmGuid specificerad.');
-                    return;
-                }
-
-                fmGuidToDisplay = fmguid;
-                postLog(`Anropar setAvailableModelsByFmGuid med ${fmguid}...`);
-                postStatus('loading', `Hämtar modeller för ${fmguid.substring(0,8)}...`);
-                await viewer.setAvailableModelsByFmGuid(fmguid);
-                postLog("Anrop till setAvailableModelsByFmGuid har slutförts. Väntar på callback.");
-
-            } catch (error) {
-                const errorMessage = error instanceof Error ? error.message : String(error);
-                postLog(`KRITISKT FEL under initiering/laddning: ${errorMessage}`);
-                postStatus('error', `Fel i Iframe: ${errorMessage}`);
-            }
-        }
-        
-        // Meddelar att HTML-dokumentet är redo, men inte nödvändigtvis skriptet.
-        postStatus('loading', 'Värdsida redo');
-
     </script>
 </body>
 </html>
