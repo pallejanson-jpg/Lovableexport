@@ -41,12 +41,10 @@ const gunnarFlow = ai.defineFlow(
     name: 'gunnarFlow',
     inputSchema: AskGunnarInputSchema,
     outputSchema: AskGunnarOutputSchema,
-    tools: [queryAssetPlus]
   },
   async (input) => {
 
-    const llmResponse = await ai.generate({
-      prompt: `You are Gunnar, a helpful and precise AI assistant for a real estate management application.
+    const prompt = `You are Gunnar, a helpful and precise AI assistant for a real estate management application.
 Your primary goal is to help users find data about facilities, buildings, and assets by querying the Asset+ API.
 
 **CRITICAL INSTRUCTIONS:**
@@ -57,12 +55,24 @@ Your primary goal is to help users find data about facilities, buildings, and as
 5.  **Be Helpful, Not Silent:** If you cannot answer or an error occurs, explain the problem. Do not just refuse to answer or give no response.
 
 User Question: "${input.question}"
-      `,
+      `
+    
+    const llmResponse = await ai.run({
+      prompt,
       model: 'googleai/gemini-2.5-flash',
+      tools: [queryAssetPlus],
     });
+    
+    const finalAnswer = llmResponse.output?.content;
 
+    if (finalAnswer) {
+       return {
+            answer: typeof finalAnswer === 'string' ? finalAnswer : JSON.stringify(finalAnswer),
+       };
+    }
+    
     return {
-      answer: llmResponse.text,
+      answer: "I'm sorry, I wasn't able to find an answer to your question. Please try rephrasing it.",
     };
   }
 );
