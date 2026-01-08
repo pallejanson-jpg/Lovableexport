@@ -7,7 +7,7 @@ type FmAccessConfig = {
     username: string;
     password: string;
     tenantId: string;
-    versionId: string; // Added versionId
+    versionId: string;
 };
 
 const getFmAccessConfig = (): FmAccessConfig => {
@@ -15,7 +15,6 @@ const getFmAccessConfig = (): FmAccessConfig => {
         const storedConfig = localStorage.getItem('fmAccessConfig');
         if (storedConfig) {
             const parsed = JSON.parse(storedConfig);
-            // Ensure versionId has a default
             return { ...parsed, versionId: parsed.versionId || '397' };
         }
     }
@@ -26,7 +25,7 @@ const getFmAccessConfig = (): FmAccessConfig => {
         username: process.env.NEXT_PUBLIC_FMACCESS_USERNAME || 'paljanson@swg.com',
         password: process.env.NEXT_PUBLIC_FMACCESS_PASSWORD || 'Huggej2050!',
         tenantId: process.env.NEXT_PUBLIC_FMACCESS_TENANT_ID || '39',
-        versionId: process.env.NEXT_PUBLIC_FMACCESS_VERSION_ID || '397' // Added versionId
+        versionId: process.env.NEXT_PUBLIC_FMACCESS_VERSION_ID || '397'
     };
 };
 
@@ -34,7 +33,7 @@ const getSystemInfoUrl = (apiUrl: string): string => {
     if (!apiUrl) return '';
     try {
         const url = new URL(apiUrl);
-        // Correctly go up one level from /api/v2 to /api and then append systeminfo/json
+        // Correctly go up from /api/v2 to /api and then append systeminfo/json
         const basePath = url.pathname.substring(0, url.pathname.lastIndexOf('/'));
         url.pathname = `${basePath}/systeminfo/json`;
         return url.href;
@@ -88,7 +87,6 @@ const getAuthToken = async (config: FmAccessConfig): Promise<string> => {
 };
 
 const getVersionId = async (config: FmAccessConfig, token: string): Promise<string> => {
-    // This is now hardcoded to use the value from the config modal
     if (!config.versionId) {
         throw new Error("FM Access Version ID är inte konfigurerat.");
     }
@@ -111,7 +109,7 @@ export async function fetchFmAccessDocuments(fmGuid: string): Promise<any[]> {
 
         const response = await fetch(documentsEndpoint, {
             headers: {
-                'Authorization': `Bearer ${token}`,
+                'X-Authorization': `Bearer ${token}`,
                 'X-Hdc-Version-Id': versionId,
                 'X-Hdc-Tenant-Id': config.tenantId,
                 'Content-Type': 'application/json'
@@ -174,13 +172,10 @@ export async function testFmAccessConnection(configOverride?: Partial<FmAccessCo
     try {
         const token = await getAuthToken(config);
         if (token) {
-            // Test if we can "get" the version ID from config
             const versionId = await getVersionId(config, token);
             if (!versionId) {
                 throw new Error("Version ID är inte konfigurerat.");
             }
-            // For a more robust test, we could try a simple, cheap API call here,
-            // but just getting the token and checking for versionId is a good start.
         }
         return !!token;
     } catch (error) {
