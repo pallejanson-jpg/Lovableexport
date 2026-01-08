@@ -53,7 +53,7 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
             <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}>Snabbåtgärder</h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 text-xs">
                 {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={() => onShowAssets(facility)} className="!justify-start sm:!justify-center gap-2"><Package size={14}/> Assets</AppButton>}
-                {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={() => onShowRooms(facility)} className="!justify-start sm:!justify-center gap-2"><DoorClosed size={14}/> Rum</AppButton>}
+                {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={() => onShowRooms(facility)} className="!justify-start sm:!justify-center gap-2"><DoorOpen size={14}/> Rum</AppButton>}
                 {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={onOpenMap} className="!justify-start sm:!justify-center gap-2"><Globe size={14}/> Karta</AppButton>}
                 <AppButton variant="ghost" onClick={() => onShowDocs(facility)} className="!justify-start sm:!justify-center gap-2"><FileText size={14}/> Docs+</AppButton>
                 <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)} className="!justify-start sm:!justify-center gap-2"><Network size={14}/> Navigator</AppButton>
@@ -100,25 +100,40 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 
     const totalArea = useMemo(() => {
         if (isSpace) {
-            return facility.Area?.value || facility.area || 0;
+            // For a space, find its own Area or NTA property
+            const areaProp = Object.values(facility).find((prop: any) => prop && prop.name === 'Area');
+            const ntaProp = Object.values(facility).find((prop: any) => prop && prop.name === 'NTA');
+            // @ts-ignore
+            return areaProp?.value || ntaProp?.value || null;
         }
+
+        // For buildings or storeys, sum up child spaces' area
         const areaSum = childSpaces.reduce((sum, space) => {
-            const areaValue = space.Area?.value;
+            const areaProp = Object.values(space).find((prop: any) => prop && prop.name === 'Area');
+            // @ts-ignore
+            const areaValue = areaProp?.value;
             return sum + (typeof areaValue === 'number' ? areaValue : 0);
         }, 0);
-        return areaSum;
+        
+        return areaSum > 0 ? areaSum : null;
     }, [facility, childSpaces, isSpace]);
 
-    
-    const kpis = {
-        floors: facility.numberOfLevels || 'N/A',
-        rooms: childSpaces.length || 0,
-        area: totalArea,
-        atemp: '21 450',
-        loa: '24 800',
-        bia: '29 300',
-        energyPerSqm: '85',
-    };
+    const kpis = useMemo(() => {
+        const baseArea = totalArea || 0;
+        const areaString = totalArea ? `${totalArea.toFixed(2)} m²` : 'N/A';
+        
+        return {
+            floors: facility.numberOfLevels || 'N/A',
+            rooms: childSpaces.length || 0,
+            area: areaString,
+            // Mock other areas with slight deviations from the base area
+            atemp: baseArea > 0 ? `${(baseArea * 0.95).toFixed(0)} m²` : 'N/A',
+            loa: baseArea > 0 ? `${(baseArea * 1.05).toFixed(0)} m²` : 'N/A',
+            bia: baseArea > 0 ? `${(baseArea * 1.15).toFixed(0)} m²` : 'N/A',
+            energyPerSqm: isSpace ? '85 kWh/m²' : 'N/A',
+        };
+    }, [totalArea, facility, childSpaces, isSpace]);
+
 
     const handleSave = () => {
         // Om en ny bild har förhandsvisats men inte sparats som URL än
@@ -157,8 +172,8 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
         return <XeokitViewer onClose={() => setShow3D(false)} />;
     }
 
-    const title = facility.name || facility.commonName || 'Unnamed Object';
-    const subTitle = isBuilding ? (facility.address || facility.category || 'No Category') : (facility.designation || facility.category || 'No Category');
+    const title = editableFacility.commonName || editableFacility.name || 'Unnamed Object';
+    const subTitle = editableFacility.designation || (isBuilding ? editableFacility.address : 'No Designation') || facility.category || 'No Category';
     const heroImage = imagePreview || facility.image || (isSpace ? 'https://images.unsplash.com/photo-1611048264355-27a69db69042?q=80&w=1600' : 'https://images.unsplash.com/photo-1515263487990-61b07816b324?q=80&w=1600');
 
 
@@ -206,7 +221,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                                         <label className={`text-[10px] uppercase font-bold text-zinc-400`}>{isBuilding ? 'Adress' : 'Beteckning'}</label>
                                          {isEditing ? (
                                             <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.designation || (isBuilding ? editableFacility.address : '-') || ''} onChange={e => handlePropertyChange(isBuilding ? 'address' : 'designation', e.target.value)} />
-                                        ) : <p className={`font-medium text-white truncate`}>{editableFacility.designation || (isBuilding ? editableFacility.address : '-')}</p>}
+                                        ) : <p className={`font-medium text-white truncate`}>{subTitle}</p>}
                                     </div>
                                      <div>
                                         <label className={`text-[10px] uppercase font-bold text-zinc-400`}>Kategori</label>
@@ -244,11 +259,11 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                                      {isBuilding && <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />}
                                      {(isBuilding || isStorey) && <KpiCard title="Rum" value={kpis.rooms} icon={DoorOpen} onClick={() => onShowRooms(facility)} />}
-                                     {isSpace && <KpiCard title="Energy per sqm" value={`${kpis.energyPerSqm} kWh/m²`} icon={Zap} />}
-                                     <KpiCard title="Area (NTA)" value={`${kpis.area.toFixed(2)} m²`} icon={LayoutGrid} />
-                                     <KpiCard title="Area (Atemp)" value={`${kpis.atemp} m²`} icon={LayoutGrid} />
-                                     <KpiCard title="Area (LOA)" value={`${kpis.loa} m²`} icon={LayoutGrid} />
-                                     <KpiCard title="Area (BIA)" value={`${kpis.bia} m²`} icon={LayoutGrid} />
+                                     {isSpace && <KpiCard title="Energy per sqm" value={`${kpis.energyPerSqm}`} icon={Zap} />}
+                                     <KpiCard title="Area (NTA)" value={`${kpis.area}`} icon={LayoutGrid} />
+                                     <KpiCard title="Area (Atemp)" value={`${kpis.atemp}`} icon={LayoutGrid} />
+                                     <KpiCard title="Area (LOA)" value={`${kpis.loa}`} icon={LayoutGrid} />
+                                     <KpiCard title="Area (BIA)" value={`${kpis.bia}`} icon={LayoutGrid} />
                                 </div>
                             </div>
                          )}
