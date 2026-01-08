@@ -17,7 +17,7 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen, expa
     forceOpen: boolean | null,
     expandedNodeId?: string | null
 }) => {
-    const [isOpen, setIsOpen] = useState(level < 1);
+    const [isOpen, setIsOpen] = useState(false);
     const { theme } = useContext(AppContext);
     const t = THEMES[theme];
 
@@ -149,5 +149,3 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen, expa
 };
 
 export default TreeNode;
-
-    
