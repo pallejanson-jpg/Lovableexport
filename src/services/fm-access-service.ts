@@ -1,13 +1,31 @@
 'use server';
 
 // This configuration now reads from environment variables for security.
-const FM_ACCESS_CONFIG = {
-    tokenUrl: process.env.FMACCESS_TOKEN_URL || '',
-    apiUrl: process.env.FMACCESS_API_URL || '',
-    clientId: process.env.FMACCESS_CLIENT_ID || '',
-    username: process.env.FMACCESS_USERNAME || '',
-    password: process.env.FMACCESS_PASSWORD || '',
-    tenantId: process.env.FMACCESS_TENANT_ID || ''
+type FmAccessConfig = {
+    tokenUrl: string;
+    apiUrl: string;
+    clientId: string;
+    username: string;
+    password: string;
+    tenantId: string;
+};
+
+// Function to get config, trying localStorage first for demo purposes, then env variables.
+const getFmAccessConfig = (): FmAccessConfig => {
+    if (typeof window !== 'undefined') {
+        const storedConfig = localStorage.getItem('fmAccessConfig');
+        if (storedConfig) {
+            return JSON.parse(storedConfig);
+        }
+    }
+    return {
+        tokenUrl: process.env.NEXT_PUBLIC_FMACCESS_TOKEN_URL || '',
+        apiUrl: process.env.NEXT_PUBLIC_FMACCESS_API_URL || '',
+        clientId: process.env.NEXT_PUBLIC_FMACCESS_CLIENT_ID || '',
+        username: process.env.NEXT_PUBLIC_FMACCESS_USERNAME || '',
+        password: process.env.NEXT_PUBLIC_FMACCESS_PASSWORD || '',
+        tenantId: process.env.NEXT_PUBLIC_FMACCESS_TENANT_ID || ''
+    };
 };
 
 let tokenCache = {
@@ -15,31 +33,29 @@ let tokenCache = {
     expiresAt: 0
 };
 
-let versionCache = {
-    versionId: '',
-    expiresAt: 0,
-};
+let versionCache: Record<string, { versionId: string, expiresAt: number }> = {};
+
 
 /**
  * Fetches a fresh authentication token from FM Access if the cached one is expired.
  */
-const getAuthToken = async (): Promise<string> => {
+const getAuthToken = async (config: FmAccessConfig): Promise<string> => {
     if (tokenCache.accessToken && Date.now() < tokenCache.expiresAt) {
         return tokenCache.accessToken;
     }
 
-    if (!FM_ACCESS_CONFIG.tokenUrl || !FM_ACCESS_CONFIG.clientId || !FM_ACCESS_CONFIG.username || !FM_ACCESS_CONFIG.password) {
-        throw new Error("FM Access configuration is incomplete. Please check environment variables.");
+    if (!config.tokenUrl || !config.clientId || !config.username || !config.password) {
+        throw new Error("FM Access-konfigurationen är ofullständig. Kontrollera API-inställningarna.");
     }
 
     const params = new URLSearchParams();
     params.append('grant_type', 'password');
-    params.append('client_id', FM_ACCESS_CONFIG.clientId);
-    params.append('username', FM_ACCESS_CONFIG.username);
-    params.append('password', FM_ACCESS_CONFIG.password);
+    params.append('client_id', config.clientId);
+    params.append('username', config.username);
+    params.append('password', config.password);
     params.append('scope', 'openid');
 
-    const response = await fetch(FM_ACCESS_CONFIG.tokenUrl, {
+    const response = await fetch(config.tokenUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: params,
@@ -49,7 +65,7 @@ const getAuthToken = async (): Promise<string> => {
     if (!response.ok) {
         const errorBody = await response.text();
         console.error("FM Access Token Renewal failed:", errorBody);
-        throw new Error(`Could not renew FM Access token: ${response.status}`);
+        throw new Error(`Kunde inte förnya FM Access-token: ${response.status}`);
     }
 
     const data = await response.json();
@@ -64,26 +80,32 @@ const getAuthToken = async (): Promise<string> => {
 
 /**
  * Fetches the latest HDC Version ID from the /system/versions/latest endpoint.
+ * Caches the version ID per tenant.
  */
-const getVersionId = async (token: string): Promise<string> => {
-    if (versionCache.versionId && Date.now() < versionCache.expiresAt) {
-        return versionCache.versionId;
+const getVersionId = async (config: FmAccessConfig, token: string): Promise<string> => {
+    const tenantId = config.tenantId;
+    if (!tenantId) {
+        throw new Error("FM Access Tenant ID (Domänkod) är inte konfigurerat.");
     }
 
-    if (!FM_ACCESS_CONFIG.apiUrl) {
-         throw new Error("FM Access API URL is not configured.");
+    if (versionCache[tenantId] && Date.now() < versionCache[tenantId].expiresAt) {
+        return versionCache[tenantId].versionId;
     }
 
-    // Correctly construct the URL for the version endpoint.
-    // The version endpoint is likely at the root of the API domain, not under /v2.
-    const baseUrl = new URL(FM_ACCESS_CONFIG.apiUrl);
-    const versionEndpoint = `${baseUrl.origin}/system/versions/latest`;
+    if (!config.apiUrl) {
+         throw new Error("FM Access API URL är inte konfigurerat.");
+    }
+
+    // The version endpoint is NOT under the /v2 path.
+    const baseUrl = new URL(config.apiUrl);
+    const versionEndpoint = `${baseUrl.protocol}//${baseUrl.host}/system/versions/latest`;
     
-    console.log("Fetching Version ID from endpoint:", versionEndpoint);
+    console.log(`Fetching Version ID for tenant ${tenantId} from endpoint:`, versionEndpoint);
     
     const response = await fetch(versionEndpoint, { 
         headers: { 
             'Authorization': `Bearer ${token}`,
+            'X-Hdc-Tenant-Id': tenantId, // Use tenantId as X-Hdc-Tenant-Id
             'Content-Type': 'application/json'
         },
         cache: 'no-store'
@@ -91,22 +113,22 @@ const getVersionId = async (token: string): Promise<string> => {
 
     if (!response.ok) {
         const errorBody = await response.text();
-        throw new Error(`Could not fetch Version ID: ${response.status} - ${errorBody}`);
+        throw new Error(`Kunde inte hämta Version ID: ${response.status} - ${errorBody}`);
     }
 
     const data = await response.json();
     const versionId = data?.id;
     
     if (!versionId) {
-        throw new Error("Could not extract a valid system version ID from the API response.");
+        throw new Error("Kunde inte extrahera ett giltigt systemversions-ID från API-svaret.");
     }
     
-    versionCache = {
+    versionCache[tenantId] = {
         versionId: versionId,
         expiresAt: Date.now() + (5 * 60 * 1000) // Cache version ID for 5 minutes
     };
 
-    return versionCache.versionId;
+    return versionCache[tenantId].versionId;
 }
 
 
@@ -117,34 +139,37 @@ const getVersionId = async (token: string): Promise<string> => {
  */
 export async function fetchFmAccessDocuments(fmGuid: string): Promise<any[]> {
     if (!fmGuid) {
-        throw new Error("fmGuid is required to fetch documents from FM Access.");
+        throw new Error("fmGuid krävs för att hämta dokument från FM Access.");
     }
 
-    try {
-        const token = await getAuthToken();
-        const versionId = await getVersionId(token);
+    const config = getFmAccessConfig();
 
-        const documentsEndpoint = `${FM_ACCESS_CONFIG.apiUrl}/documents?fmGuid=${fmGuid}`;
+    try {
+        const token = await getAuthToken(config);
+        const versionId = await getVersionId(config, token);
+
+        const documentsEndpoint = `${config.apiUrl}/documents?fmGuid=${fmGuid}`;
         console.log(`Fetching documents from: ${documentsEndpoint} with versionId: ${versionId}`);
 
         const response = await fetch(documentsEndpoint, {
             headers: {
                 'Authorization': `Bearer ${token}`,
                 'X-Hdc-Version-Id': versionId,
+                'X-Hdc-Tenant-Id': config.tenantId,
                 'Content-Type': 'application/json'
             },
             cache: 'no-store'
         });
 
         const responseText = await response.text();
-        console.log('FM Access Raw Response:', responseText);
+        // console.log('FM Access Raw Response:', responseText);
 
         if (!response.ok) {
-            throw new Error(`Failed to fetch documents: ${response.status} - ${responseText}`);
+            throw new Error(`Misslyckades med att hämta dokument: ${response.status} - ${responseText}`);
         }
         
         if (!responseText) {
-            console.log('FM Access API returned an empty response.');
+            console.log('FM Access API returnerade ett tomt svar.');
             return [];
         }
 
@@ -152,26 +177,26 @@ export async function fetchFmAccessDocuments(fmGuid: string): Promise<any[]> {
         try {
             documents = JSON.parse(responseText);
         } catch (jsonError) {
-             console.error("Failed to parse JSON from FM Access:", jsonError);
-             throw new Error(`API returned invalid data that could not be parsed. Response body: ${responseText}`);
+             console.error("Misslyckades med att tolka JSON från FM Access:", jsonError);
+             throw new Error(`API:et returnerade ogiltig data som inte kunde tolkas. Svarskropp: ${responseText}`);
         }
 
         if (!Array.isArray(documents)) {
-             console.error("Parsed data from FM Access is not an array:", documents);
-             throw new Error('API did not return a valid list of documents.');
+             console.error("Data från FM Access är inte en array:", documents);
+             throw new Error('API:et returnerade inte en giltig lista med dokument.');
         }
         
         return documents.map((doc: any) => ({
              id: doc.id,
-             name: doc.fileName || 'Unnamed Document',
+             name: doc.fileName || 'Namnlöst dokument',
              category: doc.documentType?.name || 'Okategoriserad',
              date: doc.createdDate ? new Date(doc.createdDate).toLocaleDateString() : 'Okänt datum',
              url: doc.url,
         }));
 
     } catch (error) {
-        // Log the error and re-throw it to be caught by the calling component
-        console.error("Error in fetchFmAccessDocuments:", error);
+        // Logga felet och kasta det vidare för att fångas av anropande komponent
+        console.error("Fel i fetchFmAccessDocuments:", error);
         throw error;
     }
 }
@@ -179,17 +204,23 @@ export async function fetchFmAccessDocuments(fmGuid: string): Promise<any[]> {
 
 /**
  * Tests the connection to FM Access by trying to fetch a token.
+ * @param configOverride - Optional config to use for the test instead of the default.
  * @returns {Promise<boolean>} True if successful, otherwise throws an error.
  */
-export async function testFmAccessConnection(): Promise<boolean> {
+export async function testFmAccessConnection(configOverride?: FmAccessConfig): Promise<boolean> {
     // Invalidate cache to ensure a fresh login attempt
     tokenCache = { accessToken: '', expiresAt: 0 };
+    const config = configOverride || getFmAccessConfig();
     
     try {
-        const token = await getAuthToken();
+        const token = await getAuthToken(config);
+        // Additionally test if we can get a versionId
+        if (token) {
+            await getVersionId(config, token);
+        }
         return !!token;
     } catch (error) {
-        // The error from getAuthToken is descriptive enough, just re-throw it.
+        // The error from getAuthToken or getVersionId is descriptive enough, just re-throw it.
         throw error;
     }
 }
