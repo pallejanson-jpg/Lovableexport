@@ -16,9 +16,10 @@ interface NavigatorViewProps {
     onNodeClick: (node: any) => void;
     onShowMatrix: (node: any) => void;
     onShowDrawing: (url: string) => void;
+    expandedNodeId?: string | null;
 }
 
-const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix, onShowDrawing }: NavigatorViewProps) => {
+const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix, onShowDrawing, expandedNodeId }: NavigatorViewProps) => {
     const [forceOpen, setForceOpen] = useState<boolean | null>(null);
     const [viewing3D, setViewing3D] = useState<boolean>(false);
     const { toast } = useToast();
@@ -125,6 +126,7 @@ const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix, onShowD
                         onNodeClick={onNodeClick}
                         onActionClick={handleActionClick}
                         forceOpen={forceOpen}
+                        expandedNodeId={expandedNodeId}
                      />
                 ))
             ) : (
@@ -135,3 +137,5 @@ const NavigatorView = ({ treeData, isLoading, onNodeClick, onShowMatrix, onShowD
 };
 
 export default NavigatorView;
+
+    

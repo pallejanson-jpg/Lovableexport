@@ -64,6 +64,7 @@ export default function AppContent() {
     const [zoomTarget, setZoomTarget] = useState(null);
     const [drawingViewerUrl, setDrawingViewerUrl] = useState<string | null>(null);
     const [showingAssetGridFor, setShowingAssetGridFor] = useState<any>(null);
+    const [expandedNavigatorNode, setExpandedNavigatorNode] = useState<string | null>(null);
 
     const [navigatorTreeData, setNavigatorTreeData] = useState<any[]>([]);
     
@@ -352,6 +353,8 @@ export default function AppContent() {
                                 appConfigs={appConfigs}
                                 showingAssetGridFor={showingAssetGridFor}
                                 setShowingAssetGridFor={setShowingAssetGridFor}
+                                expandedNavigatorNode={expandedNavigatorNode}
+                                setExpandedNavigatorNode={setExpandedNavigatorNode}
                             />
                         </div>
                         <RightSidebar />
@@ -381,3 +384,5 @@ export default function AppContent() {
         </AppContext.Provider>
     );
 }
+
+    

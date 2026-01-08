@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useEffect } from 'react';
 import { 
     Building2, Layers, DoorOpen, Package, ChevronRight, 
     Table as TableIcon, Box, Cuboid, View, BarChart2 
@@ -9,22 +9,25 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { AppContext } from '@/context/AppContext';
 import { THEMES } from '@/lib/constants';
 
-const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: { 
+const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen, expandedNodeId }: { 
     node: any, 
     level?: number, 
     onNodeClick: (node: any) => void,
     onActionClick: (action: string, node: any) => void,
-    forceOpen: boolean | null 
+    forceOpen: boolean | null,
+    expandedNodeId?: string | null
 }) => {
-    const [isOpen, setIsOpen] = useState(level === 0 ? false : level < 1);
+    const [isOpen, setIsOpen] = useState(level < 1);
     const { theme } = useContext(AppContext);
     const t = THEMES[theme];
 
-    React.useEffect(() => {
+    useEffect(() => {
         if (forceOpen !== null) {
             setIsOpen(forceOpen);
+        } else if (expandedNodeId === node.fmGuid && level === 0) {
+            setIsOpen(true);
         }
-    }, [forceOpen]);
+    }, [forceOpen, expandedNodeId, node.fmGuid, level]);
 
     const getIcon = (objectType: number, category: string) => {
         if (category === 'Building') return Building2;
@@ -136,6 +139,7 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: {
                             onNodeClick={onNodeClick} 
                             onActionClick={onActionClick}
                             forceOpen={forceOpen}
+                            expandedNodeId={expandedNodeId}
                         />
                     ))}
                 </div>
@@ -145,3 +149,5 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: {
 };
 
 export default TreeNode;
+
+    

@@ -40,6 +40,8 @@ interface MainContentProps {
     appConfigs: Record<string, any>;
     showingAssetGridFor: any;
     setShowingAssetGridFor: (facility: any) => void;
+    expandedNavigatorNode: string | null;
+    setExpandedNavigatorNode: (nodeId: string | null) => void;
 }
 
 const MainContent: React.FC<MainContentProps> = ({
@@ -65,7 +67,9 @@ const MainContent: React.FC<MainContentProps> = ({
     setDrawingViewerUrl,
     appConfigs,
     showingAssetGridFor,
-    setShowingAssetGridFor
+    setShowingAssetGridFor,
+    expandedNavigatorNode,
+    setExpandedNavigatorNode
 }) => {
     const router = useRouter();
     const { toast } = useToast();
@@ -188,7 +192,7 @@ const MainContent: React.FC<MainContentProps> = ({
                 onClose={() => setSelectedFacility(null)}
                 onEdit={(f:any) => setEditingObject(f)}
                 onOpenMap={() => { setActiveApp('portfolio'); setViewMode('map'); setZoomTarget(selectedFacility.coordinates); setSelectedFacility(null); }}
-                onOpenNavigator={(f:any) => { setActiveApp('navigation'); setSelectedFacility(null); }}
+                onOpenNavigator={(f:any) => { setExpandedNavigatorNode(f.fmGuid); setActiveApp('navigation'); setSelectedFacility(null); }}
                 onOpen360={handleOpen360}
                 onShowAssets={setShowingAssetGridFor}
                 onShowRooms={openRoomList}
@@ -252,6 +256,7 @@ const MainContent: React.FC<MainContentProps> = ({
                 onNodeClick={handleNavigatorNodeClick}
                 onShowMatrix={(node) => setEditingObject(node)}
                 onShowDrawing={(url) => setDrawingViewerUrl(url)}
+                expandedNodeId={expandedNavigatorNode}
             />
         );
     }
@@ -273,3 +278,5 @@ const MainContent: React.FC<MainContentProps> = ({
 }
 
 export default MainContent;
+
+    
