@@ -133,6 +133,33 @@ const Header: React.FC<HeaderProps> = ({
             });
         }
     };
+    
+    const buildItemPath = (item: any) => {
+        if (!allData || allData.length === 0) return item.category || 'No category';
+
+        const pathParts: string[] = [];
+
+        if (item.category === 'Space' || item.category === 'Door' || item.objectType === 4) {
+            const building = allData.find(b => b.fmGuid === item.buildingFmGuid && b.category === 'Building');
+            const storey = allData.find(s => s.fmGuid === item.levelFmGuid && s.category === 'Building Storey');
+            const space = (item.category === 'Door' || item.objectType === 4) ? allData.find(sp => sp.fmGuid === item.inRoomFmGuid && sp.category === 'Space') : null;
+
+            if (building) pathParts.push(building.commonName || building.name);
+            if (storey) pathParts.push(storey.commonName || storey.name);
+            if (space) pathParts.push(space.commonName || space.name);
+        } else if (item.category === 'Building Storey') {
+             const building = allData.find(b => b.fmGuid === item.buildingFmGuid && b.category === 'Building');
+             if (building) pathParts.push(building.commonName || building.name);
+        }
+        
+        // Add the item's own category if the path is empty
+        if (pathParts.length === 0) {
+            return item.category || 'No category';
+        }
+
+        return pathParts.join(' / ');
+    };
+
 
     return (
         <>
@@ -171,7 +198,7 @@ const Header: React.FC<HeaderProps> = ({
                                             onClick={() => handleSearchResultClick(item)}
                                         >
                                             <p className={`font-medium text-sm ${t.text}`}>{item.commonName || item.name}</p>
-                                            <p className={`text-xs ${t.textSec}`}>{item.category || 'No category'}</p>
+                                            <p className={`text-xs ${t.textSec}`}>{buildItemPath(item)}</p>
                                         </li>
                                     ))}
                                 </ul>
