@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asset+ Viewer Host</title>
+    <style>
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #1a1a1a; }
+        #viewer-container { width: 100%; height: 100%; }
+        /* DevExpress Overrides for dark mode */
+        .dx-loadpanel-content { background-color: #2a2a2a; color: #fff; }
+        .dx-loadpanel-message { color: #fff; }
+        .dx-overlay-content { border: 1px solid #444; }
+    </style>
+    <!-- IMPORTANT: Load the vendor UMD file first -->
+    <script src="https://unpkg.com/devextreme@23.2.3/dist/js/dx.all.js"></script>
+    <script src="https://assetplus-dev-sdk.azureedge.net/assetplusviewer/2.5.1.0/assetplusviewer.umd.min.js"></script>
+
+</head>
+<body>
+    <div id="viewer-container"></div>
+    <!-- Load our custom logic script AFTER the vendor script -->
+    <script src="/vendor/assetplusviewer.js"></script>
+</body>
+</html>
