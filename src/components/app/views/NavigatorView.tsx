@@ -16,6 +16,7 @@ interface NavigatorViewProps {
     onNodeClick: (node: any) => void;
     onShowMatrix: (node: any) => void;
     onShowDrawing: (url: string) => void;
+    onCreateAsset: (node: any) => void;
 }
 
 const NavigatorView = ({ 
@@ -23,7 +24,8 @@ const NavigatorView = ({
     isLoading, 
     onNodeClick, 
     onShowMatrix, 
-    onShowDrawing, 
+    onShowDrawing,
+    onCreateAsset, 
 }: NavigatorViewProps) => {
     const [forceOpen, setForceOpen] = useState<boolean | null>(null);
     const { toast } = useToast();
@@ -33,6 +35,9 @@ const NavigatorView = ({
     const handleActionClick = async (action: string, node: any) => {
         console.log("Action:", action, "on node:", node.commonName);
         switch (action) {
+            case 'create_asset':
+                onCreateAsset(node);
+                break;
             case 'properties':
                 onShowMatrix(node);
                 break;

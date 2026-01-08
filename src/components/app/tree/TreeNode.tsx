@@ -2,7 +2,7 @@
 import React, { useState, useContext, useEffect } from 'react';
 import { 
     Building2, Layers, DoorOpen, Package, ChevronRight, 
-    Table as TableIcon, Box, Cuboid, View, BarChart2 
+    Table as TableIcon, Box, Cuboid, View, BarChart2, Plus
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -31,7 +31,7 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: {
         if (category === 'Building') return Building2;
         if (category === 'Building Storey') return Layers;
         if (category === 'Space') return DoorOpen;
-        if (objectType === 4) return Package; // Assets
+        if (objectType === 4 || category === 'Door') return Package; // Assets / Doors
         return Building2; // Default for Sites/Complexes
     }
     
@@ -39,11 +39,12 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: {
         if (category === 'Building') return 'text-blue-500';
         if (category === 'Building Storey') return 'text-amber-500';
         if (category === 'Space') return 'text-emerald-500';
-        if (objectType === 4) return 'text-purple-500';
+        if (objectType === 4 || category === 'Door') return 'text-purple-500';
         return t.textSec; // Default
     }
 
     const hasChildren = node.children && node.children.length > 0;
+    const isSpace = node.category === 'Space';
 
     const handleToggle = (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -83,6 +84,16 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: {
 
                 <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                     <TooltipProvider>
+                         {isSpace && (
+                             <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button variant="ghost" size="icon" className={`h-6 w-6 ${t.textSec} hover:text-green-400 hover:bg-zinc-800`} onClick={(e) => handleAction(e, 'create_asset')}>
+                                        <Plus size={14} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent><p>Create Asset</p></TooltipContent>
+                            </Tooltip>
+                         )}
                          <Tooltip>
                             <TooltipTrigger asChild>
                                 <Button variant="ghost" size="icon" className={`h-6 w-6 ${t.textSec} hover:text-cyan-400 hover:bg-zinc-800`} onClick={(e) => handleAction(e, 'insights')}>

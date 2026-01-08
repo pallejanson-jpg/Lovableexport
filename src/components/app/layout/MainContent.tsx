@@ -257,8 +257,9 @@ const MainContent: React.FC<MainContentProps> = ({
                     treeData={navigatorTreeData}
                     isLoading={isNavigatorLoading}
                     onNodeClick={handleNavigatorNodeClick}
-                    onShowMatrix={(node) => setEditingObject(node)}
-                    onShowDrawing={(url) => setDrawingViewerUrl(url)}
+                    onShowMatrix={setEditingObject}
+                    onShowDrawing={setDrawingViewerUrl}
+                    onCreateAsset={openCreateAsset}
                 />
             );
         }

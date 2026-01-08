@@ -1,16 +1,35 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AppButton as Button } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { Plus, Save, X as XIcon, Image as ImageIcon, UploadCloud } from 'lucide-react';
 
-const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {isOpen: boolean, onClose: ()=>void, facility: any, onSave: (data:any)=>void}) => {
+const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
+    isOpen: boolean, 
+    onClose: ()=>void, 
+    facility: any, 
+    onSave: (data:any)=>void
+}) => {
     const [formData, setFormData] = useState({
         designation: '',
         commonName: '',
-        objectType: '3', // Default to Space/Asset
-        buildingFmGuid: facility?.fmGuid || '',
+        objectType: '4', // Asset
+        buildingFmGuid: '',
+        levelFmGuid: '',
+        inRoomFmGuid: '',
     });
+
+    useEffect(() => {
+        if (facility) {
+             setFormData(prev => ({
+                ...prev,
+                buildingFmGuid: facility.buildingFmGuid || (facility.category === 'Building' ? facility.fmGuid : ''),
+                levelFmGuid: facility.levelFmGuid || (facility.category === 'Building Storey' ? facility.fmGuid : ''),
+                inRoomFmGuid: facility.category === 'Space' ? facility.fmGuid : '',
+            }));
+        }
+    }, [facility]);
+
 
     const [imagePreview, setImagePreview] = useState<string | null>(null);
 
@@ -94,6 +113,22 @@ const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {isOpen: boolea
                                     readOnly
                                 />
                             </div>
+                             {formData.levelFmGuid && <div>
+                                <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block">Level FmGuid (Från Våning)</label>
+                                <input 
+                                    className="w-full bg-zinc-950 border border-zinc-700 rounded p-2 text-sm font-mono text-zinc-500 outline-none transition-colors" 
+                                    value={formData.levelFmGuid}
+                                    readOnly
+                                />
+                            </div>}
+                             {formData.inRoomFmGuid && <div>
+                                <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block">In Room FmGuid (Från Rum)</label>
+                                <input 
+                                    className="w-full bg-zinc-950 border border-zinc-700 rounded p-2 text-sm font-mono text-zinc-500 outline-none transition-colors" 
+                                    value={formData.inRoomFmGuid}
+                                    readOnly
+                                />
+                            </div>}
                         </div>
                     </div>
                     
