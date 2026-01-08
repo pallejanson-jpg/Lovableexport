@@ -63,6 +63,7 @@ export default function AppContent() {
     const [aiAssistantType, setAiAssistantType] = useState<string | null>(null);
     const [zoomTarget, setZoomTarget] = useState(null);
     const [drawingViewerUrl, setDrawingViewerUrl] = useState<string | null>(null);
+    const [showingAssetGridFor, setShowingAssetGridFor] = useState<any>(null);
 
     const [navigatorTreeData, setNavigatorTreeData] = useState<any[]>([]);
     
@@ -117,10 +118,21 @@ export default function AppContent() {
         const buildings = items.filter(item => item.category === 'Building');
         const storeys = items.filter(item => item.category === 'Building Storey');
         const spaces = items.filter(item => item.category === 'Space');
+        const doors = items.filter(item => item.category === 'Door');
+
+        const doorMap = new Map();
+        doors.forEach(door => {
+            const parentRoomGuid = door.inRoomFmGuid;
+            if (!doorMap.has(parentRoomGuid)) {
+                doorMap.set(parentRoomGuid, []);
+            }
+            doorMap.get(parentRoomGuid).push(door);
+        });
 
         const spaceMap = new Map();
         spaces.forEach(space => {
-            spaceMap.set(space.fmGuid, { ...space, children: [] });
+            const children = doorMap.get(space.fmGuid) || [];
+            spaceMap.set(space.fmGuid, { ...space, children });
         });
         
         const storeyMap = new Map();
@@ -172,7 +184,8 @@ export default function AppContent() {
             const allObjects = await fetchAssetPlusData([
                 ["category", "=", "Building"], "or", 
                 ["category", "=", "Building Storey"], "or",
-                ["category", "=", "Space"]
+                ["category", "=", "Space"], "or",
+                ["category", "=", "Door"]
             ]);
             setAllData(allObjects); // Keep all data available for global search etc.
 
@@ -337,6 +350,8 @@ export default function AppContent() {
                                 isNavigatorLoading={isLoadingData}
                                 setDrawingViewerUrl={setDrawingViewerUrl}
                                 appConfigs={appConfigs}
+                                showingAssetGridFor={showingAssetGridFor}
+                                setShowingAssetGridFor={setShowingAssetGridFor}
                             />
                         </div>
                         <RightSidebar />

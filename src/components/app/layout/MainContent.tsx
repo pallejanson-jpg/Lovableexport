@@ -14,6 +14,7 @@ import { AppContext } from '@/context/AppContext';
 import XeokitViewer from '../views/XeokitViewer';
 import type { GroupedFacilities } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
+import AssetGridView from '../views/AssetGridView';
 
 interface MainContentProps {
     activeApp: string;
@@ -37,6 +38,8 @@ interface MainContentProps {
     isNavigatorLoading: boolean;
     setDrawingViewerUrl: (url: string) => void;
     appConfigs: Record<string, any>;
+    showingAssetGridFor: any;
+    setShowingAssetGridFor: (facility: any) => void;
 }
 
 const MainContent: React.FC<MainContentProps> = ({
@@ -60,7 +63,9 @@ const MainContent: React.FC<MainContentProps> = ({
     navigatorTreeData,
     isNavigatorLoading,
     setDrawingViewerUrl,
-    appConfigs
+    appConfigs,
+    showingAssetGridFor,
+    setShowingAssetGridFor
 }) => {
     const router = useRouter();
     const { toast } = useToast();
@@ -161,6 +166,15 @@ const MainContent: React.FC<MainContentProps> = ({
         </div>
     }
 
+    if (showingAssetGridFor) {
+        return (
+            <AssetGridView 
+                facility={showingAssetGridFor}
+                onClose={() => setShowingAssetGridFor(null)}
+                onEditObject={setEditingObject}
+            />
+        );
+    }
     if (activeApp === 'home') return renderHomePage();
     if (activeApp === 'insights') return <InsightsDashboard />;
     if (activeApp === 'xeokit_3d') {
@@ -176,7 +190,7 @@ const MainContent: React.FC<MainContentProps> = ({
                 onOpenMap={() => { setActiveApp('portfolio'); setViewMode('map'); setZoomTarget(selectedFacility.coordinates); setSelectedFacility(null); }}
                 onOpenNavigator={(f:any) => { setActiveApp('navigation'); setSelectedFacility(null); }}
                 onOpen360={handleOpen360}
-                onShowAssets={openAssetList}
+                onShowAssets={setShowingAssetGridFor}
                 onShowRooms={openRoomList}
                 onCreateAsset={openCreateAsset}
                 onShowDocs={openDocsPlus}
@@ -243,7 +257,7 @@ const MainContent: React.FC<MainContentProps> = ({
     }
 
     const currentAppConfig = appConfigs[activeApp];
-    if (currentAppConfig && currentAppConfig.openMode === 'internal' && currentAppConfig.url) {
+    if (currentAppConfig && currentAppConfig.openMode === 'internal' && currentApp.url) {
         return (
             <div className={`h-full w-full ${t.bg} flex flex-col`}>
                 <div className={`${t.bgSec} h-10 border-b ${t.border} flex items-center px-4 justify-between text-xs ${t.textSec}`}>
