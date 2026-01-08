@@ -36,7 +36,7 @@ const ObjectPropertyEditor = ({ object, setObject }: { object: any, setObject: (
     return (
         <div className="flex flex-col md:flex-row min-h-0 gap-6">
             {/* Properties List */}
-            <div className={`w-full ${isSpace ? '' : 'md:w-2/3'} flex flex-col gap-4`}>
+            <div className="flex-1 flex flex-col gap-4">
                  <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={16}/>
                     <input 
