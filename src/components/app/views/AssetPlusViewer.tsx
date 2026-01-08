@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Loader2, AlertTriangle } from 'lucide-react';
+import { X, Loader2, AlertTriangle, Cuboid, List } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { useToast } from '@/hooks/use-toast';
 import { ASSET_PLUS_CONFIG } from '@/lib/asset-plus-config';
