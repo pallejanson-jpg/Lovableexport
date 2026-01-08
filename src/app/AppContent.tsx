@@ -65,6 +65,7 @@ export default function AppContent() {
     const [zoomTarget, setZoomTarget] = useState(null);
     const [drawingViewerUrl, setDrawingViewerUrl] = useState<string | null>(null);
     const [showingAssetGridFor, setShowingAssetGridFor] = useState<any>(null);
+    const [showingSpaceGridFor, setShowingSpaceGridFor] = useState<any>(null);
     const assetPlusViewerRef = useRef<AssetPlusViewerRef>(null);
 
     const [navigatorTreeData, setNavigatorTreeData] = useState<any[]>([]);
@@ -108,7 +109,6 @@ export default function AppContent() {
     const [facilities, setFacilities] = useState<any[]>([]);
     const [groupedFacilities, setGroupedFacilities] = useState<GroupedFacilities>({});
     const [isAssetListOpen, setIsAssetListOpen] = useState(false);
-    const [isRoomListOpen, setIsRoomListOpen] = useState(false);
     const [isDocsPlusOpen, setIsDocsPlusOpen] = useState(false);
     const [isCreateAssetOpen, setIsCreateAssetOpen] = useState(false);
     const [modalFacility, setModalFacility] = useState<any>(null);
@@ -305,7 +305,6 @@ export default function AppContent() {
     };
     
     const openAssetList = (facility: any) => { setModalFacility(facility); setIsAssetListOpen(true); }
-    const openRoomList = (facility: any) => { setModalFacility(facility); setIsRoomListOpen(true); }
     const openCreateAsset = (facility: any) => { setModalFacility(facility); setIsCreateAssetOpen(true); }
     const openDocsPlus = (facility: any) => { setModalFacility(facility); setIsDocsPlusOpen(true); }
     
@@ -369,7 +368,7 @@ export default function AppContent() {
                                 setEditingObject={setEditingObject}
                                 setZoomTarget={setZoomTarget}
                                 openAssetList={openAssetList}
-                                openRoomList={openRoomList}
+                                openRoomList={setShowingSpaceGridFor}
                                 openCreateAsset={openCreateAsset}
                                 openDocsPlus={openDocsPlus}
                                 openNavigatorOverlay={openNavigatorOverlay}
@@ -383,6 +382,8 @@ export default function AppContent() {
                                 appConfigs={appConfigs}
                                 showingAssetGridFor={showingAssetGridFor}
                                 setShowingAssetGridFor={setShowingAssetGridFor}
+                                showingSpaceGridFor={showingSpaceGridFor}
+                                setShowingSpaceGridFor={setShowingSpaceGridFor}
                                 assetPlusViewerRef={assetPlusViewerRef}
                             />
                         </div>
@@ -405,7 +406,6 @@ export default function AppContent() {
                 {editingObject && <ObjectEditModal isOpen={!!editingObject} onClose={() => setEditingObject(null)} object={editingObject} onSave={handleSaveObject} />}
                 <AiAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} initialAssistant={aiAssistantType} allData={allData} />
                 {modalFacility && <AssetListModal isOpen={isAssetListOpen} onClose={() => setIsAssetListOpen(false)} facility={modalFacility} onSelectAsset={handleSelectObjectInViewer} />}
-                {modalFacility && <SpaceListModal isOpen={isRoomListOpen} onClose={() => setIsRoomListOpen(false)} facility={modalFacility} onSelectSpace={handleSelectObjectInViewer} />}
                 {modalFacility && <CreateAssetModal isOpen={isCreateAssetOpen} onClose={() => setIsCreateAssetOpen(false)} facility={modalFacility} onSave={handleCreateAsset} />}
                 {modalFacility && <DocsPlusModal isOpen={isDocsPlusOpen} onClose={() => setIsDocsPlusOpen(false)} facility={modalFacility} />}
                 {drawingViewerUrl && <PdfViewerModal url={drawingViewerUrl} onClose={() => setDrawingViewerUrl(null)} />}

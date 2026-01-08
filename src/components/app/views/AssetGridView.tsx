@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useMemo, useContext } from 'react';
-import { Loader2, Package, Search, ArrowDown, ArrowUp, X, Edit2 } from 'lucide-react';
+import { Loader2, Package, Search, ArrowDown, ArrowUp, X, Table } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { fetchAssetPlusData } from '@/services/asset-plus-service';
@@ -161,8 +161,8 @@ const AssetGridView: React.FC<AssetGridViewProps> = ({ facility, onClose, onEdit
                                         <td className="p-3 text-zinc-400 truncate">{getPropertyValue(asset, 'levelCommonName')}</td>
                                         <td className="p-3 text-zinc-400 truncate">{getPropertyValue(asset, 'roomName')}</td>
                                         <td className="p-3 text-center">
-                                            <AppButton variant="ghost" onClick={() => onEditObject(asset)} className="h-7 w-7 p-0" title="Redigera">
-                                                <Edit2 size={14} />
+                                            <AppButton variant="ghost" onClick={() => onEditObject(asset)} className="h-7 w-7 p-0" title="Show Properties">
+                                                <Table size={14} />
                                             </AppButton>
                                         </td>
                                     </tr>

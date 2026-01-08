@@ -15,6 +15,7 @@ import AssetPlusViewer from '../views/AssetPlusViewer';
 import type { GroupedFacilities } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import AssetGridView from '../views/AssetGridView';
+import SpaceGridView from '../views/SpaceGridView';
 import type { AssetPlusViewerRef } from '../views/AssetPlusViewer';
 
 
@@ -43,6 +44,8 @@ interface MainContentProps {
     appConfigs: Record<string, any>;
     showingAssetGridFor: any;
     setShowingAssetGridFor: (facility: any) => void;
+    showingSpaceGridFor: any;
+    setShowingSpaceGridFor: (facility: any) => void;
     assetPlusViewerRef: React.RefObject<AssetPlusViewerRef>;
 }
 
@@ -71,6 +74,8 @@ const MainContent: React.FC<MainContentProps> = ({
     appConfigs,
     showingAssetGridFor,
     setShowingAssetGridFor,
+    showingSpaceGridFor,
+    setShowingSpaceGridFor,
     assetPlusViewerRef
 }) => {
     const router = useRouter();
@@ -185,6 +190,15 @@ const MainContent: React.FC<MainContentProps> = ({
                 />
             );
         }
+         if (showingSpaceGridFor) {
+            return (
+                <SpaceGridView 
+                    facility={showingSpaceGridFor}
+                    onClose={() => setShowingSpaceGridFor(null)}
+                    onEditObject={setEditingObject}
+                />
+            );
+        }
         if (activeApp === 'home' && !selectedFacility) return renderHomePage();
         if (activeApp === 'insights' && !selectedFacility) return <InsightsDashboard />;
         
@@ -198,7 +212,7 @@ const MainContent: React.FC<MainContentProps> = ({
                     onOpenNavigator={openNavigatorOverlay}
                     onOpen360={handleOpen360}
                     onShowAssets={setShowingAssetGridFor}
-                    onShowRooms={openRoomList}
+                    onShowRooms={setShowingSpaceGridFor}
                     onCreateAsset={openCreateAsset}
                     onShowDocs={openDocsPlus}
                 />

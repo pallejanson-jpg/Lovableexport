@@ -55,6 +55,12 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: {
         e.stopPropagation();
         onNodeClick(node);
     };
+    
+    const handleContextMenu = (e: React.MouseEvent) => {
+        e.preventDefault();
+        // Future: Here you would open a custom context menu
+        console.log("Context menu triggered for:", node.commonName);
+    };
 
     const handleAction = (e: React.MouseEvent, action: string) => {
         e.stopPropagation();
@@ -66,7 +72,7 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: {
     const nodeName = node.commonName || node.name || 'Unnamed';
 
     return (
-        <div className="select-none">
+        <div className="select-none" onContextMenu={handleContextMenu}>
             <div
                 className={`group flex items-center gap-2 p-2 rounded-md ${t.hover} transition-colors cursor-pointer`}
                 style={{ paddingLeft: `${level * 16 + (hasChildren ? 0 : 24)}px` }}
@@ -148,7 +154,7 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: {
                             onNodeClick={onNodeClick} 
                             onActionClick={onActionClick}
                             forceOpen={forceOpen}
-                        />
+                         />
                     ))}
                 </div>
             )}
