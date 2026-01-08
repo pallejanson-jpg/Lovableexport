@@ -4,7 +4,6 @@
 type FmAccessConfig = {
     tokenUrl: string;
     apiUrl: string;
-    systemInfoUrl: string; // Added for clarity
     clientId: string;
     username: string;
     password: string;
@@ -22,13 +21,29 @@ const getFmAccessConfig = (): FmAccessConfig => {
     return {
         tokenUrl: process.env.NEXT_PUBLIC_FMACCESS_TOKEN_URL || '',
         apiUrl: process.env.NEXT_PUBLIC_FMACCESS_API_URL || '',
-        systemInfoUrl: process.env.NEXT_PUBLIC_FMACCESS_SYSTEMINFO_URL || '',
         clientId: process.env.NEXT_PUBLIC_FMACCESS_CLIENT_ID || '',
         username: process.env.NEXT_PUBLIC_FMACCESS_USERNAME || '',
         password: process.env.NEXT_PUBLIC_FMACCESS_PASSWORD || '',
         tenantId: process.env.NEXT_PUBLIC_FMACCESS_TENANT_ID || ''
     };
 };
+
+const getSystemInfoUrl = (apiUrl: string): string => {
+    if (!apiUrl) return '';
+    try {
+        // Example apiUrl: https://swg-demo.bim.cloud/api/v2
+        // We want: https://swg-demo.bim.cloud/api/systeminfo/json
+        const url = new URL(apiUrl);
+        // Go up one level from /api/v2 to /api/
+        const basePath = url.pathname.substring(0, url.pathname.lastIndexOf('/'));
+        url.pathname = `${basePath}/systeminfo/json`;
+        return url.href;
+    } catch (e) {
+        console.error("Could not derive system info URL from API URL:", apiUrl);
+        return '';
+    }
+}
+
 
 let tokenCache = {
     accessToken: '',
@@ -93,16 +108,15 @@ const getVersionId = async (config: FmAccessConfig, token: string): Promise<stri
     if (versionCache[tenantId] && Date.now() < versionCache[tenantId].expiresAt) {
         return versionCache[tenantId].versionId;
     }
-
-    if (!config.systemInfoUrl) {
-         throw new Error("FM Access System Info URL är inte konfigurerat.");
+    
+    const systemInfoUrl = getSystemInfoUrl(config.apiUrl);
+    if (!systemInfoUrl) {
+         throw new Error("Kunde inte härleda System Info URL från API URL. Kontrollera att API URL är korrekt.");
     }
 
-    const versionEndpoint = config.systemInfoUrl;
+    console.log(`Fetching Version ID for tenant ${tenantId} from endpoint:`, systemInfoUrl);
     
-    console.log(`Fetching Version ID for tenant ${tenantId} from endpoint:`, versionEndpoint);
-    
-    const response = await fetch(versionEndpoint, { 
+    const response = await fetch(systemInfoUrl, { 
         headers: { 
             'Authorization': `Bearer ${token}`,
             'X-Hdc-Tenant-Id': tenantId,
@@ -208,12 +222,15 @@ export async function fetchFmAccessDocuments(fmGuid: string): Promise<any[]> {
  * @param configOverride - Optional config to use for the test instead of the default.
  * @returns {Promise<boolean>} True if successful, otherwise throws an error.
  */
-export async function testFmAccessConnection(configOverride?: FmAccessConfig): Promise<boolean> {
+export async function testFmAccessConnection(configOverride?: Partial<FmAccessConfig>): Promise<boolean> {
     // Invalidate cache to ensure a fresh login attempt
     tokenCache = { accessToken: '', expiresAt: 0 };
     versionCache = {}; // Also clear version cache
-    const config = configOverride || getFmAccessConfig();
     
+    // Merge provided config with defaults
+    const defaultConfig = getFmAccessConfig();
+    const config: FmAccessConfig = { ...defaultConfig, ...configOverride };
+
     try {
         const token = await getAuthToken(config);
         // Additionally test if we can get a versionId, which validates the token and tenant ID.
