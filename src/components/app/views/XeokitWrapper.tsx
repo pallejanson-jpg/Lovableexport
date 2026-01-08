@@ -21,8 +21,6 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
             return;
         }
 
-        const canvas = canvasRef.current;
-
         // --- INITIALIZATION ---
         // Initialize the viewer and loader only if they don't already exist.
         if (!viewer) {
@@ -30,6 +28,9 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
                 canvasId: "xeokit-canvas",
                 transparent: true,
             });
+        }
+        
+        if (!xktLoader) {
             xktLoader = new XKTLoaderPlugin(viewer);
         }
         // --- END INITIALIZATION ---
@@ -62,8 +63,12 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
             }
 
             try {
-                const modelPromises = models.map(model => loader.load(model));
+                // IMPORTANT FIX: Use .map() to extract just the 'src' URL from each model object.
+                // The loader expects an array of strings (URLs), not an array of objects.
+                const modelSrcs = models.map(model => model.src);
+                const modelPromises = modelSrcs.map(src => loader.load(src));
                 await Promise.all(modelPromises);
+
             } catch (e: any) {
                 console.error("Error loading XKT models:", e);
                 setError(e.message || "An unknown error occurred while loading models.");
@@ -81,8 +86,6 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
             if (xktLoader) {
                 xktLoader.off(listener);
             }
-            // Optional: If you want to clear models when the component unmounts
-            // viewer?.scene.clear();
         };
     }, [models]); // Rerun effect ONLY if the list of models changes.
 
