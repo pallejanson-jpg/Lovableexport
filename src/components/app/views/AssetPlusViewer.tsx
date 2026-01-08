@@ -7,7 +7,7 @@ import { ASSET_PLUS_CONFIG } from '@/lib/asset-plus-config';
 import { getAssetPlusToken } from '@/services/asset-plus-service';
 
 declare global {
-  function initAssetViewer(
+  function assetplusviewer(
     baseUrl: string,
     apiKey: string,
     getAccessTokenCallback: () => Promise<string>,
@@ -24,6 +24,7 @@ declare global {
     annotationLeftOffset: number | undefined
   ): Promise<any>;
 }
+
 
 export type AssetPlusViewerRef = {
   selectFmGuid: (fmGuid: string) => void;
@@ -43,9 +44,10 @@ const AssetPlusViewer = React.forwardRef<AssetPlusViewerRef, AssetPlusViewerProp
 
     useEffect(() => {
         let isMounted = true;
+        let viewer: any = null;
 
         const initializeViewer = async () => {
-            if (typeof window.initAssetViewer === 'undefined') {
+            if (typeof window.assetplusviewer === 'undefined') {
                 setError('Asset+ viewer script not loaded.');
                 setLoading(false);
                 return;
@@ -59,7 +61,7 @@ const AssetPlusViewer = React.forwardRef<AssetPlusViewerRef, AssetPlusViewerProp
 
             try {
                 setLoading(true);
-                const viewer = await initAssetViewer(
+                viewer = await assetplusviewer(
                     ASSET_PLUS_CONFIG.apiUrl,
                     ASSET_PLUS_CONFIG.subscriptionKey,
                     async () => getAssetPlusToken(), // Callback to get token
@@ -74,9 +76,9 @@ const AssetPlusViewer = React.forwardRef<AssetPlusViewerRef, AssetPlusViewerProp
                     },
                     undefined, // isItemIdEditableCallback
                     async (fmGuid) => true, // isFmGuidEditableCallback
-                    (model) => true, // additionalDefaultPredicate
+                    (model) => (model?.name || "").toLowerCase().startsWith("a"),
                     [], // externalCustomObjectContextMenuItems
-                    135, -45, 0, 0 // angles and offsets
+                    undefined, undefined, undefined, undefined
                 );
                 
                 if (isMounted) {
@@ -100,8 +102,6 @@ const AssetPlusViewer = React.forwardRef<AssetPlusViewerRef, AssetPlusViewerProp
         return () => {
             isMounted = false;
             if (viewerRef.current) {
-                // The library might have a destroy method, but it's not documented.
-                // Clearing the container is a safe bet.
                 const container = document.getElementById('AssetPlusViewer');
                 if (container) container.innerHTML = '';
                 viewerRef.current = null;
