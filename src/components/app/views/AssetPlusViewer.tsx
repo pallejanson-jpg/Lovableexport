@@ -22,7 +22,7 @@ declare global {
     verticalAngle: number | undefined,
     annotationTopOffset: number | undefined,
     annotationLeftOffset: number | undefined
-  ): Promise<any>; // Returns the viewer component
+  ): Promise<any>;
 }
 
 export type AssetPlusViewerRef = {
@@ -38,6 +38,7 @@ const AssetPlusViewer = React.forwardRef<AssetPlusViewerRef, AssetPlusViewerProp
     const { toast } = useToast();
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [loadingMessage, setLoadingMessage] = useState('Initializing Asset+ Viewer...');
     const viewerRef = useRef<any>(null);
 
     useEffect(() => {
@@ -58,7 +59,7 @@ const AssetPlusViewer = React.forwardRef<AssetPlusViewerRef, AssetPlusViewerProp
 
             try {
                 setLoading(true);
-                const viewer = await window.initAssetViewer(
+                const viewer = await initAssetViewer(
                     ASSET_PLUS_CONFIG.apiUrl,
                     ASSET_PLUS_CONFIG.subscriptionKey,
                     async () => getAssetPlusToken(), // Callback to get token
@@ -71,7 +72,7 @@ const AssetPlusViewer = React.forwardRef<AssetPlusViewerRef, AssetPlusViewerProp
                              toast({ title: 'Models Loaded', description: '3D-viewer is ready.' });
                         }
                     },
-                    async (itemId) => true, // isItemIdEditableCallback
+                    undefined, // isItemIdEditableCallback
                     async (fmGuid) => true, // isFmGuidEditableCallback
                     (model) => true, // additionalDefaultPredicate
                     [], // externalCustomObjectContextMenuItems
@@ -80,7 +81,7 @@ const AssetPlusViewer = React.forwardRef<AssetPlusViewerRef, AssetPlusViewerProp
                 
                 if (isMounted) {
                     viewerRef.current = viewer;
-                    // Once the viewer is initialized, tell it which models to load.
+                    setLoadingMessage(`Loading models for ${facility.fmGuid}...`);
                     toast({ title: 'Loading 3D Models...', description: `Initializing viewer for FMGUID: ${facility.fmGuid}` });
                     await viewer.setAvailableModelsByFmGuid(facility.fmGuid);
                 }
@@ -129,11 +130,11 @@ const AssetPlusViewer = React.forwardRef<AssetPlusViewerRef, AssetPlusViewerProp
                     <p className="mt-2 text-center">{error}</p>
                 </div>
             )}
-             <div id="AssetPlusViewer" style={{ width: '100%', height: '100%', display: 'flex', flex: '1 0 auto', backgroundImage: 'radial-gradient(90% 100% at center top, rgb(236, 236, 236), rgb(42, 42, 50))' }}>
+             <div id="AssetPlusViewer" style={{ width: '100%', height: '100%', display: 'flex', flex: '1 0 auto', backgroundImage: 'radial-gradient(90% 100% at center top, rgb(236, 236, 236), rgb(42, 42, 50));' }}>
                 {loading && !error && (
                      <div className="absolute inset-0 z-10 flex flex-col items-center justify-center text-white bg-black/30 gap-3">
                         <Loader2 className="animate-spin" size={32} />
-                        <span>Initializing Asset+ Viewer...</span>
+                        <span>{loadingMessage}</span>
                     </div>
                 )}
             </div>
