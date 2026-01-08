@@ -143,7 +143,7 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
     return (
         <>
             <div className={`fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-                <div className="bg-zinc-900 border border-zinc-800 w-full max-w-5xl rounded-2xl flex flex-col max-h-[85vh] shadow-2xl text-white">
+                <div className="bg-zinc-900 border border-zinc-800 w-4/5 rounded-2xl flex flex-col max-h-[85vh] shadow-2xl text-white">
                     <div className="p-4 border-b border-zinc-800 flex flex-col sm:flex-row justify-between items-center shrink-0 gap-2">
                         <h2 className="text-lg font-bold flex items-center gap-3"><DoorClosed size={18} className="text-orange-500"/>Utrymmen för {facility?.name}</h2>
                         <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -240,3 +240,5 @@ const SpaceListModal = ({ isOpen, onClose, facility }: {isOpen:boolean, onClose:
 };
 
 export default SpaceListModal;
+
+    
