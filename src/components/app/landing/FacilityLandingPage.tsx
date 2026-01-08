@@ -9,11 +9,17 @@ import { AppContext } from '@/context/AppContext';
 import ObjectPropertyEditor from './ObjectPropertyEditor';
 import XeokitViewer from '../views/XeokitViewer';
 
-const KpiCard = ({ title, value, icon: Icon }: {title:string, value: string | number, icon: React.ElementType}) => {
+const KpiCard = ({ title, value, icon: Icon, onClick }: { title: string, value: string | number, icon: React.ElementType, onClick?: () => void }) => {
     const { theme } = React.useContext(AppContext);
     const t = THEMES[theme];
+    const Wrapper = onClick ? 'button' : 'div';
+    const wrapperProps = onClick ? { onClick } : {};
+
     return (
-        <div className={`${t.card} border ${t.border} rounded-lg p-4 h-full flex flex-col justify-between`}>
+        <Wrapper
+            {...wrapperProps}
+            className={`${t.card} border ${t.border} rounded-lg p-4 h-full flex flex-col justify-between text-left transition-all ${onClick ? `hover:border-blue-500/50 hover:bg-zinc-800/50` : ''}`}
+        >
             <div>
                 <div className={`flex items-center gap-2 ${t.textSec} text-xs uppercase font-bold`}>
                     <Icon size={14} />
@@ -21,9 +27,10 @@ const KpiCard = ({ title, value, icon: Icon }: {title:string, value: string | nu
                 </div>
                 <p className={`text-2xl font-bold ${t.text} mt-1`}>{value}</p>
             </div>
-        </div>
+        </Wrapper>
     );
 };
+
 
 const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onShowRooms, onOpen360, onToggle3D, onShowDocs }: {
     facility:any, 
@@ -46,11 +53,11 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
             <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}>Snabbåtgärder</h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 text-xs">
                 {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={() => onShowAssets(facility)} className="!justify-start sm:!justify-center gap-2"><Package size={14}/> Assets</AppButton>}
-                {isBuilding && <AppButton variant="ghost" onClick={() => onShowRooms(facility)} className="!justify-start sm:!justify-center gap-2"><DoorClosed size={14}/> Rum</AppButton>}
+                {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={() => onShowRooms(facility)} className="!justify-start sm:!justify-center gap-2"><DoorClosed size={14}/> Rum</AppButton>}
                 {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={onOpenMap} className="!justify-start sm:!justify-center gap-2"><Globe size={14}/> Karta</AppButton>}
                 <AppButton variant="ghost" onClick={() => onShowDocs(facility)} className="!justify-start sm:!justify-center gap-2"><FileText size={14}/> Docs+</AppButton>
                 <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)} className="!justify-start sm:!justify-center gap-2"><Network size={14}/> Navigator</AppButton>
-                {isBuilding && <AppButton variant="ghost" onClick={onToggle3D} className="!justify-start sm:!justify-center gap-2"><Cuboid size={14}/> 3D</AppButton>}
+                {isBuilding && <AppButton variant="ghost" onClick={onToggle3D} className="!justify-start sm!justify-center gap-2"><Cuboid size={14}/> 3D</AppButton>}
                 {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={() => onOpen360(facility.siteId)} className="!justify-start sm:!justify-center gap-2"><View size={14}/> 360+</AppButton>}
             </div>
         </div>
@@ -198,7 +205,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                                     <div>
                                         <label className={`text-[10px] uppercase font-bold text-zinc-400`}>{isBuilding ? 'Adress' : 'Beteckning'}</label>
                                          {isEditing ? (
-                                            <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.designation || editableFacility.address || ''} onChange={e => handlePropertyChange(isBuilding ? 'address' : 'designation', e.target.value)} />
+                                            <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.designation || (isBuilding ? editableFacility.address : '-') || ''} onChange={e => handlePropertyChange(isBuilding ? 'address' : 'designation', e.target.value)} />
                                         ) : <p className={`font-medium text-white truncate`}>{editableFacility.designation || (isBuilding ? editableFacility.address : '-')}</p>}
                                     </div>
                                      <div>
@@ -236,7 +243,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                                 <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}><BarChart size={16} className="text-green-500"/> Nyckeltal</h3>
                                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                                      {isBuilding && <KpiCard title="Våningar" value={kpis.floors} icon={Layers} />}
-                                     {(isBuilding || isStorey) && <KpiCard title="Rum" value={kpis.rooms} icon={DoorOpen} />}
+                                     {(isBuilding || isStorey) && <KpiCard title="Rum" value={kpis.rooms} icon={DoorOpen} onClick={() => onShowRooms(facility)} />}
                                      {isSpace && <KpiCard title="Energy per sqm" value={`${kpis.energyPerSqm} kWh/m²`} icon={Zap} />}
                                      <KpiCard title="Area (NTA)" value={`${kpis.area.toFixed(2)} m²`} icon={LayoutGrid} />
                                      <KpiCard title="Area (Atemp)" value={`${kpis.atemp} m²`} icon={LayoutGrid} />
@@ -281,5 +288,3 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 };
 
 export default FacilityLandingPage;
-
-    
