@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useCallback, useContext, useMemo } from 'react';
-import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers, Save, FileText, UploadCloud, DoorOpen, Zap } from 'lucide-react';
+import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers, Save, FileText, UploadCloud, DoorOpen, Zap, Table } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { Button } from '@/components/ui/button';
@@ -81,7 +81,6 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     const t = THEMES[theme];
     const [isEditing, setIsEditing] = useState(false);
     const [editableFacility, setEditableFacility] = useState(facility);
-    const imagePreview = editableFacility?.image || facility?.image || null;
 
 
     const isBuilding = facility.category === 'Building';
@@ -157,7 +156,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     
     const title = editableFacility.commonName || editableFacility.name || 'Unnamed Object';
     const subTitle = editableFacility.designation || (isBuilding ? editableFacility.address : 'No Designation') || facility.category || 'No Category';
-    const heroImage = imagePreview || (isSpace ? 'https://images.unsplash.com/photo-1611048264355-27a69db69042?q=80&w=1600' : 'https://images.unsplash.com/photo-1515263487990-61b07816b324?q=80&w=1600');
+    const heroImage = editableFacility.image || (isSpace ? 'https://images.unsplash.com/photo-1611048264355-27a69db69042?q=80&w=1600' : 'https://images.unsplash.com/photo-1515263487990-61b07816b324?q=80&w=1600');
 
 
     return (
@@ -189,8 +188,10 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                     <div className="space-y-6 mt-8">
                         <div className="bg-zinc-900 w-full border border-zinc-700 rounded-xl p-4 sm:p-6">
                             <div className="flex justify-between items-center mb-4">
-                                <h3 className={`text-base font-bold flex items-center gap-2 text-white`}><Info size={16} className="text-blue-500"/> {isEditing ? "Redigera Grundinformation" : "Grundinformation"}</h3>
-                                {!isEditing && <AppButton variant="ghost" onClick={() => onEdit(facility)}><Edit3 size={14}/></AppButton>}
+                                <h3 className={`text-base font-bold flex items-center gap-2 text-white`}><Info size={16} className="text-blue-500"/> Grundinformation</h3>
+                                <AppButton variant="ghost" onClick={() => onEdit(facility)} title="Visa alla egenskaper">
+                                    <Table size={16}/>
+                                </AppButton>
                             </div>
                             <div className="space-y-4 text-xs">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6">
