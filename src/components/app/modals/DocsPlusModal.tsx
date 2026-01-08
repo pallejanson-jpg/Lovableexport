@@ -22,12 +22,20 @@ const DocsPlusModal = ({ isOpen, onClose, facility }: { isOpen: boolean, onClose
                 try {
                     const docs = await fetchFmAccessDocuments(facility.fmGuid);
                     setDocuments(docs);
+                    if (docs.length === 0) {
+                         // Optional: inform the user if no documents were found, but it's not an error.
+                        toast({
+                            title: 'Inga dokument',
+                            description: 'Inga dokument hittades för det valda objektet.',
+                        });
+                    }
                 } catch (e: any) {
-                    setError('Kunde inte hämta dokument från FM Access.');
+                    const errorMessage = 'Kunde inte hämta dokument från FM Access.';
+                    setError(errorMessage);
                     toast({
                         variant: 'destructive',
                         title: 'Hämtning av dokument misslyckades',
-                        description: e.message || 'Ett okänt fel inträffade.',
+                        description: e.message || errorMessage,
                     });
                 } finally {
                     setLoading(false);
@@ -59,6 +67,62 @@ const DocsPlusModal = ({ isOpen, onClose, facility }: { isOpen: boolean, onClose
         }
     };
 
+    const renderContent = () => {
+        if (loading) {
+            return (
+                <div className="flex items-center justify-center h-full text-zinc-500 gap-2 p-10">
+                    <Loader2 className="animate-spin" /> Laddar dokument...
+                </div>
+            );
+        }
+        if (error) {
+            return (
+                <div className="flex flex-col items-center justify-center h-full text-red-500 gap-3 p-10">
+                    <ServerCrash size={40} />
+                    <p className="font-bold">Ett fel inträffade</p>
+                    <p className="text-sm text-center max-w-sm">{error}</p>
+                </div>
+            );
+        }
+        if (documents.length === 0) {
+            return (
+                 <div className="flex flex-col items-center justify-center h-full text-zinc-500 gap-3 p-10">
+                    <File size={40} className="opacity-50" />
+                    <p className="font-bold text-base">Inga dokument hittades</p>
+                    <p className="text-sm text-center max-w-sm">Det finns inga dokument kopplade till detta objekt i FM Access.</p>
+                </div>
+            );
+        }
+        return (
+            <table className="w-full text-left text-sm table-auto">
+                <thead className="sticky top-0 bg-zinc-900/80 backdrop-blur-sm">
+                    <tr className="border-b border-zinc-800">
+                        <th className="p-3 font-semibold text-zinc-400 w-12"></th>
+                        <th className="p-3 font-semibold text-zinc-400">Namn</th>
+                        <th className="p-3 font-semibold text-zinc-400">Kategori</th>
+                        <th className="p-3 font-semibold text-zinc-400">Datum</th>
+                        <th className="p-3 w-20"></th>
+                    </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-800">
+                    {documents.map(doc => (
+                        <tr key={doc.id} className="hover:bg-zinc-800/50">
+                            <td className="p-3 text-center">{getFileIcon(doc.category)}</td>
+                            <td className="p-3 font-medium truncate">{doc.name}</td>
+                            <td className="p-3 text-zinc-400 truncate">{doc.category}</td>
+                            <td className="p-3 text-zinc-500 font-mono text-xs">{doc.date}</td>
+                            <td className="p-3 text-right">
+                                <AppButton onClick={() => handleViewClick(doc)} variant="ghost" className="h-7 w-7 p-0" title="Öppna dokument">
+                                    {doc.name.toLowerCase().endsWith('.pdf') ? <Eye size={14} /> : <ExternalLink size={14} />}
+                                </AppButton>
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        );
+    };
+
 
     return (
         <>
@@ -72,50 +136,7 @@ const DocsPlusModal = ({ isOpen, onClose, facility }: { isOpen: boolean, onClose
                         <AppButton onClick={onClose} variant="ghost" className="h-8 w-8 p-0"><XIcon size={20} /></AppButton>
                     </div>
                     <div className="flex-1 overflow-auto">
-                        {loading ? (
-                            <div className="flex items-center justify-center h-full text-zinc-500 gap-2 p-10">
-                                <Loader2 className="animate-spin" /> Laddar dokument...
-                            </div>
-                        ) : error ? (
-                            <div className="flex flex-col items-center justify-center h-full text-red-500 gap-3 p-10">
-                                <ServerCrash size={40} />
-                                <p className="font-bold">Ett fel inträffade</p>
-                                <p className="text-sm text-center max-w-sm">{error}</p>
-                            </div>
-                        ) : documents.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center h-full text-zinc-500 gap-3 p-10">
-                                <File size={40} className="opacity-50" />
-                                <p className="font-bold text-base">Inga dokument hittades</p>
-                                <p className="text-sm text-center max-w-sm">Det finns inga dokument kopplade till denna byggnad i FM Access.</p>
-                            </div>
-                        ) : (
-                            <table className="w-full text-left text-sm table-auto">
-                                <thead className="sticky top-0 bg-zinc-900/80 backdrop-blur-sm">
-                                    <tr className="border-b border-zinc-800">
-                                        <th className="p-3 font-semibold text-zinc-400 w-12"></th>
-                                        <th className="p-3 font-semibold text-zinc-400">Namn</th>
-                                        <th className="p-3 font-semibold text-zinc-400">Kategori</th>
-                                        <th className="p-3 font-semibold text-zinc-400">Datum</th>
-                                        <th className="p-3 w-20"></th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-zinc-800">
-                                    {documents.map(doc => (
-                                        <tr key={doc.id} className="hover:bg-zinc-800/50">
-                                            <td className="p-3 text-center">{getFileIcon(doc.category)}</td>
-                                            <td className="p-3 font-medium truncate">{doc.name}</td>
-                                            <td className="p-3 text-zinc-400 truncate">{doc.category}</td>
-                                            <td className="p-3 text-zinc-500 font-mono text-xs">{doc.date}</td>
-                                            <td className="p-3 text-right">
-                                                <AppButton onClick={() => handleViewClick(doc)} variant="ghost" className="h-7 w-7 p-0" title="Öppna dokument">
-                                                    {doc.name.toLowerCase().endsWith('.pdf') ? <Eye size={14} /> : <ExternalLink size={14} />}
-                                                </AppButton>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        )}
+                        {renderContent()}
                     </div>
                     <div className="p-2 border-t border-zinc-800 flex justify-end">
                         <AppButton onClick={onClose} variant="ghost">Stäng</AppButton>
