@@ -21,7 +21,7 @@ const queryAssetPlus = ai.defineTool(
     name: 'queryAssetPlus',
     description: 'Query the Asset+ API to retrieve data about facilities, buildings, spaces, and assets. Use this to answer any user questions about property data.',
     inputSchema: z.object({
-        filter: z.array(z.any()).describe("A filter array for the Asset+ API, e.g., [['category', '=', 'Building']]. The filter format is an array of arrays or strings."),
+        filter: z.array(z.union([z.string(), z.array(z.any())])).describe("A filter array for the Asset+ API, e.g., [['category', '=', 'Building']]. The filter format is an array of arrays or strings."),
     }),
     outputSchema: z.array(z.any()),
   },
