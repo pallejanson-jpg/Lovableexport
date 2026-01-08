@@ -57,7 +57,7 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
                 {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={() => onShowRooms(facility)} className="!justify-start sm:!justify-center gap-2"><DoorOpen size={14}/> Rum</AppButton>}
                 {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={onOpenMap} className="!justify-start sm:!justify-center gap-2"><Globe size={14}/> Karta</AppButton>}
                 <AppButton variant="ghost" onClick={() => onShowDocs(facility)} className="!justify-start sm:!justify-center gap-2"><FileText size={14}/> Docs+</AppButton>
-                <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)} className="!justify-start sm:!justify-center gap-2"><Network size={14}/> Navigator</AppButton>
+                <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)} className="!justify-start sm!justify-center gap-2"><Network size={14}/> Navigator</AppButton>
                 {isBuilding && <AppButton variant="ghost" onClick={() => onToggle3D(facility)} className="!justify-start sm:!justify-center gap-2"><Cuboid size={14}/> 3D</AppButton>}
                 {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={() => onOpen360(facility.siteId)} className="!justify-start sm:!justify-center gap-2"><View size={14}/> 360+</AppButton>}
             </div>
@@ -81,7 +81,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     const t = THEMES[theme];
     const [isEditing, setIsEditing] = useState(false);
     const [editableFacility, setEditableFacility] = useState(facility);
-    const [imagePreview, setImagePreview] = useState<string | null>(facility?.image || null);
+    const imagePreview = editableFacility?.image || facility?.image || null;
 
 
     const isBuilding = facility.category === 'Building';
@@ -136,37 +136,18 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 
 
     const handleSave = () => {
-        // Om en ny bild har förhandsvisats men inte sparats som URL än
-        if (imagePreview && imagePreview !== editableFacility.image) {
-            onEdit({ ...editableFacility, image: imagePreview });
-        } else {
-            onEdit(editableFacility);
-        }
+        onEdit(editableFacility);
         setIsEditing(false);
     };
 
     const handleCancel = () => {
         setEditableFacility(facility); // Reset changes
-        setImagePreview(facility?.image || null);
         setIsEditing(false);
     };
 
     const handlePropertyChange = useCallback((key: string, value: any) => {
         setEditableFacility((prev: any) => ({ ...prev, [key]: value }));
     }, []);
-
-    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files && e.target.files[0]) {
-            const file = e.target.files[0];
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                const result = reader.result as string;
-                setImagePreview(result);
-                handlePropertyChange('image', result);
-            };
-            reader.readAsDataURL(file);
-        }
-    };
 
     const handleToggle3D = (facility: any) => {
         if (facility) {
@@ -176,7 +157,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     
     const title = editableFacility.commonName || editableFacility.name || 'Unnamed Object';
     const subTitle = editableFacility.designation || (isBuilding ? editableFacility.address : 'No Designation') || facility.category || 'No Category';
-    const heroImage = imagePreview || facility.image || (isSpace ? 'https://images.unsplash.com/photo-1611048264355-27a69db69042?q=80&w=1600' : 'https://images.unsplash.com/photo-1515263487990-61b07816b324?q=80&w=1600');
+    const heroImage = imagePreview || (isSpace ? 'https://images.unsplash.com/photo-1611048264355-27a69db69042?q=80&w=1600' : 'https://images.unsplash.com/photo-1515263487990-61b07816b324?q=80&w=1600');
 
 
     return (
@@ -209,50 +190,23 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                         <div className="bg-zinc-900 w-full border border-zinc-700 rounded-xl p-4 sm:p-6">
                             <div className="flex justify-between items-center mb-4">
                                 <h3 className={`text-base font-bold flex items-center gap-2 text-white`}><Info size={16} className="text-blue-500"/> {isEditing ? "Redigera Grundinformation" : "Grundinformation"}</h3>
-                                {!isEditing && <AppButton variant="ghost" onClick={() => setIsEditing(true)}><Edit3 size={14}/></AppButton>}
+                                {!isEditing && <AppButton variant="ghost" onClick={() => onEdit(facility)}><Edit3 size={14}/></AppButton>}
                             </div>
                             <div className="space-y-4 text-xs">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6">
                                     <div>
                                         <label className={`text-[10px] uppercase font-bold text-zinc-400`}>Namn</label>
-                                        {isEditing ? (
-                                            <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.commonName || editableFacility.name || ''} onChange={e => handlePropertyChange('commonName', e.target.value)} />
-                                        ) : <p className={`font-medium text-white truncate`}>{title}</p>}
+                                        <p className={`font-medium text-white truncate`}>{title}</p>
                                     </div>
                                     <div>
                                         <label className={`text-[10px] uppercase font-bold text-zinc-400`}>{isBuilding ? 'Adress' : 'Beteckning'}</label>
-                                         {isEditing ? (
-                                            <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.designation || (isBuilding ? editableFacility.address : '-') || ''} onChange={e => handlePropertyChange(isBuilding ? 'address' : 'designation', e.target.value)} />
-                                        ) : <p className={`font-medium text-white truncate`}>{subTitle}</p>}
+                                        <p className={`font-medium text-white truncate`}>{subTitle}</p>
                                     </div>
                                      <div>
                                         <label className={`text-[10px] uppercase font-bold text-zinc-400`}>Kategori</label>
                                         <p className={`font-medium text-white truncate`}>{facility.category || '-'}</p>
                                     </div>
                                 </div>
-                                {isEditing && (
-                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-zinc-800 mt-4">
-                                        <div>
-                                            <label className={`text-[10px] uppercase font-bold text-zinc-400`}>Site ID (för 360+)</label>
-                                            <input className={`${t.input} w-full border ${t.border} rounded p-1.5 text-sm`} value={editableFacility.siteId || ''} onChange={e => handlePropertyChange('siteId', e.target.value)} placeholder="t.ex. 12345" />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className={`text-[10px] uppercase font-bold text-zinc-400`}>Bild</label>
-                                            <div className="aspect-video bg-zinc-950 border-2 border-dashed border-zinc-800 rounded-md flex flex-col items-center justify-center text-zinc-600 relative overflow-hidden">
-                                                {imagePreview ? (
-                                                     <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
-                                                ) : (
-                                                    <p className="text-xs">Ingen bild vald</p>
-                                                )}
-                                                 <label htmlFor="image-upload" className="absolute inset-0 bg-black/50 opacity-0 hover:opacity-100 flex flex-col items-center justify-center cursor-pointer transition-opacity">
-                                                    <UploadCloud size={24} />
-                                                    <p className="text-xs font-semibold mt-1">Ladda upp bild</p>
-                                                </label>
-                                                <input id="image-upload" type="file" className="hidden" accept="image/*" onChange={handleImageUpload} />
-                                             </div>
-                                        </div>
-                                    </div>
-                                )}
                             </div>
                         </div>
                          {(!isEditing) && (
