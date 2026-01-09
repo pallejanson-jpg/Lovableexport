@@ -1,6 +1,7 @@
 'use server';
 
 import { ASSET_PLUS_CONFIG } from '@/lib/asset-plus-config';
+import { randomUUID } from 'crypto';
 
 let tokenCache = {
     accessToken: '',
@@ -148,10 +149,12 @@ export async function createAssetPlusObject(data: any): Promise<any> {
 
     const payload = {
         bimObject: {
+            fmGuid: randomUUID(),
             designation: data.designation,
             commonName: data.commonName,
             category: data.category,
             type: data.type,
+            externalType: `${data.category}.${data.type}`, // Construct externalType
             objectType: data.objectType,
             existsInModel: data.existsInModel,
         },
