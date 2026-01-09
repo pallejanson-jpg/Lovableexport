@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useContext, useCallback } from 'react';
+import React, { useState, useContext, useCallback, useEffect } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from '@/components/app/common/ScrollArea';
 import { Loader2, PanelTopClose, PanelBottomClose, Network, X } from 'lucide-react';
@@ -17,6 +17,7 @@ interface NavigatorViewProps {
     onShowMatrix: (node: any) => void;
     onShowDrawing: (url: string) => void;
     onCreateAsset: (node: any) => void;
+    selectedFacility: any;
 }
 
 const NavigatorView = ({ 
@@ -26,11 +27,46 @@ const NavigatorView = ({
     onShowMatrix, 
     onShowDrawing,
     onCreateAsset, 
+    selectedFacility,
 }: NavigatorViewProps) => {
     const [forceOpen, setForceOpen] = useState<boolean | null>(null);
+    const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
     const { toast } = useToast();
     const { theme, appConfigs, setActiveApp, setViewMode } = useContext(AppContext);
     const t = THEMES[theme];
+
+    const toggleNode = useCallback((nodeId: string) => {
+        setExpandedNodes(prev => {
+            const newSet = new Set(prev);
+            if (newSet.has(nodeId)) {
+                newSet.delete(nodeId);
+            } else {
+                newSet.add(nodeId);
+            }
+            return newSet;
+        });
+    }, []);
+
+     useEffect(() => {
+        if (selectedFacility) {
+            // Logic to expand the selected facility in the tree
+            const findPath = (nodes: any[], targetId: string): string[] => {
+                for (const node of nodes) {
+                    if (node.fmGuid === targetId) return [node.fmGuid];
+                    if (node.children) {
+                        const path = findPath(node.children, targetId);
+                        if (path.length > 0) return [node.fmGuid, ...path];
+                    }
+                }
+                return [];
+            };
+            const pathToExpand = findPath(treeData, selectedFacility.fmGuid);
+            if (pathToExpand.length > 0) {
+                 setExpandedNodes(new Set(pathToExpand));
+            }
+        }
+    }, [selectedFacility, treeData]);
+
 
     const handleActionClick = async (action: string, node: any) => {
         console.log("Action:", action, "on node:", node.commonName);
@@ -103,9 +139,37 @@ const NavigatorView = ({
     };
     
     const toggleAll = (open: boolean) => {
-        setForceOpen(open);
-        setTimeout(() => setForceOpen(null), 100); // Reset after a short delay
+        if (open) {
+            const allIds = new Set<string>();
+            const traverse = (nodes: any[]) => {
+                nodes.forEach(node => {
+                    if (node.children && node.children.length > 0) {
+                        allIds.add(node.fmGuid);
+                        traverse(node.children);
+                    }
+                });
+            };
+            traverse(treeData);
+            setExpandedNodes(allIds);
+        } else {
+            setExpandedNodes(new Set());
+        }
     };
+
+    const renderTree = (nodes: any[], level = 0) => {
+        return nodes.map(node => (
+             <TreeNode
+                key={node.fmGuid}
+                node={node}
+                level={level}
+                onNodeClick={onNodeClick}
+                onActionClick={handleActionClick}
+                isExpanded={expandedNodes.has(node.fmGuid)}
+                onToggleExpand={() => toggleNode(node.fmGuid)}
+            />
+        ));
+    };
+
 
     const navigatorContent = (
          <div className="flex flex-col h-full">
@@ -123,15 +187,7 @@ const NavigatorView = ({
                         <span className="font-medium text-sm">Laddar navigator...</span>
                     </div>
                 ) : treeData.length > 0 ? (
-                    treeData.map(rootNode => (
-                        <TreeNode 
-                            key={rootNode.fmGuid} 
-                            node={rootNode}
-                            onNodeClick={onNodeClick}
-                            onActionClick={handleActionClick}
-                            forceOpen={forceOpen}
-                         />
-                    ))
+                    renderTree(treeData)
                 ) : (
                     <div className={`text-center ${t.textSec} p-10 text-sm`}>Inga objekt att visa i navigatorn.</div>
                 )}

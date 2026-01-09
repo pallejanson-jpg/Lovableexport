@@ -202,7 +202,7 @@ const MainContent: React.FC<MainContentProps> = ({
         if (activeApp === 'home' && !selectedFacility) return renderHomePage();
         if (activeApp === 'insights' && !selectedFacility) return <InsightsDashboard />;
         
-        if (selectedFacility) {
+        if (activeApp !== 'navigation' && selectedFacility) {
             return (
                 <FacilityLandingPage
                     facility={selectedFacility}
@@ -274,6 +274,7 @@ const MainContent: React.FC<MainContentProps> = ({
                     onShowMatrix={setEditingObject}
                     onShowDrawing={setDrawingViewerUrl}
                     onCreateAsset={openCreateAsset}
+                    selectedFacility={selectedFacility}
                 />
             );
         }

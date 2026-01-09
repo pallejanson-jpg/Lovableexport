@@ -310,6 +310,7 @@ export default function AppContent() {
     const openDocsPlus = (facility: any) => { setModalFacility(facility); setIsDocsPlusOpen(true); }
     
     const openNavigatorOverlay = (facility: any) => {
+        setSelectedFacility(facility);
         setActiveApp('navigation');
     }
 

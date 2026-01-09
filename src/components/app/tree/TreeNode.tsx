@@ -9,23 +9,16 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { AppContext } from '@/context/AppContext';
 import { THEMES } from '@/lib/constants';
 
-const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: { 
+const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, isExpanded, onToggleExpand }: { 
     node: any, 
     level?: number, 
     onNodeClick: (node: any) => void,
     onActionClick: (action: string, node: any) => void,
-    forceOpen: boolean | null
+    isExpanded: boolean,
+    onToggleExpand: () => void,
 }) => {
-    const [isOpen, setIsOpen] = useState(false); // Set to false to be collapsed by default
     const { theme } = useContext(AppContext);
     const t = THEMES[theme];
-
-    useEffect(() => {
-        if (forceOpen !== null) {
-            setIsOpen(forceOpen);
-        }
-    }, [forceOpen]);
-
 
     const getIcon = (objectType: number, category: string) => {
         if (category === 'Building') return Building2;
@@ -48,7 +41,7 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: {
 
     const handleToggle = (e: React.MouseEvent) => {
         e.stopPropagation();
-        setIsOpen(!isOpen);
+        onToggleExpand();
     };
 
     const handleNodeClick = (e: React.MouseEvent) => {
@@ -80,7 +73,7 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: {
             >
                 {hasChildren && (
                     <div onClick={handleToggle} className={`p-1 -ml-1 ${t.textSec} hover:${t.text} rounded-full`}>
-                        <ChevronRight size={14} className={`transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+                        <ChevronRight size={14} className={`transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
                     </div>
                 )}
                 <Icon size={16} className={`${color} shrink-0`} />
@@ -144,7 +137,7 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: {
                 </div>
             </div>
 
-            {isOpen && hasChildren && (
+            {isExpanded && hasChildren && (
                 <div className="animate-in slide-in-from-top-1 duration-200">
                     {node.children.map((child: any) => (
                         <TreeNode 
@@ -153,7 +146,8 @@ const TreeNode = ({ node, level = 0, onNodeClick, onActionClick, forceOpen }: {
                             level={level + 1} 
                             onNodeClick={onNodeClick} 
                             onActionClick={onActionClick}
-                            forceOpen={forceOpen}
+                            isExpanded={isExpanded}
+                            onToggleExpand={onToggleExpand}
                          />
                     ))}
                 </div>
