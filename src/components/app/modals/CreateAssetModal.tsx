@@ -2,10 +2,24 @@
 import React, { useState, useEffect } from 'react';
 import { AppButton as Button } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
-import { Plus, Save, X as XIcon, Image as ImageIcon, UploadCloud } from 'lucide-react';
+import { Plus, Save, X as XIcon, UploadCloud } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const ASSET_CATEGORIES = [
+    "Furniture",
+    "FireSafety",
+    "Electrical",
+    "Plumbing",
+    "HVAC",
+    "IT",
+    "Appliance",
+    "Door",
+    "Window"
+];
+
 
 const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
     isOpen: boolean, 
@@ -19,7 +33,7 @@ const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
         commonName: '',
         category: '',
         type: '',
-        existsInModel: false, // Default to "Nej"
+        existsInModel: false,
         objectType: '4', // Asset
         buildingFmGuid: '',
         levelFmGuid: '',
@@ -125,12 +139,16 @@ const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
                         <div className="space-y-4">
                            <div>
                                 <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block">Category</label>
-                                <input 
-                                    className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors" 
-                                    value={formData.category}
-                                    onChange={e => handleInputChange('category', e.target.value)}
-                                    placeholder="e.g., FireSafety"
-                                />
+                                <Select value={formData.category} onValueChange={(value) => handleInputChange('category', value)}>
+                                    <SelectTrigger className="w-full bg-zinc-950 border-zinc-800 focus:border-blue-500">
+                                        <SelectValue placeholder="Välj en kategori..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {ASSET_CATEGORIES.map(cat => (
+                                            <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                              <div>
                                 <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block">Type</label>
