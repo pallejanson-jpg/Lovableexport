@@ -152,9 +152,9 @@ export async function createAssetPlusObject(data: any): Promise<any> {
             fmGuid: randomUUID(),
             designation: data.designation,
             commonName: data.commonName,
-            category: data.category, // Correctly use just the category
-            type: data.type,         // Correctly use just the type
-            externalType: `${data.category}.${data.type}`, // Correctly construct externalType
+            category: data.category,
+            type: data.type,
+            externalType: `${data.category}.${data.type}`,
             objectType: data.objectType,
             existsInModel: data.existsInModel,
         },

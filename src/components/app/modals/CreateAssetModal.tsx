@@ -133,7 +133,7 @@ const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
                         <div className="space-y-4">
                            <div>
                                 <label className="text-xs uppercase font-bold text-zinc-400 mb-1 block">Category</label>
-                                <Select value={formData.category} onValueChange={(value) => handleInputChange('category', value)}>
+                                <Select onValueChange={(value) => handleInputChange('category', value)}>
                                     <SelectTrigger className="w-full bg-zinc-950 border-zinc-800 focus:border-blue-500">
                                         <SelectValue placeholder="Välj en kategori..." />
                                     </SelectTrigger>
