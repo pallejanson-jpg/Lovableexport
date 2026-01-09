@@ -268,16 +268,13 @@ export default function AppContent() {
     };
     
     const handleCreateAsset = async (newAssetData: any) => {
-        const confirmationMessage = `Är du säker på att du vill skapa följande objekt i Asset+?\n\n${JSON.stringify(newAssetData, null, 2)}\n\nVARNING: Detta kommer att skapa ett live-objekt i databasen.`;
-        if (window.confirm(confirmationMessage)) {
-            try {
-                const createdAsset = await createAssetPlusObject(newAssetData);
-                toast({ title: "Asset created!", description: `${createdAsset.commonName || 'Asset'} has been added.` });
-                setIsCreateAssetOpen(false);
-                await fetchInitialData();
-            } catch (e: any) {
-                toast({ variant: "destructive", title: "Failed to create asset", description: e.message });
-            }
+        try {
+            const createdAsset = await createAssetPlusObject(newAssetData);
+            toast({ title: "Asset created!", description: `${createdAsset.commonName || 'Asset'} has been added.` });
+            setIsCreateAssetOpen(false);
+            await fetchInitialData();
+        } catch (e: any) {
+            toast({ variant: "destructive", title: "Failed to create asset", description: e.message });
         }
     };
     
@@ -359,6 +356,7 @@ export default function AppContent() {
                         setSelectedFacility={setSelectedFacility}
                         setEditingObject={setEditingObject}
                         isLoading={isLoadingData}
+                        onToggleMobileMenu={() => setIsMobileMenuOpen(prev => !prev)}
                     />
                     <main className={`flex-1 relative overflow-auto ${isLight ? 'bg-zinc-100' : 'bg-[#050505]'}`}>
                         <div className="w-full h-full">
@@ -402,7 +400,6 @@ export default function AppContent() {
                     activeApp={activeApp}
                     appConfigs={appConfigs}
                     setActiveApp={setActiveApp}
-                    selectedFacility={selectedFacility}
                 />
 
                 <UrlConfigModal isOpen={isConfigOpen} onClose={() => setConfigOpen(false)} configs={appConfigs} onSave={handleSaveAppConfigs} />
