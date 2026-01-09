@@ -147,7 +147,7 @@ export async function createAssetPlusObject(data: any): Promise<any> {
 
     const parentFmGuids = [data.buildingFmGuid, data.levelFmGuid, data.inRoomFmGuid].filter(Boolean);
 
-    // Flatten the payload as per the API's expectation for bimObjectWithParent
+    // This is the CORRECT nested structure as per /AddObject schema
     const payload = {
         bimObject: {
             fmGuid: randomUUID(),
