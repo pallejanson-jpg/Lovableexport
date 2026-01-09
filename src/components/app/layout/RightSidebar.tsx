@@ -1,7 +1,7 @@
 'use client';
 import React, { useContext } from 'react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { LifeBuoy, BookOpen, MessageSquare, X } from 'lucide-react';
+import { LifeBuoy, BookOpen, MessageSquare, X, HelpCircle } from 'lucide-react';
 import ApiDocViewer from '../views/ApiDocViewer';
 import { THEMES } from '@/lib/constants';
 import { AppContext } from '@/context/AppContext';
@@ -11,8 +11,18 @@ const RightSidebar: React.FC = () => {
     const { theme, isRightSidebarVisible, toggleRightSidebar } = useContext(AppContext);
     const t = THEMES[theme];
 
+    if (!isRightSidebarVisible) {
+        return (
+            <div className="fixed top-16 right-0 z-20 p-2">
+                 <AppButton onClick={toggleRightSidebar} variant="ghost" title="Help Center" className="h-10 w-10 bg-zinc-900/50 backdrop-blur-sm border border-zinc-700">
+                    <HelpCircle size={20} />
+                </AppButton>
+            </div>
+        )
+    }
+
     return (
-        <aside className={`absolute top-0 bottom-0 right-0 z-20 transition-all duration-300 ${isRightSidebarVisible ? 'translate-x-0 w-80' : 'translate-x-full w-80'} border-l ${t.border} ${t.bgSec} flex flex-col overflow-hidden`}>
+        <aside className={`fixed top-0 bottom-0 right-0 z-40 w-80 animate-in slide-in-from-right-20 duration-300 border-l ${t.border} ${t.bgSec} flex flex-col overflow-hidden`}>
             <div className={`p-4 ${t.bg} flex justify-between items-center border-b ${t.border}`}>
                  <h2 className="font-bold text-lg">Hjälpcenter</h2>
                  <AppButton variant="ghost" className="h-8 w-8 p-0" onClick={toggleRightSidebar}><X size={18}/></AppButton>

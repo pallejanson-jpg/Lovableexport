@@ -47,7 +47,7 @@ const Header: React.FC<HeaderProps> = ({
     isLoading = false,
     onToggleMobileMenu,
 }) => {
-    const { theme, toggleRightSidebar } = useContext(AppContext);
+    const { theme } = useContext(AppContext);
     const { user } = useUser();
     const router = useRouter();
     const { toast } = useToast();
@@ -229,9 +229,6 @@ const Header: React.FC<HeaderProps> = ({
                 <div className="flex items-center gap-1 sm:gap-2">
                     <AppButton onClick={() => setTheme(isLight ? 'dark' : 'light')} variant="ghost" title={`Switch to ${isLight ? 'dark' : 'light'} mode`} className="h-10 w-10">
                         {isLight ? <Moon size={20}/> : <Sun size={20} />}
-                    </AppButton>
-                    <AppButton onClick={toggleRightSidebar} variant="ghost" title="Help Center" className="h-10 w-10">
-                        <HelpCircle size={20} />
                     </AppButton>
                     <div ref={userMenuRef} className="relative">
                          <AppButton onClick={() => setUserMenuOpen(prev => !prev)} variant="ghost" className="h-10 w-10">

@@ -390,9 +390,10 @@ export default function AppContent() {
                                 assetPlusViewerRef={assetPlusViewerRef}
                             />
                         </div>
-                        <RightSidebar />
                     </main>
                 </div>
+                
+                <RightSidebar />
                 
                 <MobileNav 
                     isMobileMenuOpen={isMobileMenuOpen}
@@ -415,5 +416,3 @@ export default function AppContent() {
         </AppContext.Provider>
     );
 }
-
-    
