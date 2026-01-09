@@ -2,15 +2,22 @@
 import React, { useRef, useMemo, useEffect, useState } from 'react';
 import { BoxSelect, Video, Loader2, AlertTriangle, Building2 } from 'lucide-react';
 import { CESIUM_TOKEN } from '@/lib/constants';
+import MapControlPanel from './MapControlPanel';
 
 const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initialCoordinates, onSearchAndZoom, viewMode = 'map', activeFacility, onSelectFacility }: { facilities: any[], onLocationPick?: any, enablePicker?: boolean, initialCoordinates?: any, onSearchAndZoom?: any, viewMode?: string, activeFacility?: any, onSelectFacility?: any }) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const viewerRef = useRef<any>(null);
-    const facilityEntitiesRef = useRef<any>({}); // To keep track of facility entities
+    const facilityEntitiesRef = useRef<any>({});
+    const labelsLayerRef = useRef<any>(null);
+    const tilesetRef = useRef<any>(null);
+    
     const safeFacilities = useMemo(() => Array.isArray(facilities) ? facilities : [], [facilities]);
     const pickerMarkerId = 'picker-marker';
     const [isCesiumReady, setIsCesiumReady] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    const [showLabels, setShowLabels] = useState(true);
+    const [showTiles, setShowTiles] = useState(true);
 
     // Function to add or update a facility's billboard and label
     const addOrUpdateFacilityEntity = (viewer: any, facility: any) => {
@@ -71,7 +78,6 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
             
             try {
                 viewer = new (window as any).Cesium.Viewer(containerRef.current!, {
-                    // ... (viewer options are unchanged)
                      animation: false,
                     baseLayerPicker: false,
                     fullscreenButton: false,
@@ -87,18 +93,20 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
                 });
                 viewerRef.current = viewer;
 
+                // Create and store the OSM buildings tileset
                 const tileset = await (window as any).Cesium.createOsmBuildingsAsync();
                 viewer.scene.primitives.add(tileset);
+                tilesetRef.current = tileset;
                 
-                // Add the new imagery layer for labels
-                viewer.imageryLayers.addImageryProvider(
-                    new (window as any).Cesium.UrlTemplateImageryProvider({
-                        url: "https://tiles.stadiamaps.com/tiles/stamen_toner_labels/{z}/{x}/{y}.png",
-                        credit: '&copy; <a href="https://www.stadiamaps.com/" target="_blank">Stadia Maps</a> &copy; <a href="https://www.stamen.com/" target="_blank">Stamen Design</a> &copy; <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>',
-                        minimumLevel: 4,
-                        maximumLevel: 18,
-                    })
-                );
+                // Create and store the labels imagery layer
+                const labelProvider = new (window as any).Cesium.UrlTemplateImageryProvider({
+                    url: "https://tiles.stadiamaps.com/tiles/stamen_toner_labels/{z}/{x}/{y}.png",
+                    credit: '&copy; <a href="https://www.stadiamaps.com/" target="_blank">Stadia Maps</a> &copy; <a href="https://www.stamen.com/" target="_blank">Stamen Design</a> &copy; <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>',
+                    minimumLevel: 4,
+                    maximumLevel: 18,
+                });
+                const labelsLayer = viewer.imageryLayers.addImageryProvider(labelProvider);
+                labelsLayerRef.current = labelsLayer;
 
                 // Click Handler
                 const handler = new (window as any).Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
@@ -250,28 +258,45 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
         }
     }, [viewMode, activeFacility, isCesiumReady]);
 
+    // Effects to toggle layer visibility
+    useEffect(() => {
+        if (labelsLayerRef.current) {
+            labelsLayerRef.current.show = showLabels;
+        }
+    }, [showLabels]);
+
+    useEffect(() => {
+        if (tilesetRef.current) {
+            tilesetRef.current.show = showTiles;
+        }
+    }, [showTiles]);
+
 
     return (
         <div ref={containerRef} className="w-full h-full rounded-xl overflow-hidden shadow-2xl bg-zinc-900 relative">
             {!isCesiumReady && !error && (
-                <div className="absolute inset-0 flex items-center justify-center bg-zinc-900/80 z-10 text-white gap-3">
+                <div className="absolute inset-0 flex items-center justify-center bg-zinc-900/80 z-20 text-white gap-3">
                     <Loader2 className="animate-spin" />
                     Laddar kartmotor...
                 </div>
             )}
             {error && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-red-900/80 z-10 text-white gap-3 p-4">
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-red-900/80 z-20 text-white gap-3 p-4">
                     <AlertTriangle size={32} />
                     <p className="font-bold">Kartfel</p>
                     <p className="text-xs text-center text-red-200">{error}</p>
                 </div>
+            )}
+            {isCesiumReady && (
+                <MapControlPanel
+                    labelsVisible={showLabels}
+                    tilesVisible={showTiles}
+                    onToggleLabels={setShowLabels}
+                    onToggleTiles={setShowTiles}
+                />
             )}
         </div>
     );
 };
 
 export default CesiumViewer;
-
-    
-
-    
