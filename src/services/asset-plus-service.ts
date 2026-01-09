@@ -147,17 +147,16 @@ export async function createAssetPlusObject(data: any): Promise<any> {
 
     const parentFmGuids = [data.buildingFmGuid, data.levelFmGuid, data.inRoomFmGuid].filter(Boolean);
 
+    // Flatten the payload as per the API's expectation for bimObjectWithParent
     const payload = {
-        bimObject: {
-            fmGuid: randomUUID(),
-            designation: data.designation,
-            commonName: data.commonName,
-            category: data.category,
-            type: data.type,
-            externalType: `${data.category}.${data.type}`,
-            objectType: data.objectType,
-            existsInModel: data.existsInModel,
-        },
+        fmGuid: randomUUID(),
+        designation: data.designation,
+        commonName: data.commonName,
+        category: data.category,
+        type: data.type,
+        externalType: `${data.category}.${data.type}`,
+        objectType: data.objectType,
+        existsInModel: data.existsInModel,
         parentFmGuids: parentFmGuids
     };
 
