@@ -154,7 +154,7 @@ export async function createAssetPlusObject(data: any): Promise<any> {
             commonName: data.commonName,
             category: data.category,
             type: data.type,
-            externalType: `${data.category}.${data.type}`, // Construct externalType
+            externalType: `${data.category}.${data.type}`,
             objectType: data.objectType,
             existsInModel: data.existsInModel,
         },
