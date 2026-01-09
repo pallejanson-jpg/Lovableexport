@@ -9,18 +9,10 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const ASSET_CATEGORIES = [
-    "Appliance",
-    "Door",
-    "Electrical",
-    "FireSafety",
-    "Furniture",
-    "HVAC",
-    "IT",
-    "Plumbing",
     "Sensor",
+    "Door",
     "Wall",
-    "Window",
-].sort();
+];
 
 
 const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
