@@ -96,7 +96,7 @@ const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
                         {/* Left side: Image and basic properties */}
                         <div className="space-y-4">
                              <div>
-                                <label className="text-[10px] uppercase font-bold text-zinc-400 mb-1 block">Designation (Unik ID)</label>
+                                <label className="text-xs uppercase font-bold text-zinc-400 mb-1 block">Designation (Unik ID)</label>
                                 <input 
                                     className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors" 
                                     value={formData.designation}
@@ -105,7 +105,7 @@ const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
                                 />
                             </div>
                             <div>
-                                <label className="text-[10px] uppercase font-bold text-zinc-400 mb-1 block">Common Name</label>
+                                <label className="text-xs uppercase font-bold text-zinc-400 mb-1 block">Common Name</label>
                                 <input 
                                     className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors" 
                                     value={formData.commonName}
@@ -114,7 +114,7 @@ const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label className="text-[10px] uppercase font-bold text-zinc-400 mb-1 block">Hero Bild</label>
+                                <label className="text-xs uppercase font-bold text-zinc-400 mb-1 block">Hero Bild</label>
                                 <div className="aspect-video bg-zinc-950 border-2 border-dashed border-zinc-800 rounded-lg flex flex-col items-center justify-center text-zinc-600 relative overflow-hidden">
                                     {imagePreview ? (
                                         <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
@@ -132,7 +132,7 @@ const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
                         {/* Right side for other properties */}
                         <div className="space-y-4">
                            <div>
-                                <label className="text-[10px] uppercase font-bold text-zinc-400 mb-1 block">Category</label>
+                                <label className="text-xs uppercase font-bold text-zinc-400 mb-1 block">Category</label>
                                 <Select value={formData.category} onValueChange={(value) => handleInputChange('category', value)}>
                                     <SelectTrigger className="w-full bg-zinc-950 border-zinc-800 focus:border-blue-500">
                                         <SelectValue placeholder="Välj en kategori..." />
@@ -145,7 +145,7 @@ const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
                                 </Select>
                             </div>
                              <div>
-                                <label className="text-[10px] uppercase font-bold text-zinc-400 mb-1 block">Type</label>
+                                <label className="text-xs uppercase font-bold text-zinc-400 mb-1 block">Type</label>
                                 <input 
                                     className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors" 
                                     value={formData.type}
@@ -162,7 +162,7 @@ const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
                                 <Label htmlFor="existsInModel">Finns i modell</Label>
                             </div>
                              <div className="pt-4">
-                                <label className="text-[10px] uppercase font-bold text-zinc-400 mb-1 block">Building FmGuid (Från Byggnad)</label>
+                                <label className="text-xs uppercase font-bold text-zinc-400 mb-1 block">Building FmGuid (Från Byggnad)</label>
                                 <input 
                                     className="w-full bg-zinc-950 border border-zinc-700 rounded p-2 text-sm font-mono text-zinc-500 outline-none transition-colors" 
                                     value={formData.buildingFmGuid}
@@ -170,7 +170,7 @@ const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
                                 />
                             </div>
                              {formData.levelFmGuid && <div>
-                                <label className="text-[10px] uppercase font-bold text-zinc-400 mb-1 block">Level FmGuid (Från Våning)</label>
+                                <label className="text-xs uppercase font-bold text-zinc-400 mb-1 block">Level FmGuid (Från Våning)</label>
                                 <input 
                                     className="w-full bg-zinc-950 border border-zinc-700 rounded p-2 text-sm font-mono text-zinc-500 outline-none transition-colors" 
                                     value={formData.levelFmGuid}
@@ -178,7 +178,7 @@ const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
                                 />
                             </div>}
                              {formData.inRoomFmGuid && <div>
-                                <label className="text-[10px] uppercase font-bold text-zinc-400 mb-1 block">In Room FmGuid (Från Rum)</label>
+                                <label className="text-xs uppercase font-bold text-zinc-400 mb-1 block">In Room FmGuid (Från Rum)</label>
                                 <input 
                                     className="w-full bg-zinc-950 border border-zinc-700 rounded p-2 text-sm font-mono text-zinc-500 outline-none transition-colors" 
                                     value={formData.inRoomFmGuid}

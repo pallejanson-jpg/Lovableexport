@@ -147,15 +147,14 @@ export async function createAssetPlusObject(data: any): Promise<any> {
 
     const parentFmGuids = [data.buildingFmGuid, data.levelFmGuid, data.inRoomFmGuid].filter(Boolean);
 
-    // This is the CORRECT nested structure as per /AddObject schema
     const payload = {
         bimObject: {
             fmGuid: randomUUID(),
             designation: data.designation,
             commonName: data.commonName,
-            category: data.category,
-            type: data.type,
-            externalType: `${data.category}.${data.type}`,
+            category: data.category, // Correctly use just the category
+            type: data.type,         // Correctly use just the type
+            externalType: `${data.category}.${data.type}`, // Correctly construct externalType
             objectType: data.objectType,
             existsInModel: data.existsInModel,
         },
