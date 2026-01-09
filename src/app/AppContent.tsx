@@ -17,7 +17,7 @@ import { AppContext } from '@/context/AppContext';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
 import { GroupedFacilities } from '@/lib/types';
 import { getRandomImage, getRandomizedCoordinates } from '@/lib/app-utils';
-import { fetchAssetPlusData } from '@/services/asset-plus-service';
+import { fetchAssetPlusData, createAssetPlusObject } from '@/services/asset-plus-service';
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from 'lucide-react';
 import Script from 'next/script';
@@ -269,11 +269,13 @@ export default function AppContent() {
     
     const handleCreateAsset = async (newAssetData: any) => {
          try {
-            console.log("Creating asset (simulated):", newAssetData);
-            toast({ title: "Asset created!", description: `${newAssetData.commonName} has been added (simulated).` });
+            const createdAsset = await createAssetPlusObject(newAssetData);
+            toast({ title: "Asset created!", description: `${createdAsset.commonName || 'Asset'} has been added.` });
             setIsCreateAssetOpen(false);
+            // Optionally, refresh data to show the new asset
+            await fetchInitialData();
         } catch (e: any) {
-            toast({ variant: "destructive", title: "Failed", description: e.message });
+            toast({ variant: "destructive", title: "Failed to create asset", description: e.message });
         }
     };
     

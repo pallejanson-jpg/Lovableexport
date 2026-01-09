@@ -3,6 +3,9 @@ import React, { useState, useEffect } from 'react';
 import { AppButton as Button } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { Plus, Save, X as XIcon, Image as ImageIcon, UploadCloud } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 
 const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
     isOpen: boolean, 
@@ -10,9 +13,13 @@ const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
     facility: any, 
     onSave: (data:any)=>void
 }) => {
+    const { toast } = useToast();
     const [formData, setFormData] = useState({
         designation: '',
         commonName: '',
+        category: '',
+        type: '',
+        existsInModel: false, // Default to "Nej"
         objectType: '4', // Asset
         buildingFmGuid: '',
         levelFmGuid: '',
@@ -23,17 +30,23 @@ const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
         if (facility) {
              setFormData(prev => ({
                 ...prev,
+                designation: '',
+                commonName: '',
+                category: '',
+                type: '',
+                existsInModel: false,
+                objectType: '4',
                 buildingFmGuid: facility.buildingFmGuid || (facility.category === 'Building' ? facility.fmGuid : ''),
                 levelFmGuid: facility.levelFmGuid || (facility.category === 'Building Storey' ? facility.fmGuid : ''),
                 inRoomFmGuid: facility.category === 'Space' ? facility.fmGuid : '',
             }));
         }
-    }, [facility]);
+    }, [facility, isOpen]);
 
 
     const [imagePreview, setImagePreview] = useState<string | null>(null);
 
-    const handleInputChange = (key: string, value: string) => {
+    const handleInputChange = (key: string, value: string | boolean) => {
         setFormData(prev => ({ ...prev, [key]: value }));
     };
 
@@ -50,7 +63,14 @@ const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
     };
 
     const handleSaveClick = () => {
-        // Here you would add more validation before saving
+        if (!formData.designation || !formData.commonName || !formData.category || !formData.type) {
+            toast({
+                variant: "destructive",
+                title: "Obligatoriska fält saknas",
+                description: "Vänligen fyll i Designation, Common Name, Category och Type."
+            });
+            return;
+        }
         onSave(formData);
     };
 
@@ -65,35 +85,15 @@ const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
                 </div>
                 <ScrollArea className="flex-1 p-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {/* Left side for image */}
-                        <div className="space-y-2">
-                             <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block">Hero Bild</label>
-                             <div className="aspect-video bg-zinc-950 border-2 border-dashed border-zinc-800 rounded-lg flex flex-col items-center justify-center text-zinc-600 relative overflow-hidden">
-                                {imagePreview ? (
-                                     <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
-                                ) : (
-                                    <>
-                                        <ImageIcon size={40} />
-                                        <p className="text-xs mt-2">Ingen bild vald</p>
-                                    </>
-                                )}
-                                 <label htmlFor="image-upload" className="absolute inset-0 bg-black/50 opacity-0 hover:opacity-100 flex flex-col items-center justify-center cursor-pointer transition-opacity">
-                                    <UploadCloud size={32} />
-                                    <p className="text-sm font-semibold">Ladda upp bild</p>
-                                </label>
-                                <input id="image-upload" type="file" className="hidden" accept="image/*" onChange={handleImageUpload} />
-                             </div>
-                        </div>
-
-                        {/* Right side for properties */}
+                        {/* Left side: Image and basic properties */}
                         <div className="space-y-4">
-                            <div>
+                             <div>
                                 <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block">Designation (Unik ID)</label>
                                 <input 
                                     className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors" 
                                     value={formData.designation}
                                     onChange={e => handleInputChange('designation', e.target.value)}
-                                    placeholder="e.g., A-01-01-R101"
+                                    placeholder="e.g., A-01-01-R101-F01"
                                 />
                             </div>
                             <div>
@@ -102,10 +102,54 @@ const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
                                     className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors" 
                                     value={formData.commonName}
                                     onChange={e => handleInputChange('commonName', e.target.value)}
-                                    placeholder="e.g., Konferensrum Stora Björn"
+                                    placeholder="e.g., Brandsläckare"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block">Hero Bild</label>
+                                <div className="aspect-video bg-zinc-950 border-2 border-dashed border-zinc-800 rounded-lg flex flex-col items-center justify-center text-zinc-600 relative overflow-hidden">
+                                    {imagePreview ? (
+                                        <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
+                                    ) : (
+                                        <p className="text-xs">Ingen bild vald</p>
+                                    )}
+                                </div>
+                                 <label htmlFor="image-upload" className="w-full inline-flex items-center justify-center rounded-md text-sm font-medium transition-all p-2 bg-zinc-800 hover:bg-zinc-700 text-white cursor-pointer gap-2">
+                                    <UploadCloud size={14} /> Ladda upp bild...
+                                </label>
+                                <input id="image-upload" type="file" className="hidden" accept="image/*" onChange={handleImageUpload} />
+                            </div>
+                        </div>
+
+                        {/* Right side for other properties */}
+                        <div className="space-y-4">
+                           <div>
+                                <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block">Category</label>
+                                <input 
+                                    className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors" 
+                                    value={formData.category}
+                                    onChange={e => handleInputChange('category', e.target.value)}
+                                    placeholder="e.g., FireSafety"
                                 />
                             </div>
                              <div>
+                                <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block">Type</label>
+                                <input 
+                                    className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-sm focus:border-blue-500 outline-none transition-colors" 
+                                    value={formData.type}
+                                    onChange={e => handleInputChange('type', e.target.value)}
+                                    placeholder="e.g., Pulversläckare 6kg"
+                                />
+                            </div>
+                            <div className="flex items-center space-x-2 pt-2">
+                                <Switch 
+                                    id="existsInModel" 
+                                    checked={formData.existsInModel}
+                                    onCheckedChange={(checked) => handleInputChange('existsInModel', checked)}
+                                />
+                                <Label htmlFor="existsInModel">Finns i modell</Label>
+                            </div>
+                             <div className="pt-4">
                                 <label className="text-[10px] uppercase font-bold text-zinc-500 mb-1 block">Building FmGuid (Från Byggnad)</label>
                                 <input 
                                     className="w-full bg-zinc-950 border border-zinc-700 rounded p-2 text-sm font-mono text-zinc-500 outline-none transition-colors" 

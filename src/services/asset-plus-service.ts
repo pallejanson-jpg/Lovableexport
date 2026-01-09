@@ -129,6 +129,56 @@ export async function updateAssetPlus(data: any): Promise<any> {
 }
 
 /**
+ * Creates a new object in Asset+.
+ * @param data - The data for the new object.
+ * @returns The created object from the API.
+ */
+export async function createAssetPlusObject(data: any): Promise<any> {
+    if (!data.designation || !data.commonName || !data.category || !data.type) {
+        throw new Error("Missing mandatory fields for creating an asset.");
+    }
+
+    if (!ASSET_PLUS_CONFIG.apiUrl || !ASSET_PLUS_CONFIG.subscriptionKey) {
+        throw new Error("Asset+ API URL or Subscription Key is not configured.");
+    }
+
+    const accessToken = await getAuthToken();
+
+    const parentFmGuids = [data.buildingFmGuid, data.levelFmGuid, data.inRoomFmGuid].filter(Boolean);
+
+    const payload = {
+        bimObject: {
+            designation: data.designation,
+            commonName: data.commonName,
+            category: data.category,
+            type: data.type,
+            objectType: data.objectType,
+            existsInModel: data.existsInModel,
+        },
+        parentFmGuids: parentFmGuids
+    };
+
+    const createResponse = await fetch(`${ASSET_PLUS_CONFIG.apiUrl}/AddObject`, {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+            'Ocp-Apim-Subscription-Key': ASSET_PLUS_CONFIG.subscriptionKey
+        },
+        body: JSON.stringify(payload),
+        cache: 'no-store'
+    });
+
+    if (!createResponse.ok) {
+        const errorBody = await createResponse.text();
+        console.error("Asset+ Object Creation failed:", errorBody);
+        throw new Error(`Object creation failed: ${createResponse.status} - ${errorBody}`);
+    }
+
+    return await createResponse.json();
+}
+
+/**
  * Returns a valid JWT for the Asset+ API.
  * This function IS exposed to the client to be used by the Asset+ viewer.
  */
