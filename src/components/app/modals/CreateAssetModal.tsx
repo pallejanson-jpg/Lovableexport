@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { randomUUID } from 'crypto';
 
 const ASSET_CATEGORIES = [
     "Sensor",
@@ -79,7 +80,28 @@ const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
             });
             return;
         }
-        onSave(formData);
+
+        const parentFmGuids = [formData.buildingFmGuid, formData.levelFmGuid, formData.inRoomFmGuid].filter(Boolean);
+
+        const payload = {
+            bimObject: {
+                fmGuid: randomUUID(), // This is a placeholder, server will generate one
+                designation: formData.designation,
+                commonName: formData.commonName,
+                category: formData.category,
+                type: formData.type,
+                externalType: `${formData.category}.${formData.type}`,
+                objectType: formData.objectType,
+                existsInModel: formData.existsInModel,
+            },
+            parentFmGuids: parentFmGuids
+        };
+        
+        const confirmationMessage = `Giltig JSON på väg att skickas till Asset+:\n\n${JSON.stringify(payload, null, 2)}\n\nVill du fortsätta?`;
+
+        if (window.confirm(confirmationMessage)) {
+            onSave(formData);
+        }
     };
 
     if (!isOpen) return null;
