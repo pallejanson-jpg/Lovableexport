@@ -20,7 +20,7 @@ const ASSET_CATEGORIES = [
     "Sensor",
     "Wall",
     "Window",
-];
+].sort();
 
 
 const CreateAssetModal = ({ isOpen, onClose, facility, onSave }: {
