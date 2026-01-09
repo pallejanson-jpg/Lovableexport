@@ -89,6 +89,16 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
 
                 const tileset = await (window as any).Cesium.createOsmBuildingsAsync();
                 viewer.scene.primitives.add(tileset);
+                
+                // Add the new imagery layer for labels
+                viewer.imageryLayers.addImageryProvider(
+                    new (window as any).Cesium.UrlTemplateImageryProvider({
+                        url: "https://tiles.stadiamaps.com/tiles/stamen_toner_labels/{z}/{x}/{y}.png",
+                        credit: '&copy; <a href="https://www.stadiamaps.com/" target="_blank">Stadia Maps</a> &copy; <a href="https://www.stamen.com/" target="_blank">Stamen Design</a> &copy; <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>',
+                        minimumLevel: 4,
+                        maximumLevel: 18,
+                    })
+                );
 
                 // Click Handler
                 const handler = new (window as any).Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
@@ -261,5 +271,7 @@ const CesiumViewer = ({ facilities, onLocationPick, enablePicker = false, initia
 };
 
 export default CesiumViewer;
+
+    
 
     
