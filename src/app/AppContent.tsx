@@ -268,14 +268,16 @@ export default function AppContent() {
     };
     
     const handleCreateAsset = async (newAssetData: any) => {
-         try {
-            const createdAsset = await createAssetPlusObject(newAssetData);
-            toast({ title: "Asset created!", description: `${createdAsset.commonName || 'Asset'} has been added.` });
-            setIsCreateAssetOpen(false);
-            // Optionally, refresh data to show the new asset
-            await fetchInitialData();
-        } catch (e: any) {
-            toast({ variant: "destructive", title: "Failed to create asset", description: e.message });
+        const confirmationMessage = `Är du säker på att du vill skapa följande objekt i Asset+?\n\n${JSON.stringify(newAssetData, null, 2)}\n\nVARNING: Detta kommer att skapa ett live-objekt i databasen.`;
+        if (window.confirm(confirmationMessage)) {
+            try {
+                const createdAsset = await createAssetPlusObject(newAssetData);
+                toast({ title: "Asset created!", description: `${createdAsset.commonName || 'Asset'} has been added.` });
+                setIsCreateAssetOpen(false);
+                await fetchInitialData();
+            } catch (e: any) {
+                toast({ variant: "destructive", title: "Failed to create asset", description: e.message });
+            }
         }
     };
     
