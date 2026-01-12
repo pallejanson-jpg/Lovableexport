@@ -34,6 +34,7 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
 
         const xktLoader = new XKTLoaderPlugin(viewer);
         let modelsLoaded = 0;
+        let modelsErrored = 0;
 
         models.forEach(modelInfo => {
             console.log(`[Xeokit] Attempting to load model: ${modelInfo.id} from ${modelInfo.src}`);
@@ -47,16 +48,22 @@ const XeokitWrapper = ({ models }: { models: { id: string, src: string }[] }) =>
             model.on("loaded", () => {
                 modelsLoaded++;
                 console.log(`[Xeokit] Successfully loaded model: ${modelInfo.id}`);
-                if (modelsLoaded === models.length) {
+                if (modelsLoaded + modelsErrored === models.length) {
                     setLoading(false);
-                    console.log("[Xeokit] All models loaded.");
+                     if (modelsErrored > 0) {
+                        setError(`Failed to load ${modelsErrored} model(s). Check console for details.`);
+                    }
+                    console.log(`[Xeokit] Finished loading. Success: ${modelsLoaded}, Errors: ${modelsErrored}`);
                 }
             });
 
             model.on("error", (e: any) => {
-                console.error(`[Xeokit] Error loading model ${modelInfo.id}:`, e);
-                setError(`Failed to load model: ${modelInfo.id}. Check console for details.`);
-                setLoading(false);
+                modelsErrored++;
+                console.error(`[Xeokit] Error loading model ${modelInfo.id} from ${modelInfo.src}:`, e);
+                if (modelsLoaded + modelsErrored === models.length) {
+                    setLoading(false);
+                    setError(`Failed to load ${modelsErrored} model(s). Check console for details.`);
+                }
             });
         });
 

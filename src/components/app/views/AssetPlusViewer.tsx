@@ -3,6 +3,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { X as XIcon, Loader2, AlertTriangle } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import XeokitWrapper from './XeokitWrapper';
+import { getAssetPlusModels } from '@/services/asset-plus-service';
 
 export type AssetPlusViewerRef = {
   selectFmGuid: (fmGuid: string) => void;
@@ -30,14 +31,10 @@ const AssetPlusViewer = React.forwardRef<AssetPlusViewerRef, AssetPlusViewerProp
             setError(null);
             try {
                 // Fetch the list of models for the given FMGUID
-                const response = await fetch(`/api/assetplus/models?fmguid=${facility.fmGuid}`);
-                if (!response.ok) {
-                    throw new Error(`Failed to fetch models: ${response.statusText}`);
-                }
-                const data = await response.json();
+                const modelData = await getAssetPlusModels(facility.fmGuid);
                 
-                if (data.models && data.models.length > 0) {
-                    setModels(data.models);
+                if (modelData && modelData.length > 0) {
+                    setModels(modelData);
                 } else {
                     setError("No 3D models found for this facility in Asset+.");
                 }

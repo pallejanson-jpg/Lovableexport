@@ -8,6 +8,22 @@ let tokenCache = {
     expiresAt: 0
 };
 
+const getAssetPlusConfig = (): typeof ASSET_PLUS_CONFIG => {
+    if (typeof window !== 'undefined') {
+        const storedConfig = localStorage.getItem('assetPlusConfig');
+        if (storedConfig) {
+            try {
+                const parsed = JSON.parse(storedConfig);
+                return { ...ASSET_PLUS_CONFIG, ...parsed };
+            } catch (e) {
+                console.error("Failed to parse assetPlusConfig from localStorage", e);
+            }
+        }
+    }
+    return ASSET_PLUS_CONFIG;
+}
+
+
 /**
  * Fetches a fresh authentication token from Asset+ if the cached one is expired.
  * This function is not exposed to the client.
@@ -16,18 +32,20 @@ const getAuthToken = async (): Promise<string> => {
     if (tokenCache.accessToken && Date.now() < tokenCache.expiresAt) {
         return tokenCache.accessToken;
     }
+    
+    const config = getAssetPlusConfig();
 
-    if (!ASSET_PLUS_CONFIG.tokenUrl || !ASSET_PLUS_CONFIG.clientId || !ASSET_PLUS_CONFIG.username || !ASSET_PLUS_CONFIG.password) {
-        throw new Error("Asset+ configuration is incomplete. Please check environment variables.");
+    if (!config.tokenUrl || !config.clientId || !config.username || !config.password) {
+        throw new Error("Asset+ configuration is incomplete. Please check API settings.");
     }
 
     const params = new URLSearchParams();
     params.append('grant_type', 'password');
-    params.append('client_id', ASSET_PLUS_CONFIG.clientId);
-    params.append('username', ASSET_PLUS_CONFIG.username);
-    params.append('password', ASSET_PLUS_CONFIG.password);
+    params.append('client_id', config.clientId);
+    params.append('username', config.username);
+    params.append('password', config.password);
 
-    const response = await fetch(ASSET_PLUS_CONFIG.tokenUrl, {
+    const response = await fetch(config.tokenUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: params,
@@ -57,18 +75,19 @@ const getAuthToken = async (): Promise<string> => {
  */
 export async function fetchAssetPlusData(filter: any[]): Promise<any[]> {
     const token = await getAuthToken();
+    const config = getAssetPlusConfig();
 
-    if (!ASSET_PLUS_CONFIG.apiUrl || !ASSET_PLUS_CONFIG.subscriptionKey) {
+    if (!config.apiUrl || !config.subscriptionKey) {
         throw new Error("Asset+ API URL or Subscription Key is not configured.");
     }
 
     const payload = { 
         outputType: "consolidated", 
-        apiKey: ASSET_PLUS_CONFIG.subscriptionKey,
+        apiKey: config.subscriptionKey,
         filter: filter 
     };
 
-    const apiUrl = `${ASSET_PLUS_CONFIG.apiUrl.replace(/\/+$/, '')}/PublishDataServiceGetMerged`;
+    const apiUrl = `${config.apiUrl.replace(/\/+$/, '')}/PublishDataServiceGetMerged`;
     console.log("Fetching from Asset+ with payload:", JSON.stringify(payload));
 
     const response = await fetch(apiUrl, { 
@@ -76,7 +95,7 @@ export async function fetchAssetPlusData(filter: any[]): Promise<any[]> {
         headers: { 
             'Authorization': `Bearer ${token}`, 
             'Content-Type': 'application/json',
-            'Ocp-Apim-Subscription-Key': ASSET_PLUS_CONFIG.subscriptionKey 
+            'Ocp-Apim-Subscription-Key': config.subscriptionKey 
         }, 
         body: JSON.stringify(payload),
         cache: 'no-store'
@@ -92,6 +111,31 @@ export async function fetchAssetPlusData(filter: any[]): Promise<any[]> {
     return result.data || [];
 }
 
+/**
+ * Fetches the 3D models associated with a given facility fmGuid.
+ * @param fmGuid - The fmGuid of the facility.
+ * @returns A list of models with their ID and source URL.
+ */
+export async function getAssetPlusModels(fmGuid: string): Promise<{ id: string, src: string }[]> {
+    const filter = [
+        ["parentFmGuid", "=", fmGuid],
+        "and",
+        ["category", "=", "CAD-Model"]
+    ];
+    
+    const results = await fetchAssetPlusData(filter);
+
+    if (!results || results.length === 0) {
+        return [];
+    }
+
+    // Transform the result into the format expected by the viewer
+    return results.map(model => ({
+        id: model.commonName || model.fmGuid, // Use commonName as ID, fallback to fmGuid
+        src: model.onlinePath, // Assuming 'onlinePath' holds the URL to the .xkt file
+    })).filter(model => model.src); // Filter out any models that don't have a source URL
+}
+
 
 /**
  * Updates an object in Asset+
@@ -103,18 +147,19 @@ export async function updateAssetPlus(data: any): Promise<any> {
         throw new Error("fmGuid is required to update an object in Asset+.");
     }
 
-    if (!ASSET_PLUS_CONFIG.apiUrl || !ASSET_PLUS_CONFIG.subscriptionKey) {
+    const config = getAssetPlusConfig();
+    if (!config.apiUrl || !config.subscriptionKey) {
         throw new Error("Asset+ API URL or Subscription Key is not configured.");
     }
     
     const accessToken = await getAuthToken();
 
-    const updateResponse = await fetch(`${ASSET_PLUS_CONFIG.apiUrl}/EditObject?hasFileUpload=false`, {
+    const updateResponse = await fetch(`${config.apiUrl}/EditObject?hasFileUpload=false`, {
         method: 'PUT',
         headers: {
             'Authorization': `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
-            'Ocp-Apim-Subscription-Key': ASSET_PLUS_CONFIG.subscriptionKey
+            'Ocp-Apim-Subscription-Key': config.subscriptionKey
         },
         body: JSON.stringify(data),
         cache: 'no-store'
@@ -139,7 +184,8 @@ export async function createAssetPlusObject(data: any): Promise<any> {
         throw new Error("Missing mandatory fields for creating an asset.");
     }
 
-    if (!ASSET_PLUS_CONFIG.apiUrl || !ASSET_PLUS_CONFIG.subscriptionKey) {
+    const config = getAssetPlusConfig();
+    if (!config.apiUrl || !config.subscriptionKey) {
         throw new Error("Asset+ API URL or Subscription Key is not configured.");
     }
 
@@ -161,12 +207,12 @@ export async function createAssetPlusObject(data: any): Promise<any> {
         parentFmGuids: parentFmGuids
     };
 
-    const createResponse = await fetch(`${ASSET_PLUS_CONFIG.apiUrl}/AddObject`, {
+    const createResponse = await fetch(`${config.apiUrl}/AddObject`, {
         method: 'POST',
         headers: {
             'Authorization': `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
-            'Ocp-Apim-Subscription-Key': ASSET_PLUS_CONFIG.subscriptionKey
+            'Ocp-Apim-Subscription-Key': config.subscriptionKey
         },
         body: JSON.stringify(payload),
         cache: 'no-store'
