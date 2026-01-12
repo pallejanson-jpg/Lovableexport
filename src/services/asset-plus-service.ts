@@ -118,7 +118,7 @@ export async function fetchAssetPlusData(filter: any[]): Promise<any[]> {
  */
 export async function getAssetPlusModels(fmGuid: string): Promise<{ id: string, src: string }[]> {
     const filter = [
-        ["parentFmGuid", "=", fmGuid],
+        ["buildingFmGuid", "=", fmGuid],
         "and",
         ["category", "=", "CAD-Model"]
     ];
