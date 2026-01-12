@@ -11,12 +11,17 @@ import InsightsDashboard from '../views/InsightsDashboard';
 import NavigatorView from '../views/NavigatorView';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
 import { AppContext } from '@/context/AppContext';
-import AssetPlusViewer from '../views/AssetPlusViewer';
 import type { GroupedFacilities } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import AssetGridView from '../views/AssetGridView';
 import SpaceGridView from '../views/SpaceGridView';
 import type { AssetPlusViewerRef } from '../views/AssetPlusViewer';
+import dynamic from 'next/dynamic';
+
+const AssetPlusViewer = dynamic(() => import('../views/AssetPlusViewer'), {
+    ssr: false,
+    loading: () => <div className="h-full w-full flex items-center justify-center bg-zinc-900 gap-3 text-white"><Loader2 className="animate-spin text-blue-500"/> Loading 3D Viewer...</div>
+});
 
 
 interface MainContentProps {
