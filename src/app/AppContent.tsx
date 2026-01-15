@@ -11,7 +11,7 @@ import {
     Maximize2 as Maximize2Icon, Minimize2 as Minimize2Icon,
     Plus, Edit3, ArrowUpRight, BarChart, View, Cuboid, LogOut, LogIn,
     MoreVertical as MoreVerticalIcon, Radar, Code, LifeBuoy, BookOpen,
-    PanelBottomOpen, UserCog, UserX, Map as MapIcon
+    PanelBottomOpen, UserCog, UserX, Map as MapIcon, Star
 } from 'lucide-react';
 import { AppContext } from '@/context/AppContext';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
@@ -86,6 +86,29 @@ export default function AppContent() {
         }
         return DEFAULT_APP_CONFIGS;
     });
+
+    const [favoriteFacilities, setFavoriteFacilities] = useState<Set<string>>(() => {
+        if (typeof window !== 'undefined') {
+            const savedFavorites = localStorage.getItem('favoriteFacilities');
+            return savedFavorites ? new Set(JSON.parse(savedFavorites)) : new Set();
+        }
+        return new Set();
+    });
+
+    const toggleFavorite = useCallback((fmGuid: string) => {
+        setFavoriteFacilities(prev => {
+            const newFavorites = new Set(prev);
+            if (newFavorites.has(fmGuid)) {
+                newFavorites.delete(fmGuid);
+            } else {
+                newFavorites.add(fmGuid);
+            }
+            if (typeof window !== 'undefined') {
+                localStorage.setItem('favoriteFacilities', JSON.stringify(Array.from(newFavorites)));
+            }
+            return newFavorites;
+        });
+    }, []);
 
     const handleSaveAppConfigs = (newConfigs: Record<string, any>) => {
         try {
@@ -389,6 +412,8 @@ export default function AppContent() {
                                 showingSpaceGridFor={showingSpaceGridFor}
                                 setShowingSpaceGridFor={setShowingSpaceGridFor}
                                 assetPlusViewerRef={assetPlusViewerRef}
+                                favoriteFacilities={favoriteFacilities}
+                                toggleFavorite={toggleFavorite}
                             />
                         </div>
                     </main>

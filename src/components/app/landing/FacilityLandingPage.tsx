@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useCallback, useContext, useMemo } from 'react';
-import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers, Save, FileText, UploadCloud, DoorOpen, Zap, Table } from 'lucide-react';
+import { ArrowLeft, Edit3, Globe, Info, LayoutGrid, MapPin, Network, Package, View, BarChart, Cuboid, X as XIcon, Plus, DoorClosed, Layers, Save, FileText, UploadCloud, DoorOpen, Zap, Table, Star } from 'lucide-react';
 import { AppButton } from '../common/AppButton';
 import { ScrollArea } from '../common/ScrollArea';
 import { Button } from '@/components/ui/button';
@@ -65,7 +65,7 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
     )
 };
 
-const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen360, onShowAssets, onShowRooms, onCreateAsset, onShowDocs }: {
+const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen360, onShowAssets, onShowRooms, onCreateAsset, onShowDocs, isFavorite, onToggleFavorite }: {
     facility:any, 
     onClose:()=>void, 
     onEdit:(facility:any)=>void, 
@@ -75,7 +75,9 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     onShowAssets:(facility:any)=>void,
     onShowRooms:(facility:any)=>void,
     onCreateAsset:(facility:any)=>void,
-    onShowDocs:(facility:any)=>void
+    onShowDocs:(facility:any)=>void,
+    isFavorite: boolean,
+    onToggleFavorite: () => void
 }) => {
     const { theme, allData, setActiveApp } = useContext(AppContext);
     const t = THEMES[theme];
@@ -168,8 +170,13 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                 <div className="absolute inset-0 bg-gradient-to-b from-transparent to-zinc-950" />
             </div>
 
-            {/* Close Button */}
-            <AppButton onClick={onClose} variant="ghost" className={`absolute top-4 right-4 h-10 w-10 p-0 z-50 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full text-white`}><XIcon size={20} /></AppButton>
+            {/* Action Buttons */}
+            <div className="absolute top-4 right-4 z-50 flex items-center gap-2">
+                <AppButton onClick={onToggleFavorite} variant="ghost" className={`h-10 w-10 p-0 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full text-white`} title={isFavorite ? "Remove from favorites" : "Add to favorites"}>
+                    <Star size={20} className={isFavorite ? 'text-yellow-400 fill-current' : 'text-white'} />
+                </AppButton>
+                <AppButton onClick={onClose} variant="ghost" className={`h-10 w-10 p-0 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full text-white`}><XIcon size={20} /></AppButton>
+            </div>
             
             {/* Scrollable Content */}
             <ScrollArea className="flex-1 z-10 pt-24 md:pt-32">

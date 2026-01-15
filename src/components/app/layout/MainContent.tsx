@@ -1,6 +1,6 @@
 'use client';
 import React, { useContext, useMemo, useRef } from 'react';
-import { Loader2, UserX, LogIn, Sparkles, Database, FileQuestion, Server, Globe } from 'lucide-react';
+import { Loader2, UserX, LogIn, Sparkles, Database, FileQuestion, Server, Globe, Star } from 'lucide-react';
 import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,7 @@ import AssetGridView from '../views/AssetGridView';
 import SpaceGridView from '../views/SpaceGridView';
 import type { AssetPlusViewerRef } from '../views/AssetPlusViewer';
 import dynamic from 'next/dynamic';
+import { AppButton } from '../common/AppButton';
 
 const AssetPlusViewer = dynamic(() => import('../views/AssetPlusViewer'), {
     ssr: false,
@@ -52,6 +53,8 @@ interface MainContentProps {
     showingSpaceGridFor: any;
     setShowingSpaceGridFor: (facility: any) => void;
     assetPlusViewerRef: React.RefObject<AssetPlusViewerRef>;
+    favoriteFacilities: Set<string>;
+    toggleFavorite: (fmGuid: string) => void;
 }
 
 const MainContent: React.FC<MainContentProps> = ({
@@ -81,7 +84,9 @@ const MainContent: React.FC<MainContentProps> = ({
     setShowingAssetGridFor,
     showingSpaceGridFor,
     setShowingSpaceGridFor,
-    assetPlusViewerRef
+    assetPlusViewerRef,
+    favoriteFacilities,
+    toggleFavorite,
 }) => {
     const router = useRouter();
     const { toast } = useToast();
@@ -132,17 +137,24 @@ const MainContent: React.FC<MainContentProps> = ({
         
         window.open(url, '_blank');
     };
+    
+    const favoritedFacilitiesList = useMemo(() => {
+        return facilities.filter(f => favoriteFacilities.has(f.fmGuid));
+    }, [facilities, favoriteFacilities]);
+
 
     const renderHomePage = () => (
+        <ScrollArea className="h-full">
         <div className="w-full h-full relative flex items-center justify-center">
             <div 
-                className="absolute inset-0 bg-cover bg-center" 
+                className="absolute inset-0 bg-cover bg-center h-1/2" 
                 style={{ 
                     backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)',
                     filter: 'brightness(0.4)'
                 }} 
             />
-            <div className="relative z-10 w-full max-w-4xl p-8 text-center">
+             <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-zinc-950"/>
+            <div className="relative z-10 w-full max-w-4xl p-8 text-center pt-24 pb-24">
                  <h1 className="text-3xl md:text-4xl font-black tracking-tighter text-white uppercase italic animate-in fade-in slide-in-from-top-6 duration-1000">Welcome to<br />My SWG</h1>
                 <p className="max-w-xl mx-auto mt-4 text-zinc-300 text-lg md:text-xl opacity-90">Your digital backbone for digital twins and property data</p>
                 <div className="pt-8 sm:pt-12 w-full max-w-2xl mx-auto">
@@ -164,8 +176,34 @@ const MainContent: React.FC<MainContentProps> = ({
                         </div>
                     </div>
                 </div>
+
+                {favoritedFacilitiesList.length > 0 && (
+                    <div className="pt-8 sm:pt-12 w-full max-w-2xl mx-auto">
+                        <div className="bg-black/20 backdrop-blur-md border border-white/10 rounded-2xl p-4 sm:p-6">
+                            <h3 className="text-lg font-bold text-white mb-4 flex items-center justify-center gap-2">
+                                <Star className="text-yellow-400" /> Mina Favoriter
+                            </h3>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                {favoritedFacilitiesList.map(fav => (
+                                    <button
+                                        key={fav.fmGuid}
+                                        onClick={() => setSelectedFacility(fav)}
+                                        className="bg-zinc-800/50 hover:bg-zinc-700/70 p-4 rounded-xl text-left transition-all group border border-white/10 flex items-center gap-4"
+                                    >
+                                        <img src={fav.image} alt={fav.name} className="w-16 h-12 rounded-md object-cover" />
+                                        <div className="flex-1 min-w-0">
+                                            <p className="font-bold text-white truncate">{fav.name}</p>
+                                            <p className="text-xs text-zinc-400 truncate">{fav.address || 'No address'}</p>
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
+        </ScrollArea>
     );
 
     if (isUserLoading) {
@@ -220,6 +258,8 @@ const MainContent: React.FC<MainContentProps> = ({
                     onShowRooms={setShowingSpaceGridFor}
                     onCreateAsset={openCreateAsset}
                     onShowDocs={openDocsPlus}
+                    isFavorite={favoriteFacilities.has(selectedFacility.fmGuid)}
+                    onToggleFavorite={() => toggleFavorite(selectedFacility.fmGuid)}
                 />
             );
         }
@@ -251,6 +291,16 @@ const MainContent: React.FC<MainContentProps> = ({
                                                         alt={f.name}
                                                     />
                                                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+                                                    
+                                                     <AppButton 
+                                                        onClick={(e) => { e.stopPropagation(); toggleFavorite(f.fmGuid); }}
+                                                        variant="ghost" 
+                                                        className="absolute top-2 right-2 h-8 w-8 p-0 z-10 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full text-white"
+                                                        title={favoriteFacilities.has(f.fmGuid) ? "Remove from favorites" : "Add to favorites"}
+                                                    >
+                                                        <Star size={16} className={favoriteFacilities.has(f.fmGuid) ? 'text-yellow-400 fill-current' : 'text-white'}/>
+                                                    </AppButton>
+                                                    
                                                     <div className="absolute bottom-3 left-3 right-3">
                                                          <h3 className={`text-lg md:text-xl lg:text-2xl font-bold text-white`}>{f.name}</h3>
                                                          <p className={`text-sm md:text-base font-sans text-zinc-400 truncate`}>{f.address || 'No address'}</p>
