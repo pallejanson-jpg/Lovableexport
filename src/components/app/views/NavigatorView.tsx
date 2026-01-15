@@ -36,7 +36,7 @@ const NavigatorView = ({
 
     // Effect to expand buildings by default when treeData is loaded
     useEffect(() => {
-        if (treeData && treeData.length > 0) {
+        if (treeData && treeData.length > 0 && expandedNodes.size === 0) {
             const buildingIds = new Set<string>();
             treeData.forEach(node => {
                 if (node.category === 'Building') {
@@ -62,20 +62,25 @@ const NavigatorView = ({
 
      useEffect(() => {
         if (selectedFacility) {
-            // Logic to expand the selected facility in the tree
-            const findPath = (nodes: any[], targetId: string): string[] => {
+            const findPathAndExpand = (nodes: any[], targetId: string): string[] => {
                 for (const node of nodes) {
-                    if (node.fmGuid === targetId) return [node.fmGuid];
+                    if (node.fmGuid === targetId) {
+                        const path = [node.fmGuid];
+                        // If the target is a building, also expand its direct children (storeys)
+                        if (node.category === 'Building' && node.children) {
+                            node.children.forEach((child: any) => path.push(child.fmGuid));
+                        }
+                        return path;
+                    }
                     if (node.children) {
-                        const path = findPath(node.children, targetId);
+                        const path = findPathAndExpand(node.children, targetId);
                         if (path.length > 0) return [node.fmGuid, ...path];
                     }
                 }
                 return [];
             };
-            const pathToExpand = findPath(treeData, selectedFacility.fmGuid);
+            const pathToExpand = findPathAndExpand(treeData, selectedFacility.fmGuid);
             if (pathToExpand.length > 0) {
-                 // Add to existing expanded nodes, don't replace
                  setExpandedNodes(prev => new Set([...prev, ...pathToExpand]));
             }
         }
@@ -187,14 +192,14 @@ const NavigatorView = ({
 
     const navigatorContent = (
          <div className="flex flex-col h-full">
-             <div className="p-4">
+            <div className="p-4 border-b border-zinc-800">
                 <h2 className={`text-2xl font-bold tracking-tight ${t.text} flex items-center gap-2`}><Network size={24} className="text-blue-500"/> Navigator</h2>
+                <div className={`flex items-center gap-1 mt-2`}>
+                    <AppButton onClick={() => toggleAll(false)} variant="ghost" title="Collapse All"><PanelTopClose size={16}/></AppButton>
+                    <AppButton onClick={() => toggleAll(true)} variant="ghost" title="Expand All"><PanelBottomClose size={16}/></AppButton>
+                </div>
             </div>
-            <div className={`flex items-center gap-1 px-4 pb-2 border-b ${t.border}`}>
-                <AppButton onClick={() => toggleAll(false)} variant="ghost" title="Collapse All"><PanelTopClose size={16}/></AppButton>
-                <AppButton onClick={() => toggleAll(true)} variant="ghost" title="Expand All"><PanelBottomClose size={16}/></AppButton>
-            </div>
-             <ScrollArea className="h-full px-4 pt-2 pb-4">
+             <ScrollArea className="h-full px-2 pt-2 pb-4">
                 {isLoading ? (
                     <div className={`flex flex-col items-center justify-center h-64 gap-2 ${t.textSec}`}>
                         <Loader2 className="animate-spin text-blue-500" size={32} />
