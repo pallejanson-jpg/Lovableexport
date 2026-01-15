@@ -49,13 +49,20 @@ export default function LoginPage() {
     }
 
     return (
-        <div className="h-screen w-screen flex items-center justify-center bg-zinc-950 p-4">
-            <div className="w-full max-w-sm text-center">
-                <div className="bg-black/20 backdrop-blur-md border border-white/10 rounded-2xl p-8">
+        <div className="h-screen w-screen flex items-center justify-center bg-zinc-950 p-4 relative">
+             <div 
+                className="absolute inset-0 bg-cover bg-center" 
+                style={{ 
+                    backgroundImage: 'url(https://images.unsplash.com/photo-1554435493-93422e8220c8?q=80&w=1920&auto=format&fit=crop)',
+                    filter: 'brightness(0.4)'
+                }} 
+            />
+            <div className="relative z-10 w-full max-w-sm text-center">
+                <div className="bg-black/30 backdrop-blur-md border border-white/10 rounded-2xl p-8">
                      <h1 className="text-2xl md:text-3xl font-black tracking-tighter text-white uppercase italic">
                         My SWG
                     </h1>
-                     <p className="text-zinc-400 mt-2 mb-8">
+                     <p className="text-zinc-300 mt-2 mb-8">
                         Logga in för att komma åt din digitala fastighetsryggrad.
                     </p>
                     <div className="space-y-3">
@@ -91,7 +98,7 @@ export default function LoginPage() {
                         </Button>
                     </div>
                 </div>
-                 <p className="text-xs text-zinc-600 mt-6">
+                 <p className="text-xs text-zinc-500 mt-6">
                     Genom att logga in godkänner du våra användarvillkor och integritetspolicy.
                 </p>
             </div>
