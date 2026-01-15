@@ -147,7 +147,7 @@ const MainContent: React.FC<MainContentProps> = ({
         <ScrollArea className="h-full">
         <div className="w-full h-full relative flex items-center justify-center">
             <div 
-                className="absolute inset-0 bg-cover bg-center h-1/2" 
+                className="absolute inset-0 bg-cover bg-center h-full" 
                 style={{ 
                     backgroundImage: 'url(https://images.unsplash.com/photo-1501979376754-2ff867a4f659?q=80&w=1600)',
                     filter: 'brightness(0.4)'
