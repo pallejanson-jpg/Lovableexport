@@ -172,9 +172,6 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
 
             {/* Action Buttons */}
             <div className="absolute top-4 right-4 z-50 flex items-center gap-2">
-                <AppButton onClick={onToggleFavorite} variant="ghost" className={`h-10 w-10 p-0 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full text-white`} title={isFavorite ? "Remove from favorites" : "Add to favorites"}>
-                    <Star size={20} className={isFavorite ? 'text-yellow-400 fill-current' : 'text-white'} />
-                </AppButton>
                 <AppButton onClick={onClose} variant="ghost" className={`h-10 w-10 p-0 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full text-white`}><XIcon size={20} /></AppButton>
             </div>
             
@@ -196,9 +193,14 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                         <div className="bg-zinc-900 w-full border border-zinc-700 rounded-xl p-4 sm:p-6">
                             <div className="flex justify-between items-center mb-4">
                                 <h3 className={`text-base font-bold flex items-center gap-2 text-white`}><Info size={16} className="text-blue-500"/> Grundinformation</h3>
-                                <AppButton variant="ghost" onClick={() => onEdit(facility)} title="Visa alla egenskaper">
-                                    <Table size={16}/>
-                                </AppButton>
+                                <div className="flex items-center gap-2">
+                                    <AppButton onClick={onToggleFavorite} variant="ghost" className={`h-8 w-8 p-0 text-white`} title={isFavorite ? "Remove from favorites" : "Add to favorites"}>
+                                        <Star size={16} className={isFavorite ? 'text-yellow-400 fill-current' : 'text-zinc-500'} />
+                                    </AppButton>
+                                    <AppButton variant="ghost" onClick={() => onEdit(facility)} title="Visa alla egenskaper">
+                                        <Table size={16}/>
+                                    </AppButton>
+                                </div>
                             </div>
                             <div className="space-y-4 text-xs">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6">
