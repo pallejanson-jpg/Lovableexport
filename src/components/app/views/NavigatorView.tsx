@@ -36,14 +36,14 @@ const NavigatorView = ({
 
     // Effect to expand buildings by default when treeData is loaded
     useEffect(() => {
-        if (treeData && treeData.length > 0 && expandedNodes.size === 0) {
+        if (treeData && treeData.length > 0) {
             const buildingIds = new Set<string>();
             treeData.forEach(node => {
                 if (node.category === 'Building') {
                     buildingIds.add(node.fmGuid);
                 }
             });
-            setExpandedNodes(buildingIds);
+            setExpandedNodes(prev => new Set([...prev, ...buildingIds]));
         }
     }, [treeData]);
 
@@ -61,14 +61,18 @@ const NavigatorView = ({
     }, []);
 
      useEffect(() => {
-        if (selectedFacility) {
+        if (selectedFacility && treeData.length > 0) {
             const findPathAndExpand = (nodes: any[], targetId: string): string[] => {
                 for (const node of nodes) {
                     if (node.fmGuid === targetId) {
                         const path = [node.fmGuid];
                         // If the target is a building, also expand its direct children (storeys)
                         if (node.category === 'Building' && node.children) {
-                            node.children.forEach((child: any) => path.push(child.fmGuid));
+                            node.children.forEach((child: any) => {
+                                if (child.category === 'Building Storey') {
+                                    path.push(child.fmGuid)
+                                }
+                            });
                         }
                         return path;
                     }
