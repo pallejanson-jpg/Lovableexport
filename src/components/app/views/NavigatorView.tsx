@@ -187,14 +187,14 @@ const NavigatorView = ({
 
     const navigatorContent = (
          <div className="flex flex-col h-full">
-            <div className="flex justify-between items-center mb-4 p-4">
+             <div className="p-4">
                 <h2 className={`text-2xl font-bold tracking-tight ${t.text} flex items-center gap-2`}><Network size={24} className="text-blue-500"/> Navigator</h2>
-                <div className="flex items-center gap-1">
-                    <AppButton onClick={() => toggleAll(false)} variant="ghost" title="Collapse All"><PanelTopClose size={16}/></AppButton>
-                    <AppButton onClick={() => toggleAll(true)} variant="ghost" title="Expand All"><PanelBottomClose size={16}/></AppButton>
-                </div>
             </div>
-             <ScrollArea className="h-full px-4 pb-4">
+            <div className={`flex items-center gap-1 px-4 pb-2 border-b ${t.border}`}>
+                <AppButton onClick={() => toggleAll(false)} variant="ghost" title="Collapse All"><PanelTopClose size={16}/></AppButton>
+                <AppButton onClick={() => toggleAll(true)} variant="ghost" title="Expand All"><PanelBottomClose size={16}/></AppButton>
+            </div>
+             <ScrollArea className="h-full px-4 pt-2 pb-4">
                 {isLoading ? (
                     <div className={`flex flex-col items-center justify-center h-64 gap-2 ${t.textSec}`}>
                         <Loader2 className="animate-spin text-blue-500" size={32} />
