@@ -170,7 +170,7 @@ const NavigatorView = ({
         }
     };
 
-    const renderTree = (nodes: any[], level = 0) => {
+    const renderTree = (nodes: any[], level = 0): React.ReactNode[] => {
         return nodes.map(node => (
              <TreeNode
                 key={node.fmGuid}
@@ -178,8 +178,8 @@ const NavigatorView = ({
                 level={level}
                 onNodeClick={onNodeClick}
                 onActionClick={handleActionClick}
-                isExpanded={expandedNodes.has(node.fmGuid)}
-                onToggleExpand={() => toggleNode(node.fmGuid)}
+                expandedNodes={expandedNodes}
+                onToggleExpand={toggleNode}
             />
         ));
     };
