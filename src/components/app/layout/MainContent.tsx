@@ -8,6 +8,7 @@ import { ScrollArea } from '../common/ScrollArea';
 import CesiumViewer from '@/components/app/map/CesiumViewer';
 import FacilityLandingPage from '../landing/FacilityLandingPage';
 import InsightsDashboard from '../views/InsightsDashboard';
+import BuildingInsightsView from '../views/BuildingInsightsView';
 import NavigatorView from '../views/NavigatorView';
 import { THEMES, DEFAULT_APP_CONFIGS } from '@/lib/constants';
 import { AppContext } from '@/context/AppContext';
@@ -40,6 +41,7 @@ interface MainContentProps {
     openCreateAsset: (facility: any) => void;
     openDocsPlus: (facility: any) => void;
     openNavigatorOverlay: (facility: any) => void;
+    openBuildingInsights: (facility: any) => void;
     facilities: any[];
     groupedFacilities: GroupedFacilities;
     isLoadingData: boolean;
@@ -52,6 +54,8 @@ interface MainContentProps {
     setShowingAssetGridFor: (facility: any) => void;
     showingSpaceGridFor: any;
     setShowingSpaceGridFor: (facility: any) => void;
+    showingBuildingInsightsFor: any;
+    setShowingBuildingInsightsFor: (facility: any) => void;
     assetPlusViewerRef: React.RefObject<AssetPlusViewerRef>;
     favoriteFacilities: Set<string>;
     toggleFavorite: (fmGuid: string) => void;
@@ -72,6 +76,7 @@ const MainContent: React.FC<MainContentProps> = ({
     openCreateAsset,
     openDocsPlus,
     openNavigatorOverlay,
+    openBuildingInsights,
     facilities,
     groupedFacilities,
     isLoadingData,
@@ -84,6 +89,8 @@ const MainContent: React.FC<MainContentProps> = ({
     setShowingAssetGridFor,
     showingSpaceGridFor,
     setShowingSpaceGridFor,
+    showingBuildingInsightsFor,
+    setShowingBuildingInsightsFor,
     assetPlusViewerRef,
     favoriteFacilities,
     toggleFavorite,
@@ -242,6 +249,14 @@ const MainContent: React.FC<MainContentProps> = ({
                 />
             );
         }
+        if (showingBuildingInsightsFor) {
+            return (
+                <BuildingInsightsView
+                    facility={showingBuildingInsightsFor}
+                    onClose={() => setShowingBuildingInsightsFor(null)}
+                />
+            );
+        }
         if (activeApp === 'home' && !selectedFacility) return renderHomePage();
         if (activeApp === 'insights' && !selectedFacility) return <InsightsDashboard />;
         
@@ -258,6 +273,7 @@ const MainContent: React.FC<MainContentProps> = ({
                     onShowRooms={setShowingSpaceGridFor}
                     onCreateAsset={openCreateAsset}
                     onShowDocs={openDocsPlus}
+                    onShowInsights={openBuildingInsights}
                     isFavorite={favoriteFacilities.has(selectedFacility.fmGuid)}
                     onToggleFavorite={() => toggleFavorite(selectedFacility.fmGuid)}
                 />

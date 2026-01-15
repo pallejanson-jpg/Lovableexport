@@ -33,7 +33,7 @@ const KpiCard = ({ title, value, icon: Icon, onClick }: { title: string, value: 
 };
 
 
-const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onShowRooms, onOpen360, onToggle3D, onShowDocs }: {
+const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onShowRooms, onOpen360, onToggle3D, onShowDocs, onShowInsights }: {
     facility:any, 
     onOpenMap:()=>void, 
     onOpenNavigator:(facility:any)=>void, 
@@ -42,6 +42,7 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
     onOpen360:(siteId?: string)=>void,
     onToggle3D: (facility: any) => void;
     onShowDocs: (facility: any) => void;
+    onShowInsights: (facility: any) => void;
 }) => {
     const { theme } = React.useContext(AppContext);
     const t = THEMES[theme];
@@ -53,11 +54,12 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
         <div className={`${t.card} border ${t.border} rounded-xl p-4 sm:p-6 mt-6`}>
             <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}>Snabbåtgärder</h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 text-xs">
+                {isBuilding && <AppButton variant="ghost" onClick={() => onShowInsights(facility)} className="!justify-start sm:!justify-center gap-2"><BarChart size={14}/> Insights</AppButton>}
                 <AppButton variant="ghost" onClick={() => onShowAssets(facility)} className="!justify-start sm:!justify-center gap-2"><Package size={14}/> Assets</AppButton>
                 {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={() => onShowRooms(facility)} className="!justify-start sm:!justify-center gap-2"><DoorOpen size={14}/> Rum</AppButton>}
                 {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={onOpenMap} className="!justify-start sm:!justify-center gap-2"><Globe size={14}/> Karta</AppButton>}
                 <AppButton variant="ghost" onClick={() => onShowDocs(facility)} className="!justify-start sm:!justify-center gap-2"><FileText size={14}/> Docs+</AppButton>
-                <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)} className="!justify-start sm!justify-center gap-2"><Network size={14}/> Navigator</AppButton>
+                <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)} className="!justify-start sm:!justify-center gap-2"><Network size={14}/> Navigator</AppButton>
                 {isBuilding && <AppButton variant="ghost" onClick={() => onToggle3D(facility)} className="!justify-start sm:!justify-center gap-2"><Cuboid size={14}/> 3D</AppButton>}
                 {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={() => onOpen360(facility.siteId)} className="!justify-start sm:!justify-center gap-2"><View size={14}/> 360+</AppButton>}
             </div>
@@ -65,7 +67,7 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
     )
 };
 
-const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen360, onShowAssets, onShowRooms, onCreateAsset, onShowDocs, isFavorite, onToggleFavorite }: {
+const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen360, onShowAssets, onShowRooms, onCreateAsset, onShowDocs, onShowInsights, isFavorite, onToggleFavorite }: {
     facility:any, 
     onClose:()=>void, 
     onEdit:(facility:any)=>void, 
@@ -76,6 +78,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     onShowRooms:(facility:any)=>void,
     onCreateAsset:(facility:any)=>void,
     onShowDocs:(facility:any)=>void,
+    onShowInsights:(facility:any)=>void,
     isFavorite: boolean,
     onToggleFavorite: () => void
 }) => {
@@ -260,6 +263,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                             onOpen360={onOpen360}
                             onToggle3D={handleToggle3D}
                             onShowDocs={onShowDocs}
+                            onShowInsights={onShowInsights}
                         />
                     )}
                 </div>

@@ -134,6 +134,7 @@ export default function AppContent() {
     const [isAssetListOpen, setIsAssetListOpen] = useState(false);
     const [isDocsPlusOpen, setIsDocsPlusOpen] = useState(false);
     const [isCreateAssetOpen, setIsCreateAssetOpen] = useState(false);
+    const [showingBuildingInsightsFor, setShowingBuildingInsightsFor] = useState<any>(null);
     const [modalFacility, setModalFacility] = useState<any>(null);
     
     const isLight = theme === 'light';
@@ -399,6 +400,7 @@ export default function AppContent() {
                                 openCreateAsset={openCreateAsset}
                                 openDocsPlus={openDocsPlus}
                                 openNavigatorOverlay={openNavigatorOverlay}
+                                openBuildingInsights={setShowingBuildingInsightsFor}
                                 facilities={facilities}
                                 groupedFacilities={groupedFacilities}
                                 isLoadingData={isLoadingData}
@@ -411,6 +413,8 @@ export default function AppContent() {
                                 setShowingAssetGridFor={setShowingAssetGridFor}
                                 showingSpaceGridFor={showingSpaceGridFor}
                                 setShowingSpaceGridFor={setShowingSpaceGridFor}
+                                showingBuildingInsightsFor={showingBuildingInsightsFor}
+                                setShowingBuildingInsightsFor={setShowingBuildingInsightsFor}
                                 assetPlusViewerRef={assetPlusViewerRef}
                                 favoriteFacilities={favoriteFacilities}
                                 toggleFavorite={toggleFavorite}
