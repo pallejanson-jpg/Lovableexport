@@ -29,11 +29,24 @@ const NavigatorView = ({
     onCreateAsset, 
     selectedFacility,
 }: NavigatorViewProps) => {
-    const [forceOpen, setForceOpen] = useState<boolean | null>(null);
     const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
     const { toast } = useToast();
     const { theme, appConfigs, setActiveApp, setViewMode } = useContext(AppContext);
     const t = THEMES[theme];
+
+    // Effect to expand buildings by default when treeData is loaded
+    useEffect(() => {
+        if (treeData && treeData.length > 0) {
+            const buildingIds = new Set<string>();
+            treeData.forEach(node => {
+                if (node.category === 'Building') {
+                    buildingIds.add(node.fmGuid);
+                }
+            });
+            setExpandedNodes(buildingIds);
+        }
+    }, [treeData]);
+
 
     const toggleNode = useCallback((nodeId: string) => {
         setExpandedNodes(prev => {
@@ -62,7 +75,8 @@ const NavigatorView = ({
             };
             const pathToExpand = findPath(treeData, selectedFacility.fmGuid);
             if (pathToExpand.length > 0) {
-                 setExpandedNodes(new Set(pathToExpand));
+                 // Add to existing expanded nodes, don't replace
+                 setExpandedNodes(prev => new Set([...prev, ...pathToExpand]));
             }
         }
     }, [selectedFacility, treeData]);
