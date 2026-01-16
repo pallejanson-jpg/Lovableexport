@@ -354,10 +354,6 @@ const MainContent: React.FC<MainContentProps> = ({
         if (currentAppConfig && currentAppConfig.openMode === 'internal' && currentAppConfig.url) {
             return (
                 <div className={`h-full w-full ${t.bg} flex flex-col`}>
-                    <div className={`${t.bgSec} h-10 border-b ${t.border} flex items-center px-4 justify-between text-xs ${t.textSec}`}>
-                        <span className="flex items-center gap-2 truncate max-w-[70%]"><Globe size={12}/> {currentAppConfig.url}</span>
-                        <span>External Module (Iframe)</span>
-                    </div>
                     <iframe src={currentAppConfig.url} className="flex-1 w-full h-full border-0" title={DEFAULT_APP_CONFIGS[activeApp]?.label} sandbox="allow-same-origin allow-scripts allow-forms" />
                 </div>
             );
