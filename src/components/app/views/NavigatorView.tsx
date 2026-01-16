@@ -34,18 +34,16 @@ const NavigatorView = ({
     const { theme, appConfigs, setActiveApp, setViewMode } = useContext(AppContext);
     const t = THEMES[theme];
 
-    // Effect to expand buildings by default when treeData is loaded
     useEffect(() => {
-        if (treeData && treeData.length > 0) {
-            const buildingIds = new Set<string>();
-            treeData.forEach(node => {
-                if (node.category === 'Building') {
-                    buildingIds.add(node.fmGuid);
-                }
-            });
-            setExpandedNodes(prev => new Set([...prev, ...buildingIds]));
+        if (selectedFacility?.category === 'Building' && treeData.length > 0) {
+            // When a building is selected from outside the navigator,
+            // expand only that building's node. Its children (storeys) will become visible but remain collapsed.
+            setExpandedNodes(new Set([selectedFacility.fmGuid]));
+        } else if (!selectedFacility) {
+            // Optional: If there's no selection, keep everything collapsed.
+            setExpandedNodes(new Set());
         }
-    }, [treeData]);
+    }, [selectedFacility, treeData]);
 
 
     const toggleNode = useCallback((nodeId: string) => {
@@ -59,37 +57,6 @@ const NavigatorView = ({
             return newSet;
         });
     }, []);
-
-     useEffect(() => {
-        if (selectedFacility && treeData.length > 0) {
-            const findPathAndExpand = (nodes: any[], targetId: string): string[] => {
-                for (const node of nodes) {
-                    if (node.fmGuid === targetId) {
-                        const path = [node.fmGuid];
-                        // If the target is a building, also expand its direct children (storeys)
-                        if (node.category === 'Building' && node.children) {
-                            node.children.forEach((child: any) => {
-                                if (child.category === 'Building Storey') {
-                                    path.push(child.fmGuid)
-                                }
-                            });
-                        }
-                        return path;
-                    }
-                    if (node.children) {
-                        const path = findPathAndExpand(node.children, targetId);
-                        if (path.length > 0) return [node.fmGuid, ...path];
-                    }
-                }
-                return [];
-            };
-            const pathToExpand = findPathAndExpand(treeData, selectedFacility.fmGuid);
-            if (pathToExpand.length > 0) {
-                 setExpandedNodes(prev => new Set([...prev, ...pathToExpand]));
-            }
-        }
-    }, [selectedFacility, treeData]);
-
 
     const handleActionClick = async (action: string, node: any) => {
         console.log("Action:", action, "on node:", node.commonName);
