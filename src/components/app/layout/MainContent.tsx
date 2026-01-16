@@ -144,6 +144,36 @@ const MainContent: React.FC<MainContentProps> = ({
         
         window.open(url, '_blank');
     };
+
+    const handleOpenIoT = (facility: any) => {
+        let url: string | undefined;
+
+        if (facility.sensorDashboardUrl && typeof facility.sensorDashboardUrl === 'string') {
+            url = facility.sensorDashboardUrl;
+        } else {
+            const complexProp = Object.values(facility).find((prop: any) => 
+                prop && 
+                typeof prop === 'object' && 
+                prop.name === 'Sensor Dashboard' && 
+                prop.value &&
+                typeof prop.value === 'string'
+            );
+            if (complexProp) {
+                // @ts-ignore
+                url = complexProp.value;
+            }
+        }
+        
+        if (url) {
+            window.open(url, '_blank');
+        } else {
+            toast({
+                variant: "destructive",
+                title: "IOT+ URL saknas",
+                description: "Kunde inte hitta en giltig 'Sensor Dashboard'-URL för detta objekt.",
+            });
+        }
+    };
     
     const favoritedFacilitiesList = useMemo(() => {
         return facilities.filter(f => favoriteFacilities.has(f.fmGuid));
@@ -274,6 +304,7 @@ const MainContent: React.FC<MainContentProps> = ({
                     onCreateAsset={openCreateAsset}
                     onShowDocs={openDocsPlus}
                     onShowInsights={openBuildingInsights}
+                    onOpenIoT={handleOpenIoT}
                     isFavorite={favoriteFacilities.has(selectedFacility.fmGuid)}
                     onToggleFavorite={() => toggleFavorite(selectedFacility.fmGuid)}
                 />

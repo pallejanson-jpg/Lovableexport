@@ -33,7 +33,7 @@ const KpiCard = ({ title, value, icon: Icon, onClick }: { title: string, value: 
 };
 
 
-const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onShowRooms, onOpen360, onToggle3D, onShowDocs, onShowInsights }: {
+const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onShowRooms, onOpen360, onToggle3D, onShowDocs, onShowInsights, onOpenIoT }: {
     facility:any, 
     onOpenMap:()=>void, 
     onOpenNavigator:(facility:any)=>void, 
@@ -43,6 +43,7 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
     onToggle3D: (facility: any) => void;
     onShowDocs: (facility: any) => void;
     onShowInsights: (facility: any) => void;
+    onOpenIoT: (facility: any) => void;
 }) => {
     const { theme } = React.useContext(AppContext);
     const t = THEMES[theme];
@@ -62,12 +63,13 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
                 <AppButton variant="ghost" onClick={() => onOpenNavigator(facility)} className="!justify-start sm:!justify-center gap-2"><Network size={14}/> Navigator</AppButton>
                 {isBuilding && <AppButton variant="ghost" onClick={() => onToggle3D(facility)} className="!justify-start sm:!justify-center gap-2"><Cuboid size={14}/> 3D</AppButton>}
                 {(isBuilding || isStorey) && <AppButton variant="ghost" onClick={() => onOpen360(facility.siteId)} className="!justify-start sm:!justify-center gap-2"><View size={14}/> 360+</AppButton>}
+                <AppButton variant="ghost" onClick={() => onOpenIoT(facility)} className="!justify-start sm:!justify-center gap-2"><Zap size={14}/> IOT+</AppButton>
             </div>
         </div>
     )
 };
 
-const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen360, onShowAssets, onShowRooms, onCreateAsset, onShowDocs, onShowInsights, isFavorite, onToggleFavorite }: {
+const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen360, onShowAssets, onShowRooms, onCreateAsset, onShowDocs, onShowInsights, onOpenIoT, isFavorite, onToggleFavorite }: {
     facility:any, 
     onClose:()=>void, 
     onEdit:(facility:any)=>void, 
@@ -79,6 +81,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     onCreateAsset:(facility:any)=>void,
     onShowDocs:(facility:any)=>void,
     onShowInsights:(facility:any)=>void,
+    onOpenIoT:(facility:any)=>void,
     isFavorite: boolean,
     onToggleFavorite: () => void
 }) => {
@@ -264,6 +267,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                             onToggle3D={handleToggle3D}
                             onShowDocs={onShowDocs}
                             onShowInsights={onShowInsights}
+                            onOpenIoT={onOpenIoT}
                         />
                     )}
                 </div>
