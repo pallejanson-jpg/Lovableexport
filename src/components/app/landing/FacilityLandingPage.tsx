@@ -270,14 +270,13 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                                                     >
                                                         <div className="h-40 bg-zinc-700 relative">
                                                             <img
-                                                                src="https://storage.googleapis.com/maker-studio-public-images-dev/floorplan-mock.png"
-                                                                className="w-full h-full object-contain p-4 opacity-90 group-hover:opacity-100 transition-opacity"
+                                                                src="https://images.unsplash.com/photo-1600121848594-d8644e57abab?q=80&w=800&auto=format&fit=crop"
+                                                                className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
                                                                 alt={storey.commonName}
                                                             />
                                                             <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
                                                             <div className="absolute bottom-3 left-3 right-3">
                                                                 <h4 className="font-bold text-white truncate">{storey.commonName}</h4>
-                                                                <p className="text-sm text-zinc-400 truncate">{storey.designation || 'No designation'}</p>
                                                             </div>
                                                         </div>
                                                     </div>
