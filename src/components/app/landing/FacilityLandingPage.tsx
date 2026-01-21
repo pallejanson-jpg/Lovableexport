@@ -8,6 +8,7 @@ import { THEMES } from '@/lib/constants';
 import { AppContext } from '@/context/AppContext';
 import ObjectPropertyEditor from './ObjectPropertyEditor';
 import AssetPlusViewer from '../views/AssetPlusViewer';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 
 
 const KpiCard = ({ title, value, icon: Icon, onClick }: { title: string, value: string | number, icon: React.ElementType, onClick?: () => void }) => {
@@ -69,7 +70,7 @@ const QuickActions = ({ facility, onOpenMap, onOpenNavigator, onShowAssets, onSh
     )
 };
 
-const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen360, onShowAssets, onShowRooms, onCreateAsset, onShowDocs, onShowInsights, onOpenIoT, isFavorite, onToggleFavorite }: {
+const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavigator, onOpen360, onShowAssets, onShowRooms, onCreateAsset, onShowDocs, onShowInsights, onOpenIoT, isFavorite, onToggleFavorite, setSelectedFacility }: {
     facility:any, 
     onClose:()=>void, 
     onEdit:(facility:any)=>void, 
@@ -83,17 +84,32 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
     onShowInsights:(facility:any)=>void,
     onOpenIoT:(facility:any)=>void,
     isFavorite: boolean,
-    onToggleFavorite: () => void
+    onToggleFavorite: () => void,
+    setSelectedFacility: (facility: any) => void
 }) => {
     const { theme, allData, setActiveApp } = useContext(AppContext);
     const t = THEMES[theme];
     const [isEditing, setIsEditing] = useState(false);
     const [editableFacility, setEditableFacility] = useState(facility);
+    const [showStoreys, setShowStoreys] = useState(false);
 
 
     const isBuilding = facility.category === 'Building';
     const isStorey = facility.category === 'Building Storey';
     const isSpace = facility.category === 'Space';
+    
+    const childStoreys = useMemo(() => {
+        if (!allData || facility.category !== 'Building') {
+            return [];
+        }
+        const storeys = allData.filter(item => 
+            item.category === 'Building Storey' &&
+            item.buildingFmGuid === facility.fmGuid
+        );
+        storeys.sort((a,b) => (a.commonName || a.name || '').localeCompare(b.commonName || b.name || '', undefined, { numeric: true }));
+        return storeys;
+    }, [allData, facility]);
+
 
     const childSpaces = useMemo(() => {
         if (!allData || (!isBuilding && !isStorey)) {
@@ -130,7 +146,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
         const areaString = totalArea ? `${totalArea.toFixed(2)} m²` : 'N/A';
         
         return {
-            floors: facility.numberOfLevels || 'N/A',
+            floors: childStoreys.length || facility.numberOfLevels || 'N/A',
             rooms: childSpaces.length || 0,
             area: areaString,
             // Mock other areas with slight deviations from the base area
@@ -139,7 +155,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
             bia: baseArea > 0 ? `${(baseArea * 1.15).toFixed(0)} m²` : 'N/A',
             energyPerSqm: isSpace ? '85 kWh/m²' : 'N/A',
         };
-    }, [totalArea, facility, childSpaces, isSpace]);
+    }, [totalArea, facility, childSpaces, childStoreys, isSpace]);
 
 
     const handleSave = () => {
@@ -229,7 +245,7 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                              <div className={`${t.card} w-full border ${t.border} rounded-xl p-4 sm:p-6`}>
                                 <h3 className={`text-base font-bold flex items-center gap-2 ${t.text} mb-4`}><BarChart size={16} className="text-green-500"/> Nyckeltal</h3>
                                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                                     {isBuilding && <KpiCard title="Våningar" value={kpis.floors} icon={Layers} onClick={() => onOpenNavigator(facility)} />}
+                                     {isBuilding && <KpiCard title="Våningar" value={kpis.floors} icon={Layers} onClick={() => setShowStoreys(prev => !prev)} />}
                                      {(isBuilding || isStorey) && <KpiCard title="Rum" value={kpis.rooms} icon={DoorOpen} onClick={() => onShowRooms(facility)} />}
                                      {isSpace && <KpiCard title="Energy per sqm" value={`${kpis.energyPerSqm}`} icon={Zap} />}
                                      <KpiCard title="Area (NTA)" value={`${kpis.area}`} icon={LayoutGrid} />
@@ -239,6 +255,43 @@ const FacilityLandingPage = ({ facility, onClose, onEdit, onOpenMap, onOpenNavig
                                 </div>
                             </div>
                          )}
+
+                        {isBuilding && showStoreys && (
+                            <div className="mt-6 animate-in fade-in duration-500">
+                                <h3 className={`text-lg font-bold text-white mb-4`}>Våningsplan ({childStoreys.length})</h3>
+                                {childStoreys.length > 0 ? (
+                                    <Carousel opts={{ align: "start" }} className="w-full">
+                                        <CarouselContent className="-ml-2">
+                                            {childStoreys.map((storey) => (
+                                                <CarouselItem key={storey.fmGuid} className="md:basis-1/2 lg:basis-1/3 pl-2">
+                                                    <div
+                                                        onClick={() => setSelectedFacility(storey)}
+                                                        className="bg-zinc-800 border border-zinc-700 rounded-lg overflow-hidden group hover:border-blue-500/50 transition-all shadow-md hover:shadow-lg cursor-pointer h-full flex flex-col"
+                                                    >
+                                                        <div className="h-40 bg-zinc-700 relative">
+                                                            <img
+                                                                src="https://storage.googleapis.com/maker-studio-public-images-dev/floorplan-mock.png"
+                                                                className="w-full h-full object-contain p-4 opacity-90 group-hover:opacity-100 transition-opacity"
+                                                                alt={storey.commonName}
+                                                            />
+                                                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                                                            <div className="absolute bottom-3 left-3 right-3">
+                                                                <h4 className="font-bold text-white truncate">{storey.commonName}</h4>
+                                                                <p className="text-sm text-zinc-400 truncate">{storey.designation || 'No designation'}</p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </CarouselItem>
+                                            ))}
+                                        </CarouselContent>
+                                        <CarouselPrevious className="-left-4" />
+                                        <CarouselNext className="-right-4" />
+                                    </Carousel>
+                                ) : (
+                                    <div className="text-center text-zinc-500 py-8">Inga våningsplan hittades för denna byggnad.</div>
+                                )}
+                            </div>
+                        )}
                     </div>
                     
                     {isEditing ? (

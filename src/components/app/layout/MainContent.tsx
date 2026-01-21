@@ -294,6 +294,7 @@ const MainContent: React.FC<MainContentProps> = ({
             return (
                 <FacilityLandingPage
                     facility={selectedFacility}
+                    setSelectedFacility={setSelectedFacility}
                     onClose={() => setSelectedFacility(null)}
                     onEdit={(f:any) => setEditingObject(f)}
                     onOpenMap={() => { setActiveApp('portfolio'); setViewMode('map'); setZoomTarget(selectedFacility.coordinates); setSelectedFacility(null); }}
